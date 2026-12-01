@@ -1,3 +1,5 @@
+import '../core/language_catalog.dart';
+import '../core/strings.dart';
 import 'package:flutter/material.dart';
 import '../core/brand.dart';
 import '../services/game_audio.dart';
@@ -75,15 +77,15 @@ class _GameResultDialogState extends State<GameResultDialog>
     final color = win ? const Color(0xFFFFB634) :
       draw ? const Color(0xFF62B8FF) : const Color(0xFFA782F8);
     final title = switch(widget.outcome) {
-      GameOutcome.win => widget.english ? 'Great Job!' : 'أحسنت! 🎉',
-      GameOutcome.loss => widget.english ? 'Good Try!' : 'محاولة جميلة!',
-      GameOutcome.draw => widget.english ? "It's a Draw!" : 'تعادل!',
-      GameOutcome.timeout => widget.english ? "Time's Up!" : 'انتهى الوقت!',
+      GameOutcome.win => S(widget.english).t('أحسنت! 🎉', 'Great Job!'),
+      GameOutcome.loss => S(widget.english).t('محاولة جميلة!', 'Good Try!'),
+      GameOutcome.draw => S(widget.english).t('تعادل!', 'It\'s a Draw!'),
+      GameOutcome.timeout => S(widget.english).t('انتهى الوقت!', 'Time\'s Up!'),
     };
     final allowNext = widget.hasNext && win;
     final reduced = MediaQuery.disableAnimationsOf(context);
     return Directionality(
-      textDirection: widget.english ? TextDirection.ltr : TextDirection.rtl,
+      textDirection: LanguageCatalog.isRtl(S.activeLanguageCode) ? TextDirection.rtl : TextDirection.ltr,
       child: Dialog(
         key: const Key('game-result-popup'),
         insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
@@ -103,7 +105,7 @@ class _GameResultDialogState extends State<GameResultDialog>
                 offset: Offset(0, 13))]),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Align(alignment: AlignmentDirectional.topEnd, child: IconButton(
-                tooltip: widget.english ? 'Game list' : 'قائمة الألعاب',
+                tooltip: S(widget.english).t('قائمة الألعاب', 'Game list'),
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => Navigator.pop(
                   context, GameResultAction.list))),
@@ -144,7 +146,7 @@ class _GameResultDialogState extends State<GameResultDialog>
                   fontWeight: FontWeight.w900, color: Brand.navy)),
               const SizedBox(height: 5),
               Text(widget.game + ' • ' +
-                (widget.english ? 'Level ' : 'مرحلة ') +
+                (S(widget.english).t('مرحلة ', 'Level ')) +
                 widget.stage.toString(),
                 style: const TextStyle(color: Brand.muted,
                   fontWeight: FontWeight.w700)),
@@ -180,9 +182,9 @@ class _GameResultDialogState extends State<GameResultDialog>
                     style: const TextStyle(color: Brand.navy,
                       fontSize: 20, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 4),
-                  Text((widget.english ? 'Time left: ' : 'الوقت المتبقي: ') +
+                  Text((S(widget.english).t('الوقت المتبقي: ', 'Time left: ')) +
                       widget.remaining.toString() +
-                      (widget.english ? 's' : ' ثانية'),
+                      (S(widget.english).t(' ثانية', 's')),
                     style: const TextStyle(
                       color: Brand.muted, fontSize: 12)),
                 ]),
@@ -209,8 +211,7 @@ class _GameResultDialogState extends State<GameResultDialog>
               ],
               if (widget.trophyUnlocked != null) ...[
                 const SizedBox(height: 6),
-                Text((widget.english ? 'Trophy unlocked: ' :
-                    'كأس جديد: ') + widget.trophyUnlocked.toString() + ' 🏆',
+                Text((S(widget.english).t('كأس جديد: ', 'Trophy unlocked: ')) + widget.trophyUnlocked.toString() + ' 🏆',
                   key: const Key('result-new-trophy'),
                   style: const TextStyle(
                     color: Color(0xFFB87811),
@@ -218,8 +219,7 @@ class _GameResultDialogState extends State<GameResultDialog>
               ],
               if (widget.badgeEarned != null) ...[
                 const SizedBox(height: 6),
-                Text((widget.english ? 'New badge unlocked! ' :
-                    'بادج جديد! ') + '🏅',
+                Text((S(widget.english).t('بادج جديد! ', 'New badge unlocked! ')) + '🏅',
                   key: const Key('result-new-badge'),
                   style: const TextStyle(
                     color: Brand.blue, fontWeight: FontWeight.w900)),
@@ -235,15 +235,15 @@ class _GameResultDialogState extends State<GameResultDialog>
                   onPressed: () => Navigator.pop(context,
                     allowNext ? GameResultAction.next : GameResultAction.retry),
                   child: Text(allowNext
-                    ? (widget.english ? 'Next Stage' : 'المرحلة التالية')
-                    : (widget.english ? 'Play Again' : 'العب من جديد')))),
+                    ? (S(widget.english).t('المرحلة التالية', 'Next Stage'))
+                    : (S(widget.english).t('العب من جديد', 'Play Again'))))),
               ),
               const SizedBox(height: 8),
               SizedBox(width: double.infinity, child: OutlinedButton(
                 key: const Key('game-result-list'),
                 onPressed: () => Navigator.pop(
                   context, GameResultAction.list),
-                child: Text(widget.english ? 'Game List' : 'قائمة الألعاب'))),
+                child: Text(S(widget.english).t('قائمة الألعاب', 'Game List')))),
             ]),
           ),
         )),

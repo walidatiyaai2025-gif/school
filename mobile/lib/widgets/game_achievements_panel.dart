@@ -1,3 +1,5 @@
+import '../core/language_catalog.dart';
+import '../core/strings.dart';
 import 'package:flutter/material.dart';
 import '../core/brand.dart';
 import '../data/app_store.dart';
@@ -23,7 +25,7 @@ class GameAchievementsPanel extends StatelessWidget {
     'hundred-clears': ('أسطورة المراحل', 'Stage Legend'),
   };
 
-  String tr(String ar, String en) => english ? en : ar;
+  String tr(String ar, String en) => S(english).t(ar, en);
 
   Future<void> _showCabinet(BuildContext context) async {
     final unlocked = store.gameBadgeIds.toSet();

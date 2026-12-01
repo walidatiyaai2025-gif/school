@@ -1,3 +1,5 @@
+import '../core/language_catalog.dart';
+import '../core/strings.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -33,7 +35,7 @@ class _SudokuScreenState extends State<SudokuScreen>
   bool _resultOpen = false;
 
   bool get _english => widget.store.settings.english;
-  String _t(String ar, String en) => _english ? en : ar;
+  String _t(String ar, String en) => S(_english).t(ar, en);
 
   SudokuGame _newGame() => SudokuGame(
     level: widget.store.settings.level,
@@ -154,7 +156,7 @@ class _SudokuScreenState extends State<SudokuScreen>
 
   @override Widget build(BuildContext context) {
     return Directionality(
-      textDirection: _english ? TextDirection.ltr : TextDirection.rtl,
+      textDirection: LanguageCatalog.isRtl(S.activeLanguageCode) ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(title: const Text('Sudoku')),
         body: SafeArea(child: Padding(
