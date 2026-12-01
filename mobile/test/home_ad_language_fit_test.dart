@@ -12,6 +12,11 @@ import 'package:school_pdf/widgets/language_toggle.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // Asset-channel Futures should finish outside testWidgets FakeAsync, not
+  // on every viewport simulation.
+  setUpAll(() async {
+    await LanguageCatalog.load().timeout(const Duration(seconds: 15));
+  });
 
   Future<AppStore> makeStore(String language) async {
     SharedPreferences.setMockInitialValues({});
@@ -85,7 +90,7 @@ void main() {
       testWidgets('home fit with ad + locale $language at $size',
           (tester) async {
         setScreen(tester, size);
-        await LanguageCatalog.load();
+
         final store = await makeStore(language);
         await tester.pumpWidget(page(store));
         await tester.pumpAndSettle();
@@ -99,7 +104,7 @@ void main() {
       (tester) async {
     const size = Size(360, 640);
     setScreen(tester, size);
-    await LanguageCatalog.load();
+
     final store = await makeStore('en');
     await tester.pumpWidget(page(store));
     await tester.pumpAndSettle();
@@ -119,7 +124,7 @@ void main() {
       (tester) async {
     const size = Size(360, 640);
     setScreen(tester, size);
-    await LanguageCatalog.load();
+
     final store = await makeStore('en');
     await tester.pumpWidget(page(store));
     await tester.pumpAndSettle();
