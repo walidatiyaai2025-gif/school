@@ -1,0 +1,25 @@
+name: Play Store Listing Validation
+on:
+  pull_request:
+    paths:
+      - 'store/google-play/**'
+      - '.github/workflows/play-listings.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'store/google-play/**'
+      - '.github/workflows/play-listings.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify localized listing metadata
+        run: python3 store/google-play/validate_listings.py
+      - name: Package listing JSON files
+        run: zip -r -q SchoolPDF-Play-Listing-Translations-14.zip store/google-play/listings store/google-play/listings-all.json store/google-play/README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SchoolPDF-Play-Listing-Translations-14
+          path: SchoolPDF-Play-Listing-Translations-14.zip
+          if-no-files-found: error
