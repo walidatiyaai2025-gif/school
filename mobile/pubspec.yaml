@@ -45,6 +45,7 @@ flutter:
   assets:
     - assets/branding/icon.png
     - assets/branding/home_promo.webp
+    - assets/translations/
 
 flutter_launcher_icons:
   android: true

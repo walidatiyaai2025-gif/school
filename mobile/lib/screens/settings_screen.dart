@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../core/brand.dart';
 import '../core/strings.dart';
+import '../core/language_catalog.dart';
+import '../widgets/language_toggle.dart';
 import '../data/app_store.dart';
 import '../data/models.dart';
 import '../services/notifications_service.dart';
@@ -98,7 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (selected == null || selected.isEmpty) return;
     final base = schoolSubjects[widget.store.settings.level] ?? const <String>[];
     if (base.contains(selected) ||
-        base.any((v) => S(true).subjectName(v).toLowerCase() == selected.toLowerCase()) ||
+        base.any((v) => v.toLowerCase() == selected.toLowerCase()) ||
         widget.store.settings.customSubjects.any(
             (v) => v.toLowerCase() == selected.toLowerCase())) {
       if (mounted) feedback(context, strings.t('المادة موجودة بالفعل', 'Subject already exists'));
@@ -291,9 +293,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ])),
       const SizedBox(height:20),SectionHeader(s.t('اللغة والخصوصية','Language & privacy')),
       WhitePanel(child:Column(children:[
-        SwitchListTile.adaptive(value:u.english,
-          title:Text(s.t('عرض التطبيق بالإنجليزية','Use English interface')),
-          onChanged:(v)async{u.english=v;await widget.store.saveSettings();setState((){});}),
+        ListTile(
+          title: Text(s.t('لغة التطبيق', 'App language')),
+          subtitle: Text(LanguageCatalog.names[u.languageCode] ?? 'English'),
+          trailing: LanguageToggle(store:widget.store,notifications:widget.notifications),
+        ),
         const Divider(),
         ListTile(title:Text(s.t('الفئة العمرية','Age group')),
           subtitle:Text(s.t('لا نستخدم اسمك أو ملفاتك لاستهداف الإعلانات.',
