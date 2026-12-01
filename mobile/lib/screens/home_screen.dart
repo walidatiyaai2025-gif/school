@@ -8,6 +8,7 @@ import '../services/pdf_service.dart';
 import '../services/notifications_service.dart';
 import '../services/sharing_service.dart';
 import '../widgets/brand_widgets.dart';
+import '../widgets/clean_3d_dialog.dart';
 import '../widgets/motion_fx.dart';
 import 'review_screen.dart';
 
@@ -21,7 +22,9 @@ class HomeScreen extends StatefulWidget {
   @override State<HomeScreen> createState()=>_HomeScreenState();
 }
 class _HomeScreenState extends State<HomeScreen> {
+  static const _addSubjectOption = _AddSubjectOption();
   String? selectedSubject;bool picking=false;
+  int _subjectPickerRevision = 0;
   final picker=ImagePicker();
   @override void initState(){super.initState();_recoverPicker();}
   Future<void> _recoverPicker() async {
@@ -83,6 +86,82 @@ class _HomeScreenState extends State<HomeScreen> {
       await widget.store.clearPendingCaptureSubject();
       if (mounted) setState(() => picking = false);
       widget.onCaptureFlowChanged?.call(false);
+    }
+  }
+
+  /// Allow students to create a subject from the same picker they use to
+  /// scan homework. Existing built-in/custom subjects remain unchanged.
+  Future<void> _addSubjectFromPicker(List<String> visibleSubjects) async {
+    final s = S(widget.store.settings.english);
+    var draft = '';
+    final chosen = await showClean3DDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refreshDialog) => AlertDialog(
+          key: const Key('home-new-subject-dialog'),
+          title: Text(s.t('أضف مادة', 'Add subject')),
+          content: TextField(
+            key: const Key('home-new-subject-name'),
+            autofocus: true,
+            maxLength: 60,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (value) => refreshDialog(() => draft = value),
+            onSubmitted: (value) {
+              if (value.trim().isNotEmpty) {
+                Navigator.pop(dialogContext, value.trim());
+              }
+            },
+            decoration: InputDecoration(
+              hintText: s.t('مثلاً: رياضيات متقدمة',
+                'E.g. Advanced Mathematics'),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(s.cancel),
+            ),
+            FilledButton(
+              key: const Key('home-new-subject-save'),
+              onPressed: draft.trim().isEmpty ? null :
+                  () => Navigator.pop(dialogContext, draft.trim()),
+              child: Text(s.t('إضافة', 'Add')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || chosen == null) return;
+    final name = chosen.replaceAll(RegExp(r'\\s+'), ' ').trim();
+    if (name.isEmpty) return;
+    final lowered = name.toLowerCase();
+    // Compare against both IDs and displayed translations: a built-in
+    // 'Mathematics' must not be duplicated under its Arabic storage ID.
+    final existing = <String>{
+      ...visibleSubjects,
+      ...(schoolSubjects[widget.store.settings.level] ?? const <String>[]),
+      ...widget.store.settings.customSubjects,
+    };
+    if (existing.any((subject) =>
+        subject.trim().toLowerCase() == lowered ||
+        s.subjectName(subject).trim().toLowerCase() == lowered)) {
+      feedback(context, s.t('المادة موجودة بالفعل',
+          'Subject already exists'));
+      return;
+    }
+    widget.store.settings.customSubjects.add(name);
+    try {
+      await widget.store.saveSettings();
+      if (mounted) {
+        setState(() {
+          selectedSubject = name;
+          _subjectPickerRevision++;
+        });
+      }
+    } catch (_) {
+      widget.store.settings.customSubjects.remove(name);
+      if (mounted) feedback(context, s.t(
+        'تعذر حفظ الإعدادات', 'Could not save settings'));
     }
   }
 
@@ -182,10 +261,42 @@ class _HomeScreenState extends State<HomeScreen> {
               fontSize: 12, fontWeight: FontWeight.w900)))),
       ]),
       SizedBox(height: compact ? 6 : 10),
-      DropdownButtonFormField<String>(initialValue:subjects.contains(selectedSubject)?selectedSubject:null,
-        isExpanded:true,hint:Text(s.t('اختر المادة أولًا','Choose a subject first')),
-        items:subjects.map((x)=>DropdownMenuItem(value:x,child:Text(s.subjectName(x),overflow:TextOverflow.ellipsis))).toList(),
-        onChanged:(value)=>setState(()=>selectedSubject=value)),
+      DropdownButtonFormField<Object>(
+        key: ValueKey('home-subject-picker-$_subjectPickerRevision'),
+        initialValue: subjects.contains(selectedSubject) ? selectedSubject : null,
+        isExpanded: true,
+        hint: Text(s.t('اختر المادة أولًا','Choose a subject first')),
+        items: <DropdownMenuItem<Object>>[
+          for (final subject in subjects)
+            DropdownMenuItem<Object>(
+              value: subject,
+              child: Text(s.subjectName(subject),
+                overflow: TextOverflow.ellipsis),
+            ),
+          DropdownMenuItem<Object>(
+            value: _addSubjectOption,
+            child: Row(children: [
+              const Icon(Icons.add_circle_outline_rounded,
+                color: Brand.green, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text(s.t('أضف مادة', 'Add subject'),
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Brand.green,
+                  fontWeight: FontWeight.w800))),
+            ]),
+          ),
+        ],
+        onChanged: (value) {
+          if (value == _addSubjectOption) {
+            // Reset the visual field before opening the modal. Cancel must
+            // never leave the sentinel selected as a fake school subject.
+            setState(() => _subjectPickerRevision++);
+            _addSubjectFromPicker(subjects);
+          } else if (value is String) {
+            setState(() => selectedSubject = value);
+          }
+        },
+      ),
       SizedBox(height: compact ? 9 : 14),
       Row(children:[
         Expanded(child:MotionReveal(order:1,child:_LaunchCard(icon:Icons.camera_alt_rounded,
@@ -294,4 +405,9 @@ class _LaunchCard extends StatelessWidget {
       ])),
     );
   }
+}
+
+/// Sentinel item, never persisted as a subject name.
+class _AddSubjectOption {
+  const _AddSubjectOption();
 }
