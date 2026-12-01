@@ -40,6 +40,7 @@
   "Challenge complete! 🎉": "Thử thách hoàn thành! 🎉",
   "Changing settings does not modify previous PDFs.": "Việc thay đổi cài đặt không sửa đổi các tệp PDF trước đó.",
   "Chemistry": "Hoá học",
+  "Choose a folder in Files": "Chọn thư mục trong ứng dụng Tệp",
   "Choose a subject first": "Chọn một chủ đề đầu tiên",
   "Choose age group": "Chọn nhóm tuổi",
   "Choose an unlocked level": "Chọn cấp độ đã mở khóa",
@@ -68,6 +69,7 @@
   "Could not finish deleting local data. Please retry.": "Không thể hoàn tất việc xóa dữ liệu cục bộ. Vui lòng thử lại.",
   "Could not rotate the image": "Không thể xoay hình ảnh",
   "Could not save a public copy. The original is safe in the app.": "Không thể lưu bản sao công khai. Bản gốc vẫn an toàn trong ứng dụng.",
+  "Could not save settings": "Không thể lưu cài đặt",
   "Could not schedule study reminder": "Không thể lên lịch nhắc nhở học tập",
   "Could not share the PDF. Please try again.": "Không thể chia sẻ tệp PDF. Vui lòng thử lại.",
   "Create another PDF": "Tạo một bản PDF khác",
@@ -254,6 +256,7 @@
   "Tap a page to edit. Drag it or choose its new position number.": "Nhấn vào một trang để chỉnh sửa. Kéo nó hoặc chọn số vị trí mới của nó.",
   "Text-only preview. Original Office formatting is not preserved.": "Xem trước chỉ có văn bản. Định dạng Office gốc không được giữ nguyên.",
   "The app copy will be permanently deleted.": "Bản sao ứng dụng sẽ bị xóa vĩnh viễn.",
+  "The original is private. Choose Save to Files and select a folder.": "Tệp gốc là riêng tư. Chọn Lưu vào Tệp và chọn một thư mục.",
   "The original is private. Save a copy in Downloads to access it from other apps.": "Tệp gốc là riêng tư. Hãy lưu bản sao vào Tải xuống để mở từ ứng dụng khác.",
   "Tic Tac Toe": "Tic Tac Toe",
   "Time left: ": "Thời gian còn lại:",
@@ -288,7 +291,5 @@
   "Your learning adventure": "Cuộc phiêu lưu học tập của bạn",
   "Your PDF is ready to share": "PDF của bạn đã sẵn sàng để chia sẻ",
   "Your PDF is ready!": "PDF của bạn đã sẵn sàng!",
-  "Your rewards": "Phần thưởng của bạn",
-  "Choose a folder in Files": "Chọn thư mục trong ứng dụng Tệp",
-  "The original is private. Choose Save to Files and select a folder.": "Tệp gốc là riêng tư. Chọn Lưu vào Tệp và chọn một thư mục."
+  "Your rewards": "Phần thưởng của bạn"
 }

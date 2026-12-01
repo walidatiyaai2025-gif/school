@@ -40,6 +40,7 @@
   "Challenge complete! 🎉": "Mücadele tamamlandı! 🎉",
   "Changing settings does not modify previous PDFs.": "Ayarların değiştirilmesi önceki PDF'leri değiştirmez.",
   "Chemistry": "Kimya",
+  "Choose a folder in Files": "Dosyalar uygulamasında klasör seçin",
   "Choose a subject first": "Önce bir konu seçin",
   "Choose age group": "Yaş grubunu seçin",
   "Choose an unlocked level": "Kilitlenmemiş bir seviye seçin",
@@ -68,6 +69,7 @@
   "Could not finish deleting local data. Please retry.": "Yerel verilerin silinmesi tamamlanamadı. Lütfen tekrar deneyin.",
   "Could not rotate the image": "Resim döndürülemedi",
   "Could not save a public copy. The original is safe in the app.": "Herkese açık kopya kaydedilemedi. Orijinal dosya uygulamada güvende.",
+  "Could not save settings": "Ayarlar kaydedilemedi",
   "Could not schedule study reminder": "Çalışma hatırlatıcısı planlanamadı",
   "Could not share the PDF. Please try again.": "PDF paylaşılamadı. Lütfen tekrar deneyin.",
   "Create another PDF": "Başka bir PDF oluştur",
@@ -254,6 +256,7 @@
   "Tap a page to edit. Drag it or choose its new position number.": "Düzenlemek için bir sayfaya dokunun. Sürükleyin veya yeni konum numarasını seçin.",
   "Text-only preview. Original Office formatting is not preserved.": "Salt metin önizlemesi. Orijinal Office biçimlendirmesi korunmaz.",
   "The app copy will be permanently deleted.": "Uygulama kopyası kalıcı olarak silinecek.",
+  "The original is private. Choose Save to Files and select a folder.": "Orijinal dosya özeldir. Dosyalara Kaydet'i seçip bir klasör belirleyin.",
   "The original is private. Save a copy in Downloads to access it from other apps.": "Orijinal dosya özeldir. Diğer uygulamalardan erişmek için İndirilenler'e kopya kaydedin.",
   "Tic Tac Toe": "Tic Tac Toe",
   "Time left: ": "Kalan zaman:",
@@ -288,7 +291,5 @@
   "Your learning adventure": "Öğrenme maceranız",
   "Your PDF is ready to share": "PDF dosyan paylaşılmaya hazır",
   "Your PDF is ready!": "PDF dosyan hazır!",
-  "Your rewards": "Ödülleriniz",
-  "Choose a folder in Files": "Dosyalar uygulamasında klasör seçin",
-  "The original is private. Choose Save to Files and select a folder.": "Orijinal dosya özeldir. Dosyalara Kaydet'i seçip bir klasör belirleyin."
+  "Your rewards": "Ödülleriniz"
 }

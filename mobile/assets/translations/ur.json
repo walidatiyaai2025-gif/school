@@ -40,6 +40,7 @@
   "Challenge complete! 🎉": "چیلنج مکمل! 🎉",
   "Changing settings does not modify previous PDFs.": "ترتیبات کو تبدیل کرنے سے پچھلے پی ڈی ایف میں ترمیم نہیں ہوتی ہے۔",
   "Chemistry": "کیمسٹری",
+  "Choose a folder in Files": "فائلز ایپ میں فولڈر منتخب کریں",
   "Choose a subject first": "پہلے موضوع کا انتخاب کریں۔",
   "Choose age group": "عمر گروپ کا انتخاب کریں۔",
   "Choose an unlocked level": "غیر مقفل سطح کا انتخاب کریں۔",
@@ -68,6 +69,7 @@
   "Could not finish deleting local data. Please retry.": "مقامی ڈیٹا کو حذف کرنا مکمل نہیں ہو سکا۔ براہ کرم دوبارہ کوشش کریں۔",
   "Could not rotate the image": "تصویر کو گھمایا نہیں جا سکا",
   "Could not save a public copy. The original is safe in the app.": "عوامی کاپی محفوظ نہیں ہو سکی۔ اصل فائل ایپ میں محفوظ ہے۔",
+  "Could not save settings": "ترتیبات محفوظ نہیں ہو سکیں",
   "Could not schedule study reminder": "مطالعہ کی یاد دہانی کو شیڈول نہیں کیا جا سکا",
   "Could not share the PDF. Please try again.": "PDF کا اشتراک نہیں کیا جا سکا۔ براہ کرم دوبارہ کوشش کریں۔",
   "Create another PDF": "ایک اور پی ڈی ایف بنائیں",
@@ -254,6 +256,7 @@
   "Tap a page to edit. Drag it or choose its new position number.": "ترمیم کرنے کے لیے صفحہ کو تھپتھپائیں۔ اسے گھسیٹیں یا اس کا نیا پوزیشن نمبر منتخب کریں۔",
   "Text-only preview. Original Office formatting is not preserved.": "صرف متن کا پیش نظارہ۔ اصل آفس فارمیٹنگ محفوظ نہیں ہے۔",
   "The app copy will be permanently deleted.": "ایپ کی کاپی مستقل طور پر حذف کر دی جائے گی۔",
+  "The original is private. Choose Save to Files and select a folder.": "اصل فائل نجی ہے۔ فائلز میں محفوظ کریں منتخب کر کے فولڈر چنیں۔",
   "The original is private. Save a copy in Downloads to access it from other apps.": "اصل فائل نجی ہے۔ دوسری ایپس سے کھولنے کے لیے ڈاؤن لوڈز میں ایک کاپی محفوظ کریں۔",
   "Tic Tac Toe": "ٹک ٹیک پیر",
   "Time left: ": "باقی وقت:",
@@ -288,7 +291,5 @@
   "Your learning adventure": "آپ کا سیکھنے کا ایڈونچر",
   "Your PDF is ready to share": "آپ کی PDF شیئر کرنے کے لیے تیار ہے",
   "Your PDF is ready!": "آپ کی PDF تیار ہے!",
-  "Your rewards": "آپ کے انعامات",
-  "Choose a folder in Files": "فائلز ایپ میں فولڈر منتخب کریں",
-  "The original is private. Choose Save to Files and select a folder.": "اصل فائل نجی ہے۔ فائلز میں محفوظ کریں منتخب کر کے فولڈر چنیں۔"
+  "Your rewards": "آپ کے انعامات"
 }

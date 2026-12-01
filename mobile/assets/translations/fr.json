@@ -40,6 +40,7 @@
   "Challenge complete! 🎉": "Défi terminé ! 🎉",
   "Changing settings does not modify previous PDFs.": "La modification des paramètres ne modifie pas les PDF précédents.",
   "Chemistry": "Chimie",
+  "Choose a folder in Files": "Choisir un dossier dans Fichiers",
   "Choose a subject first": "Choisissez d'abord un sujet",
   "Choose age group": "Choisissez la tranche d'âge",
   "Choose an unlocked level": "Choisissez un niveau débloqué",
@@ -68,6 +69,7 @@
   "Could not finish deleting local data. Please retry.": "Impossible de terminer la suppression des données locales. Veuillez réessayer.",
   "Could not rotate the image": "Impossible de faire pivoter l'image",
   "Could not save a public copy. The original is safe in the app.": "Impossible d’enregistrer une copie publique. L’original reste protégé dans l’application.",
+  "Could not save settings": "Impossible d’enregistrer les paramètres",
   "Could not schedule study reminder": "Impossible de planifier un rappel d'étude",
   "Could not share the PDF. Please try again.": "Impossible de partager le PDF. Veuillez réessayer.",
   "Create another PDF": "Créer un autre PDF",
@@ -254,6 +256,7 @@
   "Tap a page to edit. Drag it or choose its new position number.": "Appuyez sur une page à modifier. Faites-le glisser ou choisissez son nouveau numéro de position.",
   "Text-only preview. Original Office formatting is not preserved.": "Aperçu en texte uniquement. Le formatage Office d’origine n’est pas conservé.",
   "The app copy will be permanently deleted.": "La copie de l'application sera définitivement supprimée.",
+  "The original is private. Choose Save to Files and select a folder.": "Le fichier original est privé. Choisissez Enregistrer dans Fichiers et sélectionnez un dossier.",
   "The original is private. Save a copy in Downloads to access it from other apps.": "Le fichier original est privé. Enregistrez une copie dans Téléchargements pour y accéder depuis d’autres applications.",
   "Tic Tac Toe": "Tic Tac Toe",
   "Time left: ": "Temps restant:",
@@ -288,7 +291,5 @@
   "Your learning adventure": "Votre aventure d'apprentissage",
   "Your PDF is ready to share": "Votre PDF est prêt à être partagé",
   "Your PDF is ready!": "Votre PDF est prêt !",
-  "Your rewards": "Vos récompenses",
-  "Choose a folder in Files": "Choisir un dossier dans Fichiers",
-  "The original is private. Choose Save to Files and select a folder.": "Le fichier original est privé. Choisissez Enregistrer dans Fichiers et sélectionnez un dossier."
+  "Your rewards": "Vos récompenses"
 }

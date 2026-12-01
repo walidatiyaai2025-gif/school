@@ -132,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (!mounted || chosen == null) return;
-    final name = chosen.replaceAll(RegExp(r'\\s+'), ' ').trim();
+    final name = chosen.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (name.isEmpty) return;
     final lowered = name.toLowerCase();
     // Compare against both IDs and displayed translations: a built-in

@@ -40,6 +40,7 @@
   "Challenge complete! 🎉": "चुनौती पूर्ण! 🎉",
   "Changing settings does not modify previous PDFs.": "सेटिंग्स बदलने से पिछली पीडीएफ़ में बदलाव नहीं होता है।",
   "Chemistry": "रसायन विज्ञान",
+  "Choose a folder in Files": "फ़ाइलें ऐप में फ़ोल्डर चुनें",
   "Choose a subject first": "सबसे पहले एक विषय चुनें",
   "Choose age group": "आयु समूह चुनें",
   "Choose an unlocked level": "एक अनलॉक स्तर चुनें",
@@ -68,6 +69,7 @@
   "Could not finish deleting local data. Please retry.": "स्थानीय डेटा हटाना समाप्त नहीं किया जा सका. कृपया फिर से कोशिश करें।",
   "Could not rotate the image": "छवि को घुमाया नहीं जा सका",
   "Could not save a public copy. The original is safe in the app.": "सार्वजनिक प्रति सहेजी नहीं जा सकी। मूल फ़ाइल ऐप में सुरक्षित है।",
+  "Could not save settings": "सेटिंग्स सहेजी नहीं जा सकीं",
   "Could not schedule study reminder": "अध्ययन अनुस्मारक शेड्यूल नहीं किया जा सका",
   "Could not share the PDF. Please try again.": "पीडीएफ साझा नहीं किया जा सका. कृपया पुन: प्रयास करें।",
   "Create another PDF": "एक और पीडीएफ बनाएं",
@@ -254,6 +256,7 @@
   "Tap a page to edit. Drag it or choose its new position number.": "संपादित करने के लिए किसी पृष्ठ पर टैप करें. इसे खींचें या इसकी नई स्थिति संख्या चुनें।",
   "Text-only preview. Original Office formatting is not preserved.": "केवल पाठ पूर्वावलोकन. मूल कार्यालय स्वरूपण संरक्षित नहीं है.",
   "The app copy will be permanently deleted.": "ऐप कॉपी स्थायी रूप से हटा दी जाएगी.",
+  "The original is private. Choose Save to Files and select a folder.": "मूल फ़ाइल निजी है। फ़ाइलों में सहेजें चुनें और फ़ोल्डर चुनें।",
   "The original is private. Save a copy in Downloads to access it from other apps.": "मूल फ़ाइल निजी है। अन्य ऐप से खोलने के लिए डाउनलोड में एक प्रति सहेजें।",
   "Tic Tac Toe": "टिक टीएसी को पैर की अंगुली",
   "Time left: ": "शेष समय:",
@@ -288,7 +291,5 @@
   "Your learning adventure": "आपका सीखने का साहसिक कार्य",
   "Your PDF is ready to share": "आपकी PDF साझा करने के लिए तैयार है",
   "Your PDF is ready!": "आपकी PDF तैयार है!",
-  "Your rewards": "आपके पुरस्कार",
-  "Choose a folder in Files": "फ़ाइलें ऐप में फ़ोल्डर चुनें",
-  "The original is private. Choose Save to Files and select a folder.": "मूल फ़ाइल निजी है। फ़ाइलों में सहेजें चुनें और फ़ोल्डर चुनें।"
+  "Your rewards": "आपके पुरस्कार"
 }
