@@ -40,6 +40,7 @@
   "Challenge complete! 🎉": "¡Desafío completo! 🎉",
   "Changing settings does not modify previous PDFs.": "Cambiar la configuración no modifica los archivos PDF anteriores.",
   "Chemistry": "Química",
+  "Choose a folder in Files": "Elige una carpeta en Archivos",
   "Choose a subject first": "Elige un tema primero",
   "Choose age group": "Elige grupo de edad",
   "Choose an unlocked level": "Elige un nivel desbloqueado",
@@ -68,6 +69,7 @@
   "Could not finish deleting local data. Please retry.": "No se pudo terminar de eliminar los datos locales. Vuelva a intentarlo.",
   "Could not rotate the image": "No se pudo rotar la imagen",
   "Could not save a public copy. The original is safe in the app.": "No se pudo guardar una copia pública. El original está seguro en la aplicación.",
+  "Could not save settings": "No se pudo guardar la configuración",
   "Could not schedule study reminder": "No se pudo programar el recordatorio del estudio",
   "Could not share the PDF. Please try again.": "No se pudo compartir el PDF. Por favor inténtalo de nuevo.",
   "Create another PDF": "Crear otro PDF",
@@ -254,6 +256,7 @@
   "Tap a page to edit. Drag it or choose its new position number.": "Toca una página para editarla. Arrástralo o elige su nuevo número de posición.",
   "Text-only preview. Original Office formatting is not preserved.": "Vista previa de solo texto. No se conserva el formato original de Office.",
   "The app copy will be permanently deleted.": "La copia de la aplicación se eliminará permanentemente.",
+  "The original is private. Choose Save to Files and select a folder.": "El archivo original es privado. Elige Guardar en Archivos y selecciona una carpeta.",
   "The original is private. Save a copy in Downloads to access it from other apps.": "El archivo original es privado. Guarda una copia en Descargas para abrirla desde otras aplicaciones.",
   "Tic Tac Toe": "Tres en raya",
   "Time left: ": "Tiempo restante:",
@@ -288,7 +291,5 @@
   "Your learning adventure": "Tu aventura de aprendizaje",
   "Your PDF is ready to share": "Tu PDF está listo para compartir",
   "Your PDF is ready!": "¡Tu PDF está listo!",
-  "Your rewards": "Tus recompensas",
-  "Choose a folder in Files": "Elige una carpeta en Archivos",
-  "The original is private. Choose Save to Files and select a folder.": "El archivo original es privado. Elige Guardar en Archivos y selecciona una carpeta."
+  "Your rewards": "Tus recompensas"
 }

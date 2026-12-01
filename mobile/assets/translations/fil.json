@@ -40,6 +40,7 @@
   "Challenge complete! 🎉": "Tapos na ang hamon! 🎉",
   "Changing settings does not modify previous PDFs.": "Hindi binabago ng pagbabago ng mga setting ang mga nakaraang PDF.",
   "Chemistry": "Chemistry",
+  "Choose a folder in Files": "Pumili ng folder sa Files app",
   "Choose a subject first": "Pumili muna ng paksa",
   "Choose age group": "Pumili ng pangkat ng edad",
   "Choose an unlocked level": "Pumili ng naka-unlock na antas",
@@ -68,6 +69,7 @@
   "Could not finish deleting local data. Please retry.": "Hindi matapos ang pagtanggal ng lokal na data. Pakisubukang muli.",
   "Could not rotate the image": "Hindi ma-rotate ang larawan",
   "Could not save a public copy. The original is safe in the app.": "Hindi ma-save ang pampublikong kopya. Ligtas ang orihinal sa app.",
+  "Could not save settings": "Hindi ma-save ang mga setting",
   "Could not schedule study reminder": "Hindi makapag-iskedyul ng paalala sa pag-aaral",
   "Could not share the PDF. Please try again.": "Hindi maibahagi ang PDF. Pakisubukang muli.",
   "Create another PDF": "Gumawa ng isa pang PDF",
@@ -254,6 +256,7 @@
   "Tap a page to edit. Drag it or choose its new position number.": "Mag-tap ng page para i-edit. I-drag ito o piliin ang bagong numero ng posisyon nito.",
   "Text-only preview. Original Office formatting is not preserved.": "Text-only na preview. Ang orihinal na pag-format ng Opisina ay hindi napanatili.",
   "The app copy will be permanently deleted.": "Permanenteng ide-delete ang kopya ng app.",
+  "The original is private. Choose Save to Files and select a folder.": "Pribado ang orihinal. Piliin ang Save to Files at pumili ng folder.",
   "The original is private. Save a copy in Downloads to access it from other apps.": "Pribado ang orihinal na file. Mag-save ng kopya sa Downloads para mabuksan ng ibang app.",
   "Tic Tac Toe": "Tic Tac Toe",
   "Time left: ": "Oras na natitira:",
@@ -288,7 +291,5 @@
   "Your learning adventure": "Ang iyong pakikipagsapalaran sa pag-aaral",
   "Your PDF is ready to share": "Handa nang ibahagi ang iyong PDF",
   "Your PDF is ready!": "Handa na ang iyong PDF!",
-  "Your rewards": "Ang iyong mga gantimpala",
-  "Choose a folder in Files": "Pumili ng folder sa Files app",
-  "The original is private. Choose Save to Files and select a folder.": "Pribado ang orihinal. Piliin ang Save to Files at pumili ng folder."
+  "Your rewards": "Ang iyong mga gantimpala"
 }

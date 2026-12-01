@@ -40,6 +40,7 @@
   "Challenge complete! 🎉": "Tantangan selesai! 🎉",
   "Changing settings does not modify previous PDFs.": "Mengubah pengaturan tidak mengubah PDF sebelumnya.",
   "Chemistry": "Kimia",
+  "Choose a folder in Files": "Pilih folder di aplikasi File",
   "Choose a subject first": "Pilih subjek terlebih dahulu",
   "Choose age group": "Pilih kelompok umur",
   "Choose an unlocked level": "Pilih level yang tidak terkunci",
@@ -68,6 +69,7 @@
   "Could not finish deleting local data. Please retry.": "Tidak dapat menyelesaikan penghapusan data lokal. Silakan coba lagi.",
   "Could not rotate the image": "Tidak dapat memutar gambar",
   "Could not save a public copy. The original is safe in the app.": "Gagal menyimpan salinan publik. File asli tetap aman di aplikasi.",
+  "Could not save settings": "Tidak dapat menyimpan pengaturan",
   "Could not schedule study reminder": "Tidak dapat menjadwalkan pengingat belajar",
   "Could not share the PDF. Please try again.": "Tidak dapat membagikan PDF. Silakan coba lagi.",
   "Create another PDF": "Buat PDF lain",
@@ -254,6 +256,7 @@
   "Tap a page to edit. Drag it or choose its new position number.": "Ketuk halaman untuk diedit. Seret atau pilih nomor posisi barunya.",
   "Text-only preview. Original Office formatting is not preserved.": "Pratinjau hanya teks. Format Office asli tidak dipertahankan.",
   "The app copy will be permanently deleted.": "Salinan aplikasi akan dihapus secara permanen.",
+  "The original is private. Choose Save to Files and select a folder.": "File asli bersifat pribadi. Pilih Simpan ke File dan tentukan folder.",
   "The original is private. Save a copy in Downloads to access it from other apps.": "File asli bersifat pribadi. Simpan salinan ke Unduhan agar aplikasi lain dapat membukanya.",
   "Tic Tac Toe": "Tic Tac Toe",
   "Time left: ": "Waktu tersisa:",
@@ -288,7 +291,5 @@
   "Your learning adventure": "Petualangan belajar Anda",
   "Your PDF is ready to share": "PDF Anda siap dibagikan",
   "Your PDF is ready!": "PDF Anda siap!",
-  "Your rewards": "Hadiah Anda",
-  "Choose a folder in Files": "Pilih folder di aplikasi File",
-  "The original is private. Choose Save to Files and select a folder.": "File asli bersifat pribadi. Pilih Simpan ke File dan tentukan folder."
+  "Your rewards": "Hadiah Anda"
 }

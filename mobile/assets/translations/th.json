@@ -40,6 +40,7 @@
   "Challenge complete! 🎉": "ความท้าทายเสร็จสมบูรณ์! 🎉",
   "Changing settings does not modify previous PDFs.": "การเปลี่ยนแปลงการตั้งค่าไม่ได้แก้ไข PDF ก่อนหน้า",
   "Chemistry": "เคมี",
+  "Choose a folder in Files": "เลือกโฟลเดอร์ในแอปไฟล์",
   "Choose a subject first": "เลือกหัวข้อก่อน",
   "Choose age group": "เลือกกลุ่มอายุ",
   "Choose an unlocked level": "เลือกระดับที่ปลดล็อค",
@@ -68,6 +69,7 @@
   "Could not finish deleting local data. Please retry.": "ไม่สามารถลบข้อมูลในเครื่องให้เสร็จสิ้นได้ กรุณาลองอีกครั้ง",
   "Could not rotate the image": "ไม่สามารถหมุนภาพได้",
   "Could not save a public copy. The original is safe in the app.": "ไม่สามารถบันทึกสำเนาสาธารณะได้ ไฟล์ต้นฉบับยังปลอดภัยในแอป",
+  "Could not save settings": "ไม่สามารถบันทึกการตั้งค่าได้",
   "Could not schedule study reminder": "ไม่สามารถกำหนดเวลาการช่วยเตือนเรื่องการศึกษาได้",
   "Could not share the PDF. Please try again.": "ไม่สามารถแชร์ PDF ได้ โปรดลองอีกครั้ง",
   "Create another PDF": "สร้าง PDF อื่น",
@@ -254,6 +256,7 @@
   "Tap a page to edit. Drag it or choose its new position number.": "แตะหน้าเพื่อแก้ไข ลากหรือเลือกหมายเลขตำแหน่งใหม่",
   "Text-only preview. Original Office formatting is not preserved.": "การแสดงตัวอย่างแบบข้อความเท่านั้น การจัดรูปแบบ Office ดั้งเดิมจะไม่ถูกรักษาไว้",
   "The app copy will be permanently deleted.": "สำเนาแอปจะถูกลบอย่างถาวร",
+  "The original is private. Choose Save to Files and select a folder.": "ไฟล์ต้นฉบับเป็นส่วนตัว เลือกบันทึกลงไฟล์แล้วเลือกโฟลเดอร์",
   "The original is private. Save a copy in Downloads to access it from other apps.": "ไฟล์ต้นฉบับเป็นส่วนตัว บันทึกสำเนาในดาวน์โหลดเพื่อเปิดจากแอปอื่น",
   "Tic Tac Toe": "ทิก แทค โท",
   "Time left: ": "เหลือเวลา:",
@@ -288,7 +291,5 @@
   "Your learning adventure": "การผจญภัยการเรียนรู้ของคุณ",
   "Your PDF is ready to share": "PDF พร้อมแชร์แล้ว",
   "Your PDF is ready!": "PDF ของคุณพร้อมแล้ว!",
-  "Your rewards": "รางวัลของคุณ",
-  "Choose a folder in Files": "เลือกโฟลเดอร์ในแอปไฟล์",
-  "The original is private. Choose Save to Files and select a folder.": "ไฟล์ต้นฉบับเป็นส่วนตัว เลือกบันทึกลงไฟล์แล้วเลือกโฟลเดอร์"
+  "Your rewards": "รางวัลของคุณ"
 }

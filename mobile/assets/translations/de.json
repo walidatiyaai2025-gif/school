@@ -40,6 +40,7 @@
   "Challenge complete! 🎉": "Herausforderung abgeschlossen! 🎉",
   "Changing settings does not modify previous PDFs.": "Durch das Ändern der Einstellungen werden vorherige PDFs nicht geändert.",
   "Chemistry": "Chemie",
+  "Choose a folder in Files": "Ordner in der Dateien-App auswählen",
   "Choose a subject first": "Wählen Sie zunächst ein Thema",
   "Choose age group": "Wählen Sie eine Altersgruppe",
   "Choose an unlocked level": "Wählen Sie ein freigeschaltetes Level",
@@ -68,6 +69,7 @@
   "Could not finish deleting local data. Please retry.": "Das Löschen lokaler Daten konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.",
   "Could not rotate the image": "Das Bild konnte nicht gedreht werden",
   "Could not save a public copy. The original is safe in the app.": "Die öffentliche Kopie konnte nicht gespeichert werden. Das Original ist in der App sicher.",
+  "Could not save settings": "Einstellungen konnten nicht gespeichert werden",
   "Could not schedule study reminder": "Die Lernerinnerung konnte nicht geplant werden",
   "Could not share the PDF. Please try again.": "Das PDF konnte nicht geteilt werden. Bitte versuchen Sie es erneut.",
   "Create another PDF": "Erstellen Sie ein weiteres PDF",
@@ -254,6 +256,7 @@
   "Tap a page to edit. Drag it or choose its new position number.": "Tippen Sie auf eine Seite, um sie zu bearbeiten. Ziehen Sie es oder wählen Sie seine neue Positionsnummer.",
   "Text-only preview. Original Office formatting is not preserved.": "Nur-Text-Vorschau. Die ursprüngliche Office-Formatierung bleibt nicht erhalten.",
   "The app copy will be permanently deleted.": "Die App-Kopie wird dauerhaft gelöscht.",
+  "The original is private. Choose Save to Files and select a folder.": "Die Originaldatei ist privat. Wähle In Dateien sichern und lege einen Ordner fest.",
   "The original is private. Save a copy in Downloads to access it from other apps.": "Die Originaldatei ist privat. Speichere eine Kopie unter Downloads, damit andere Apps darauf zugreifen können.",
   "Tic Tac Toe": "Tic Tac Toe",
   "Time left: ": "Übrige Zeit:",
@@ -288,7 +291,5 @@
   "Your learning adventure": "Dein Lernabenteuer",
   "Your PDF is ready to share": "Deine PDF kann jetzt geteilt werden",
   "Your PDF is ready!": "Deine PDF ist fertig!",
-  "Your rewards": "Ihre Belohnungen",
-  "Choose a folder in Files": "Ordner in der Dateien-App auswählen",
-  "The original is private. Choose Save to Files and select a folder.": "Die Originaldatei ist privat. Wähle In Dateien sichern und lege einen Ordner fest."
+  "Your rewards": "Ihre Belohnungen"
 }

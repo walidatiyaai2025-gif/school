@@ -6,9 +6,12 @@ cd "$(dirname "$0")/../.."
 package="com.fiftysols.schoolpdf"
 activity="$package/.MainActivity"
 failures=0
+version="$(awk '/^version: / {print $2; exit}' mobile/pubspec.yaml)"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]] || { echo "::error::Invalid mobile version: $version"; exit 1; }
+version="${version/+/-build}"
 for variant in NoAds PlayLike; do
-  apk="mobile/dist/SchoolPDF-v1.1.5-build6-${variant}-QA-Release.apk"
-  test -s "$apk"
+  apk="mobile/dist/SchoolPDF-v${version}-${variant}-QA-Release.apk"
+  test -s "$apk" || { echo "::error::Expected release APK missing: $apk"; exit 1; }
   echo "::group::Android QA Release startup: $variant"
   adb install -r "$apk"
   adb shell pm clear "$package" >/dev/null
