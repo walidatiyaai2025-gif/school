@@ -1,3 +1,4 @@
+import '../core/strings.dart';
 import 'dart:io';
 import '../widgets/clean_3d_dialog.dart';
 import 'package:flutter/material.dart';
@@ -23,42 +24,37 @@ class OfficePreviewChoice extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(18),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(english ? 'Choose how to view this document'
-          : 'اختر طريقة عرض المستند',
+      Text(S(english).t('اختر طريقة عرض المستند', 'Choose how to view this document'),
         style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(english ? '1. On this device — private'
-              : '١. على هذا الجهاز — خاص',
+          Text(S(english).t('١. على هذا الجهاز — خاص', '1. On this device — private'),
             style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(english
-              ? 'No upload. View extracted text here, or open the original in a compatible installed app. Formatting in the text preview may differ.'
-              : 'بدون رفع الملف. اعرض النص داخل التطبيق، أو افتح الأصل بتطبيق متوافق مثبت. قد يختلف تنسيق المعاينة النصية.'),
+          Text(S(english).t('بدون رفع الملف. اعرض النص داخل التطبيق، أو افتح الأصل بتطبيق متوافق مثبت. قد يختلف تنسيق المعاينة النصية.', 'No upload. View extracted text here, or open the original in a compatible installed app. Formatting in the text preview may differ.')),
           const SizedBox(height: 10),
           FilledButton(onPressed: onLocal,
-            child: Text(english ? 'Preview on device' : 'معاينة على الجهاز')),
+            child: Text(S(english).t('معاينة على الجهاز', 'Preview on device'))),
           TextButton(onPressed: onExternal,
-            child: Text(english ? 'Open in another app' : 'فتح في تطبيق آخر')),
+            child: Text(S(english).t('فتح في تطبيق آخر', 'Open in another app'))),
         ]))),
       const SizedBox(height: 10),
       Card(child: Padding(padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(english ? '2. Server PDF conversion'
-              : '٢. تحويل إلى PDF عبر الخادم',
+          Text(S(english).t('٢. تحويل إلى PDF عبر الخادم', '2. Server PDF conversion'),
             style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(english
-              ? serverEnabled
-                  ? 'With your explicit approval, this file will be uploaded over HTTPS for PDF conversion. Do not upload sensitive files.'
-                  : 'Unavailable on the current shared hosting. No document will be uploaded. Use the on-device preview or a compatible viewer.'
-              : serverEnabled
-                  ? 'بعد موافقتك الصريحة، سيُرفع هذا الملف عبر HTTPS لتحويله إلى PDF. لا ترفع ملفات حساسة.'
-                  : 'غير متاح على الاستضافة المشتركة الحالية. لن يتم رفع أي ملف. استخدم المعاينة على الجهاز أو تطبيق عرض متوافق.'),
+          Text(serverEnabled
+              ? S(english).t(
+                  'بعد موافقتك الصريحة، سيُرفع هذا الملف عبر HTTPS لتحويله إلى PDF. لا ترفع ملفات حساسة.',
+                  'With your explicit approval, this file will be uploaded over HTTPS for PDF conversion. Do not upload sensitive files.')
+              : S(english).t(
+                  'غير متاح على الاستضافة المشتركة الحالية. لن يتم رفع أي ملف. استخدم المعاينة على الجهاز أو تطبيق عرض متوافق.',
+                  'Unavailable on the current shared hosting. No document will be uploaded. Use the on-device preview or a compatible viewer.')),
           const SizedBox(height: 10),
           FilledButton(onPressed: serverEnabled ? onServer : null,
-            child: Text(english
-                ? (serverEnabled ? 'Convert via server' : 'Server conversion unavailable')
-                : (serverEnabled ? 'تحويل عبر الخادم' : 'التحويل عبر الخادم غير متاح حاليًا'))),
+            child: Text(serverEnabled
+                ? S(english).t('تحويل عبر الخادم', 'Convert via server')
+                : S(english).t('التحويل عبر الخادم غير متاح حاليًا', 'Server conversion unavailable'))),
         ]))),
     ]),
   );
@@ -82,12 +78,10 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
   Future<void> convertWithConsent() async {
     final english = widget.english;
     final accepted = await showClean3DDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(english ? 'Upload this document?' : 'هل توافق على رفع هذا المستند؟'),
-      content: Text(english
-        ? 'Only this selected document will be sent over HTTPS for conversion. The server should delete temporary files after conversion. Do not upload confidential files. Continue?'
-        : 'سيُرسل هذا المستند فقط عبر HTTPS للتحويل. يجب أن يحذف الخادم الملفات المؤقتة بعد التحويل. لا ترفع ملفات سرية. هل تريد المتابعة؟'),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(english ? 'Cancel' : 'إلغاء')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(english ? 'I agree, upload' : 'أوافق على الرفع'))],
+      title: Text(S(english).t('هل توافق على رفع هذا المستند؟', 'Upload this document?')),
+      content: Text(S(english).t('سيُرسل هذا المستند فقط عبر HTTPS للتحويل. يجب أن يحذف الخادم الملفات المؤقتة بعد التحويل. لا ترفع ملفات سرية. هل تريد المتابعة؟', 'Only this selected document will be sent over HTTPS for conversion. The server should delete temporary files after conversion. Do not upload confidential files. Continue?')),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(S(english).t('إلغاء', 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(S(english).t('أوافق على الرفع', 'I agree, upload')))],
     ));
     if (accepted != true || !mounted) return;
     setState(() { converting = true; conversionError = null; });
@@ -95,9 +89,7 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
       final pdf = await OfficeConversionService.convert(widget.path);
       if (mounted) setState(() { convertedPath = pdf; localSelected = true; });
     } catch (_) {
-      if (mounted) setState(() { conversionError = english
-          ? 'Server conversion is unavailable. You can still use the on-device option.'
-          : 'التحويل عبر الخادم غير متاح. يمكنك استخدام المعاينة على الجهاز.'; });
+      if (mounted) setState(() { conversionError = S(english).t('التحويل عبر الخادم غير متاح. يمكنك استخدام المعاينة على الجهاز.', 'Server conversion is unavailable. You can still use the on-device option.'); });
     } finally {
       if (mounted) setState(() => converting = false);
     }
@@ -109,7 +101,7 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
     final file = File(widget.path);
     final english = widget.english;
     final path = widget.path;
-    final title = english ? 'Open document' : 'فتح المستند';
+    final title = S(english).t('فتح المستند', 'Open document');
     Widget content;
     if (convertedPath != null) {
       content = PdfPreview(build: (_) => File(convertedPath!).readAsBytes(), allowPrinting: false);
@@ -128,9 +120,7 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
             if (snapshot.hasError) {
               return Center(child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(english
-                    ? 'Could not preview this Office file: ${snapshot.error}'
-                    : 'تعذرت معاينة ملف Office: ${snapshot.error}'),
+                child: Text(S(english).t('تعذرت معاينة ملف Office: ${snapshot.error}', 'Could not preview this Office file: ${snapshot.error}')),
               ));
             }
             return ListView(padding: const EdgeInsets.all(20), children: [
@@ -141,20 +131,14 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
                   if (!context.mounted) return;
                   if (result.type != ResultType.done) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(english
-                        ? 'No compatible document viewer is available on this device.'
-                        : 'لا يوجد تطبيق متوافق لعرض المستند على هذا الجهاز.'),
+                      content: Text(S(english).t('لا يوجد تطبيق متوافق لعرض المستند على هذا الجهاز.', 'No compatible document viewer is available on this device.')),
                     ));
                   }
                 },
                 icon: const Icon(Icons.open_in_new),
-                label: Text(english
-                  ? 'View original formatting in a compatible app'
-                  : 'عرض التنسيق الأصلي في تطبيق متوافق'),
+                label: Text(S(english).t('عرض التنسيق الأصلي في تطبيق متوافق', 'View original formatting in a compatible app')),
               ),
-              Text(english
-                  ? 'Text-only preview. Original Office formatting is not preserved.'
-                  : 'معاينة نصية فقط؛ تنسيق ملف Office الأصلي غير محفوظ.',
+              Text(S(english).t('معاينة نصية فقط؛ تنسيق ملف Office الأصلي غير محفوظ.', 'Text-only preview. Original Office formatting is not preserved.'),
                 style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 14),
               SelectableText(snapshot.data!),
@@ -165,9 +149,7 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
         content = Center(child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(english
-              ? 'Legacy Office documents require a compatible viewer.'
-              : 'مستندات Office القديمة تحتاج تطبيق عرض متوافق.',
+            Text(S(english).t('مستندات Office القديمة تحتاج تطبيق عرض متوافق.', 'Legacy Office documents require a compatible viewer.'),
               textAlign: TextAlign.center),
             const SizedBox(height: 16),
             FilledButton.icon(
@@ -176,13 +158,12 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
                 if (!context.mounted) return;
                 if (result.type != ResultType.done) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(english ? 'No compatible viewer installed'
-                        : 'لا يوجد تطبيق عرض متوافق مثبت'),
+                    content: Text(S(english).t('لا يوجد تطبيق عرض متوافق مثبت', 'No compatible viewer installed')),
                   ));
                 }
               },
               icon: const Icon(Icons.open_in_new),
-              label: Text(english ? 'Open original document' : 'فتح المستند الأصلي'),
+              label: Text(S(english).t('فتح المستند الأصلي', 'Open original document')),
             ),
           ]),
         ));
@@ -199,7 +180,7 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
           final result = await OpenFilex.open(path);
           if (!mounted || result.type == ResultType.done) return;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-            english ? 'No compatible viewer installed' : 'لا يوجد تطبيق عرض متوافق مثبت')));
+            S(english).t('لا يوجد تطبيق عرض متوافق مثبت', 'No compatible viewer installed'))));
         },
       )]));
     }
@@ -212,8 +193,7 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.data != true || ext == null) {
-            return Center(child: Text(english ? 'File unavailable or unsupported'
-                : 'الملف غير موجود أو غير مدعوم'));
+            return Center(child: Text(S(english).t('الملف غير موجود أو غير مدعوم', 'File unavailable or unsupported')));
           }
           return content;
         },
