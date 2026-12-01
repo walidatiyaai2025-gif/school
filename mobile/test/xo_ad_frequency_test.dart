@@ -17,6 +17,23 @@ void main() {
     expect(XoAdFrequency.recordCompleted(count), 6);
   });
 
+  test('no ad fill or internet cannot gate an earned XO stage', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = await AppStore.load();
+    for (var i = 0; i < 6; i++) {
+      await store.noteXoGameCompleted();
+    }
+    expect(store.xoAdBreakDue, isTrue);
+    expect(store.unlockedGameStage('xo'), 1);
+    // Awarding progress is a local store operation, not an AdMob callback.
+    final award = await store.earnGameStars('xo', 1, 3);
+    expect(award.stageUnlocked, isTrue);
+    expect(store.unlockedGameStage('xo'), 2);
+    final restored = await AppStore.load();
+    expect(restored.xoAdBreakDue, isTrue);
+    expect(restored.unlockedGameStage('xo'), 2);
+  });
+
   test('completed matches persist and ad reset is explicit', () async {
     SharedPreferences.setMockInitialValues({});
     final store = await AppStore.load();

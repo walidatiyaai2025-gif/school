@@ -110,8 +110,9 @@ class GameInterstitialAds {
     }
   }
 
-  /// Invoked on Play Again after match six. No ad is shown if not ready,
-  /// if the user left this route, or if remote consent/approval was revoked.
+  /// Optional break after six completed XO matches: stage unlocking does NOT
+  /// depend on consent, network, ad fill or the interstitial callback.
+  /// No ad is shown if not ready, on a closed route, or after approval revocation.
   /// True means the SDK actually showed the interstitial.
   Future<bool> showIfStillApproved({required bool Function() canShow}) async {
     if (!isReady || !canShow()) return false;
@@ -143,8 +144,12 @@ class GameInterstitialAds {
       );
       try {
         await ad.show();
-        return await done.future.timeout(const Duration(minutes: 2),
-            onTimeout: () => false);
+        return await done.future.timeout(const Duration(seconds: 12),
+            onTimeout: () {
+              // An absent SDK callback must never trap the game for minutes.
+              if (!done.isCompleted) done.complete(false);
+              return false;
+            });
       } catch (_) {
         if (!done.isCompleted) ad.dispose();
         return false;
