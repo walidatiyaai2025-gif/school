@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../core/brand.dart';
 import '../core/strings.dart';
@@ -54,6 +55,9 @@ class _PdfLocationCardState extends State<PdfLocationCard> {
     final record = widget.record == null ? null :
         widget.store.records.where((r) => r.id == widget.record!.id).firstOrNull;
     final location = record?.publicLocation;
+    final suggestedLocation = Platform.isAndroid
+      ? PublicPdfService.downloadFolder
+      : s.t('اختر مجلدًا من تطبيق الملفات', 'Choose a folder in Files');
     return WhitePanel(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -65,7 +69,7 @@ class _PdfLocationCardState extends State<PdfLocationCard> {
                 color: Brand.navy))),
         ]),
         const SizedBox(height: 7),
-        SelectableText(location ?? PublicPdfService.downloadFolder,
+        SelectableText(location ?? suggestedLocation,
           key: Key(record == null ? 'pdf-folder-path' : 'pdf-file-path'),
           textDirection: TextDirection.ltr,
           style: const TextStyle(fontWeight: FontWeight.w800,
@@ -74,9 +78,13 @@ class _PdfLocationCardState extends State<PdfLocationCard> {
         Text(location != null
           ? s.t('هذه آخر نسخة عامة محفوظة؛ قد تتغير إذا نقلتها من تطبيق الملفات.',
               'Last saved public copy. It may move if renamed in the Files app.')
-          : s.t(
-              'الملف الأصلي خاص داخل التطبيق. لحفظ نسخة تصل إليها التطبيقات الأخرى، اختر حفظ في التنزيلات.',
-              'The original is private. Save a copy in Downloads to access it from other apps.'),
+          : Platform.isAndroid
+              ? s.t(
+                  'الملف الأصلي خاص داخل التطبيق. لحفظ نسخة تصل إليها التطبيقات الأخرى، اختر حفظ في التنزيلات.',
+                  'The original is private. Save a copy in Downloads to access it from other apps.')
+              : s.t(
+                  'الملف الأصلي خاص داخل التطبيق. اختر حفظ نسخة في تطبيق الملفات وحدد المجلد.',
+                  'The original is private. Choose Save to Files and select a folder.'),
           style: const TextStyle(fontSize: 11, color: Brand.muted)),
         if (record != null) ...[
           const SizedBox(height: 7),
