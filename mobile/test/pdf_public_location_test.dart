@@ -61,7 +61,7 @@ void main() {
     expect(await File(restored.records.single.path).exists(), isTrue);
   });
 
-  testWidgets('file list advertises public folder without claiming export',
+  testWidgets('location card advertises the correct platform destination without claiming export',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final store = await AppStore.load();
@@ -71,7 +71,8 @@ void main() {
       )),
     ));
     expect(find.byKey(const Key('pdf-folder-path')), findsOneWidget);
-    expect(find.text('Download/SchoolPDF'), findsOneWidget);
+    expect(find.text(Platform.isAndroid ? 'Download/SchoolPDF' :
+      'Choose a folder in Files'), findsOneWidget);
     expect(find.textContaining('The original is private'), findsOneWidget);
     expect(find.byKey(const Key('pdf-save-to-downloads')), findsNothing);
   });
