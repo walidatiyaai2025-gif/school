@@ -131,28 +131,45 @@ class GameInterstitialAds {
       _loadedUnit = null;
       final done = Completer<bool>();
       var wasShown = false;
+      Timer? noShowWatchdog;
 
       void finish(bool success) {
-        if (!done.isCompleted) done.complete(success);
+        if (done.isCompleted) return;
+        noShowWatchdog?.cancel();
+        done.complete(success);
         ad.dispose();
       }
 
       ad.fullScreenContentCallback = FullScreenContentCallback(
-        onAdShowedFullScreenContent: (_) => wasShown = true,
+        onAdShowedFullScreenContent: (_) {
+          wasShown = true;
+          noShowWatchdog?.cancel();
+        },
         onAdDismissedFullScreenContent: (_) => finish(wasShown),
         onAdFailedToShowFullScreenContent: (_, __) => finish(false),
       );
       try {
         await ad.show();
-        return await done.future.timeout(const Duration(seconds: 12),
+        // A missing SDK *show* callback should not delay an offline game.
+        // Once visible, however, wait for dismissal rather than starting the
+        // next stage's countdown behind a legitimate fullscreen advert.
+        if (!wasShown && !done.isCompleted) {
+          noShowWatchdog = Timer(const Duration(seconds: 8),
+              () => finish(false));
+        }
+        return await done.future.timeout(const Duration(minutes: 2),
             onTimeout: () {
-              // An absent SDK callback must never trap the game for minutes.
-              if (!done.isCompleted) done.complete(false);
+              // Even if the SDK never sends a dismissal event, do not
+              // permanently trap progress; the game clock is only resumed
+              // after this await completes.
+              finish(false);
               return false;
             });
       } catch (_) {
-        if (!done.isCompleted) ad.dispose();
+        finish(false);
         return false;
+      } finally {
+        noShowWatchdog?.cancel();
       }
     } finally {
       _showing = false;
