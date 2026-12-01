@@ -126,8 +126,8 @@ class _MathMatchScreenState extends State<MathMatchScreen>
   @override Widget build(BuildContext context) {
     final s = S(widget.store.settings.english);
     return Directionality(
-      textDirection: widget.store.settings.english
-          ? TextDirection.ltr : TextDirection.rtl,
+      textDirection: LanguageCatalog.isRtl(S.activeLanguageCode)
+          ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(title: Text(s.t('تحدي الرياضيات', 'Math Match'))),
         body: SafeArea(
