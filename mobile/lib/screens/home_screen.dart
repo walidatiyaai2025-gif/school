@@ -103,16 +103,29 @@ class _HomeScreenState extends State<HomeScreen> {
       ...u.customSubjects,
     }.toList();
     final latest=widget.store.records.isEmpty?null:widget.store.records.first;
-    return ListView(padding:const EdgeInsets.fromLTRB(20,16,20,24),children:[
+    // Primary capture controls must remain visible above the navigation/ad
+    // allocation. Scale the compact fixed-width design as a unit rather than
+    // allowing an extra vertical ListView when an ad becomes eligible.
+    return LayoutBuilder(builder:(context, bounds) {
+      final compact = bounds.maxHeight < 580;
+      return Align(alignment: Alignment.topCenter,
+        child: FittedBox(
+          key: const Key('home-fit-canvas'),
+          alignment: Alignment.topCenter,
+          fit: BoxFit.scaleDown,
+          child: SizedBox(width: 390, child: Padding(
+            padding: EdgeInsets.fromLTRB(17, compact ? 5 : 11, 17, 9),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+
       Row(children:[const Logo(size:46),const SizedBox(width:10),
         const Expanded(child:Text('School PDF',style:TextStyle(color:Brand.navy,
           fontSize:21,fontWeight:FontWeight.w900))),
         IconButton(onPressed:widget.onGoFiles,icon:const Icon(Icons.folder_open_rounded,
           color:Brand.blue))]),
-      const SizedBox(height:18),
+      SizedBox(height: compact ? 7 : 13),
       MotionReveal(order: 0, child:
       Container(
-        padding: const EdgeInsets.fromLTRB(18, 16, 9, 16),
+        padding: EdgeInsets.fromLTRB(compact ? 12 : 17,compact ? 8 : 13,8,compact ? 8 : 13),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
           gradient: const LinearGradient(
@@ -126,19 +139,19 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Text(s.t('أهلًا، ' + u.name.split(' ').first + ' 👋',
                 'Hello, ' + u.name.split(' ').first + ' 👋'),
-                maxLines: 2, overflow: TextOverflow.ellipsis,
+                maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 22,
                   fontWeight: FontWeight.w900, color: Colors.white)),
-              const SizedBox(height: 6),
+              SizedBox(height: compact ? 2 : 5),
               Text(s.grade(u.level) + ' • ' + u.schoolClass,
                 style: const TextStyle(color: Color(0xFFDCEAFF),
                   fontSize: 12)),
-              const SizedBox(height: 15),
+              SizedBox(height: compact ? 5 : 11),
               Text(s.t('واجبك جاهز في دقائق!',
                 'Homework ready in minutes!'),
                 style: const TextStyle(color: Colors.white,
                   fontSize: 15, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 6),
+              SizedBox(height: compact ? 2 : 5),
               Text(s.t('صوّر • حسّن • احفظ PDF',
                 'Capture • Enhance • Save PDF'),
                 style: const TextStyle(color: Color(0xFFE3F7FF),
@@ -147,54 +160,65 @@ class _HomeScreenState extends State<HomeScreen> {
           )),
           Image.asset('assets/branding/home_promo.webp',
             key: const Key('home-promo-image'),
-            width: 127, height: 151, fit: BoxFit.contain),
+            width: compact ? 86 : 112, height: compact ? 100 : 135, fit: BoxFit.contain),
         ]),
       )),
-      const SizedBox(height: 20),
+      SizedBox(height: compact ? 8 : 14),
       Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Text(s.subject, style: const TextStyle(color: Brand.navy,
           fontWeight: FontWeight.w900, fontSize: 16)),
         const SizedBox(width: 8),
-        Expanded(child: Text(s.t(
+        Expanded(child: Tooltip(
+          message: s.t(
+            'من فضلك اختر المادة لتستطيع تجهيز الواجب أو الملف',
+            'Please select a subject to prepare your homework or file'),
+          child: Text(s.t(
             'من فضلك اختر المادة لتستطيع تجهيز الواجب أو الملف',
             'Please select a subject to prepare your homework or file'),
             key: const Key('subject-required-warning'),
+            maxLines: 2, overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: Color(0xFFCB2438),
-              fontSize: 12, fontWeight: FontWeight.w900))),
+              fontSize: 12, fontWeight: FontWeight.w900)))),
       ]),
-      const SizedBox(height: 10),
+      SizedBox(height: compact ? 6 : 10),
       DropdownButtonFormField<String>(initialValue:subjects.contains(selectedSubject)?selectedSubject:null,
         isExpanded:true,hint:Text(s.t('اختر المادة أولًا','Choose a subject first')),
         items:subjects.map((x)=>DropdownMenuItem(value:x,child:Text(s.subjectName(x),overflow:TextOverflow.ellipsis))).toList(),
         onChanged:(value)=>setState(()=>selectedSubject=value)),
-      const SizedBox(height:20),
+      SizedBox(height: compact ? 9 : 14),
       Row(children:[
         Expanded(child:MotionReveal(order:1,child:_LaunchCard(icon:Icons.camera_alt_rounded,
-          label:s.camera,active:selectedSubject!=null&&!picking,
+          label:s.camera,compact:compact,active:selectedSubject!=null&&!picking,
           gradient:const [Color(0xFF0966F5),Color(0xFF043FB8)],
           onTap:()=>_pick(true)))),
         const SizedBox(width:12),
         Expanded(child:MotionReveal(order:2,child:_LaunchCard(icon:Icons.photo_library_rounded,
-          label:s.gallery,active:selectedSubject!=null&&!picking,
+          label:s.gallery,compact:compact,active:selectedSubject!=null&&!picking,
           gradient:const [Color(0xFF6854F6),Color(0xFF4329BF)],
           onTap:()=>_pick(false)))),
       ]),
-      if(picking)...[const SizedBox(height:18),const Center(child:CircularProgressIndicator())],
-      const SizedBox(height:16),
-      InfoBanner(text:s.t('بعد اختيار الصور، يمكنك تعديل زوايا الورقة وقص الخلفية وتحسين الوضوح قبل إنشاء PDF.',
-        'Adjust paper corners, remove the background and enhance text before saving your PDF.'),
-        icon:Icons.crop_rotate_rounded),
-      const SizedBox(height:24),
+      if(picking)...[const SizedBox(height:4),const Center(child:SizedBox(
+        width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)))],
+      if (!compact) ...[
+        const SizedBox(height: 10),
+        InfoBanner(text:s.t(
+          'بعد اختيار الصور، يمكنك تعديل زوايا الورقة وقص الخلفية وتحسين الوضوح قبل إنشاء PDF.',
+          'Adjust paper corners, remove the background and enhance text before saving your PDF.'),
+          icon:Icons.crop_rotate_rounded),
+      ],
+      SizedBox(height: compact ? 4 : 12),
       SectionHeader(s.t('آخر الملفات','Recent files'),action:TextButton(
         onPressed:widget.onGoFiles,child:Text(s.t('عرض الكل','See all')))),
-      if(latest==null) WhitePanel(child:Center(child:Padding(
-        padding:const EdgeInsets.all(10),child:Text(s.noFiles,
+      if(latest==null) WhitePanel(padding:EdgeInsets.all(compact ? 8 : 13),
+        child:Center(child:Padding(
+        padding:const EdgeInsets.all(6),child:Text(s.noFiles,
           style:const TextStyle(color:Brand.muted)))))
-      else WhitePanel(child:Row(children:[
+      else WhitePanel(padding:EdgeInsets.all(compact ? 8 : 13),
+        child:Row(children:[
         const Icon(Icons.picture_as_pdf_rounded,color:Color(0xFFE33444),size:37),
         const SizedBox(width:12),Expanded(child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(latest.filename,maxLines:2,overflow:TextOverflow.ellipsis,
+            Text(latest.filename,maxLines:1,overflow:TextOverflow.ellipsis,
               style:const TextStyle(fontWeight:FontWeight.w700,color:Brand.navy)),
             Text('${latest.pageCount} ${s.pages} • ${s.subjectName(latest.subject)}',
               style:const TextStyle(fontSize:12,color:Brand.muted)),
@@ -202,22 +226,27 @@ class _HomeScreenState extends State<HomeScreen> {
           onPressed:()=>SharingService(widget.store).share(latest,context).catchError(
             (Object _){if(context.mounted)feedback(context,S(widget.store.settings.english).t('تعذرت مشاركة الملف. حاول مرة أخرى.','Could not share the PDF. Please try again.'));})),
       ])),
-    ]);
+            ]),
+          )),
+        ),
+      );
+    });
   }
 }
 class _LaunchCard extends StatelessWidget {
   const _LaunchCard({required this.icon, required this.label,
-    required this.active, required this.gradient, required this.onTap});
+    required this.active, required this.gradient, required this.onTap,
+    this.compact = false});
   final IconData icon;
   final String label;
-  final bool active;
+  final bool active, compact;
   final List<Color> gradient;
   final VoidCallback onTap;
 
   @override Widget build(BuildContext context) {
     return Opacity(
       opacity: active ? 1 : .55,
-      child: SizedBox(height: 162, child: Stack(children: [
+      child: SizedBox(height: compact ? 112 : 145, child: Stack(children: [
         Positioned.fill(top: 9, child: DecoratedBox(
           decoration: BoxDecoration(color: gradient.last.withValues(alpha: .9),
             borderRadius: BorderRadius.circular(22)))),
@@ -237,7 +266,7 @@ class _LaunchCard extends StatelessWidget {
                 onTap: active ? onTap : null,
                 child: Column(mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(width: 67, height: 67,
+                    Container(width: compact ? 48 : 63, height: compact ? 48 : 63,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(colors: [
                           Color(0xCCFFFFFF), Color(0x22FFFFFF)]),
@@ -245,11 +274,12 @@ class _LaunchCard extends StatelessWidget {
                         border: Border.all(color: const Color(0x99FFFFFF)),
                         boxShadow: const [BoxShadow(color: Color(0x44051C64),
                           blurRadius: 7, offset: Offset(2, 5))]),
-                      child: Icon(icon, size: 38, color: Colors.white,
+                      child: Icon(icon, size: compact ? 29 : 36, color: Colors.white,
                         shadows: const [Shadow(color: Color(0x88002980),
                           blurRadius: 3, offset: Offset(2, 3))])),
-                    const SizedBox(height: 12),
-                    Text(label, textAlign: TextAlign.center,
+                    SizedBox(height: compact ? 5 : 10),
+                    Text(label, textAlign: TextAlign.center, maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white,
                         fontSize: 13, fontWeight: FontWeight.w900)),
                   ]),
