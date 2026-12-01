@@ -1,3 +1,4 @@
+import '../core/language_catalog.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/brand.dart';
@@ -128,7 +129,7 @@ class _MathMatchScreenState extends State<MathMatchScreen>
       textDirection: widget.store.settings.english
           ? TextDirection.ltr : TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Math Match')),
+        appBar: AppBar(title: Text(s.t('تحدي الرياضيات', 'Math Match'))),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
