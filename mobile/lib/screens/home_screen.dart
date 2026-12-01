@@ -108,6 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // allowing an extra vertical ListView when an ad becomes eligible.
     return LayoutBuilder(builder:(context, bounds) {
       final compact = bounds.maxHeight < 580;
+      final ultraCompact = bounds.maxHeight < 385;
       return Align(alignment: Alignment.topCenter,
         child: FittedBox(
           key: const Key('home-fit-canvas'),
@@ -117,12 +118,12 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: EdgeInsets.fromLTRB(17, compact ? 5 : 11, 17, 9),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-      Row(children:[const Logo(size:46),const SizedBox(width:10),
+      if (!compact) Row(children:[const Logo(size:46),const SizedBox(width:10),
         const Expanded(child:Text('School PDF',style:TextStyle(color:Brand.navy,
           fontSize:21,fontWeight:FontWeight.w900))),
         IconButton(onPressed:widget.onGoFiles,icon:const Icon(Icons.folder_open_rounded,
           color:Brand.blue))]),
-      SizedBox(height: compact ? 7 : 13),
+      SizedBox(height: compact ? 2 : 13),
       MotionReveal(order: 0, child:
       Container(
         padding: EdgeInsets.fromLTRB(compact ? 12 : 17,compact ? 8 : 13,8,compact ? 8 : 13),
@@ -207,13 +208,17 @@ class _HomeScreenState extends State<HomeScreen> {
           icon:Icons.crop_rotate_rounded),
       ],
       SizedBox(height: compact ? 4 : 12),
-      SectionHeader(s.t('آخر الملفات','Recent files'),action:TextButton(
-        onPressed:widget.onGoFiles,child:Text(s.t('عرض الكل','See all')))),
-      if(latest==null) WhitePanel(padding:EdgeInsets.all(compact ? 8 : 13),
+      // On very short viewports the Files tab remains available; the
+      // secondary recent-file card must never shrink Camera/Gallery targets.
+      if (!ultraCompact) SectionHeader(s.t('آخر الملفات','Recent files'),
+        action:TextButton(onPressed:widget.onGoFiles,
+          child:Text(s.t('عرض الكل','See all')))),
+      if (!ultraCompact && latest==null) WhitePanel(padding:EdgeInsets.all(compact ? 8 : 13),
         child:Center(child:Padding(
         padding:const EdgeInsets.all(6),child:Text(s.noFiles,
           style:const TextStyle(color:Brand.muted)))))
-      else WhitePanel(padding:EdgeInsets.all(compact ? 8 : 13),
+      if (!ultraCompact && latest != null)
+        WhitePanel(padding:EdgeInsets.all(compact ? 8 : 13),
         child:Row(children:[
         const Icon(Icons.picture_as_pdf_rounded,color:Color(0xFFE33444),size:37),
         const SizedBox(width:12),Expanded(child:Column(
