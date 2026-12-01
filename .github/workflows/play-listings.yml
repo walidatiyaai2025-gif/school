@@ -1,0 +1,17 @@
+name: Play Store Listing Validation
+on:
+  pull_request:
+    paths:
+      - 'store/google-play/**'
+      - '.github/workflows/play-listings.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'store/google-play/**'
+      - '.github/workflows/play-listings.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 store/google-play/validate_listings.py
