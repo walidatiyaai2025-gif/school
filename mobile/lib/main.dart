@@ -7,6 +7,7 @@ import 'screens/history_screen.dart';
 import 'widgets/language_toggle.dart';
 import 'core/brand.dart';
 import 'core/strings.dart';
+import 'core/language_catalog.dart';
 import 'data/app_store.dart';
 import 'services/notifications_service.dart';
 import 'services/pdf_service.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
   final notifications=NotificationService();
   try { await notifications.initialize(); await notifications.refreshPermissionStatus(); }
   catch (_) { /* Offline scanning must work even when notification init fails. */ }
+  await LanguageCatalog.load();
   runApp(SchoolPdfApp(store:store,notifications:notifications));
 }
 
@@ -101,16 +103,24 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   @override void dispose(){incomingSubscription?.cancel();widget.store.removeListener(_updated);
     WidgetsBinding.instance.removeObserver(this);super.dispose();}
   @override Widget build(BuildContext context){
-    final store=widget.store, s=S(store.settings.english);
+    final store=widget.store;
+    final deviceTag = WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag();
+    final code = LanguageCatalog.resolved(store.settings.languageCode, deviceTag);
+    S.activeLanguageCode = code;
+    final s=S(store.settings.english);
     return MaterialApp(
       title:'School PDF',debugShowCheckedModeBanner:false,
       navigatorKey:navKey,
-      locale:Locale(store.settings.english?'en':'ar'),
-      supportedLocales:const [Locale('ar'),Locale('en')],
+      locale: code == 'pt-BR' ? const Locale('pt','BR') :
+        code == 'es-419' ? const Locale('es','419') : Locale(code),
+      supportedLocales: const [Locale('ar'), Locale('en'), Locale('id'),
+        Locale('hi'), Locale('pt','BR'), Locale('es','419'), Locale('vi'),
+        Locale('bn'), Locale('tr'), Locale('ur'), Locale('th'), Locale('fr'),
+        Locale('de'), Locale('fil')],
       localizationsDelegates:const [GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,GlobalCupertinoLocalizations.delegate],
       theme:Brand.theme,
-      home:Directionality(textDirection:store.settings.english?TextDirection.ltr:TextDirection.rtl,
+      home:Directionality(textDirection:LanguageCatalog.isRtl(code)?TextDirection.rtl:TextDirection.ltr,
         child:store.settings.ready?_main(s):OnboardingScreen(
           store:store,notifications:widget.notifications)),
     );

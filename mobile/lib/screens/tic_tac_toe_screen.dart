@@ -1,3 +1,4 @@
+import '../core/language_catalog.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -50,9 +51,9 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
       widget.mode == GameMode.computer && game.winner == 'O'
         ? GameOutcome.loss : GameOutcome.win;
     final result = timedOut
-      ? (widget.english ? 'Round timed out' : 'انتهى وقت الجولة')
-      : game.isDraw ? (widget.english ? 'Draw' : 'تعادل')
-      : (widget.english ? 'Winner: ' : 'الفائز: ') + (game.winner ?? '');
+      ? (S(widget.english).t('انتهى وقت الجولة', 'Round timed out'))
+      : game.isDraw ? (S(widget.english).t('تعادل', 'Draw'))
+      : (S(widget.english).t('الفائز: ', 'Winner: ')) + (game.winner ?? '');
     final earned = _stageComplete &&
         !timedOut && outcome == GameOutcome.win;
     final stars = earned
@@ -194,7 +195,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
             ? s.t('تعادل! 🤝', "It's a draw! 🤝")
             : s.t('دور اللاعب ', 'Player ') + game.currentPlayer;
     return Directionality(
-      textDirection: widget.english ? TextDirection.ltr : TextDirection.rtl,
+      textDirection: LanguageCatalog.isRtl(S.activeLanguageCode) ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(title: const Text('XO • Tic Tac Toe')),
         body: SafeArea(

@@ -1,3 +1,4 @@
+import '../core/strings.dart';
 import 'package:flutter/material.dart';
 import '../core/brand.dart';
 import '../games/game_stages.dart';
@@ -37,7 +38,7 @@ class GameStageStrip extends StatelessWidget {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (stage > unlocked) const Icon(Icons.lock_outline, size: 13),
             Flexible(child: Text(
-              english ? 'Level $stage' : 'مرحلة $stage',
+              S(english).t('مرحلة $stage', 'Level $stage'),
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11.5,
                 fontWeight: FontWeight.w800))),
@@ -47,7 +48,7 @@ class GameStageStrip extends StatelessWidget {
       const SizedBox(width: 5),
       IconButton(
         key: const Key('game-stage-jump'),
-        tooltip: english ? 'Choose an unlocked level' : 'اختار مرحلة مفتوحة',
+        tooltip: S(english).t('اختار مرحلة مفتوحة', 'Choose an unlocked level'),
         icon: const Icon(Icons.grid_view_rounded, color: Brand.blue),
         onPressed: () => _jumpToStage(context),
       ),
@@ -97,7 +98,7 @@ class _StageJumpDialogState extends State<_StageJumpDialog> {
   }
 
   @override Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.english ? 'Jump to a level' : 'انتقل إلى مرحلة'),
+    title: Text(S(widget.english).t('انتقل إلى مرحلة', 'Jump to a level')),
     content: TextField(
       key: const Key('game-stage-input'),
       controller: _controller,
@@ -112,11 +113,11 @@ class _StageJumpDialogState extends State<_StageJumpDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: Text(widget.english ? 'Cancel' : 'إلغاء')),
+        child: Text(S(widget.english).t('إلغاء', 'Cancel'))),
       FilledButton(
         key: const Key('game-stage-submit'),
         onPressed: _submit,
-        child: Text(widget.english ? 'Go' : 'اذهب')),
+        child: Text(S(widget.english).t('اذهب', 'Go'))),
     ],
   );
 }

@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
+import '../core/language_catalog.dart';
 
 class PdfRecord {
   const PdfRecord({required this.id, required this.filename,
@@ -50,7 +52,12 @@ class StudentSettings {
   String schoolClass = '';
   String level = 'primary';
   String ageGroup = 'unknown'; // unknown, child, teen, adult
-  bool english = true;
+  // Existing saved Arabic/English profiles keep their language. New profiles
+  // follow the phone language until the user explicitly chooses one.
+  String languageCode = 'auto';
+  bool get english => LanguageCatalog.resolved(
+    languageCode, ui.PlatformDispatcher.instance.locale.toLanguageTag()) != 'ar';
+  set english(bool selected) => languageCode = selected ? 'en' : 'ar';
   bool pdfHeader = false;
   String pdfQuality = 'balanced';
   bool notifyReady = true;
@@ -64,7 +71,8 @@ class StudentSettings {
   bool get ready => introDone && name.trim().isNotEmpty && schoolClass.trim().isNotEmpty;
   Map<String,dynamic> toJson() => {
     'name':name,'schoolClass':schoolClass,'level':level,
-    'ageGroup':ageGroup,'english':english,'pdfHeader':pdfHeader,
+    'ageGroup':ageGroup,'languageCode':languageCode,
+    'english':english,'pdfHeader':pdfHeader,
     'pdfQuality':pdfQuality,'notifyReady':notifyReady,
     'notifyReminders':notifyReminders,'notifyUpdates':notifyUpdates,
     'reminderTime':reminderTime,'introDone':introDone,'analyticsConsent':analyticsConsent,
@@ -76,7 +84,10 @@ class StudentSettings {
     x.schoolClass = (j['schoolClass'] as String?)??'';
     x.level = (j['level'] as String?)??'primary';
     x.ageGroup = (j['ageGroup'] as String?)??'unknown';
-    x.english = (j['english'] as bool?)??true;
+    final chosen = j['languageCode'] as String?;
+    x.languageCode = chosen != null &&
+        (chosen == 'auto' || LanguageCatalog.codes.contains(chosen))
+        ? chosen : ((j['english'] as bool?) ?? true ? 'en' : 'ar');
     x.pdfHeader = (j['pdfHeader'] as bool?)??false;
     x.pdfQuality = (j['pdfQuality'] as String?)??'balanced';
     x.notifyReady = (j['notifyReady'] as bool?)??true;

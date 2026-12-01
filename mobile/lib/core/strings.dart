@@ -1,8 +1,14 @@
-/// Small bilingual string catalog. First launch defaults to English.
+import 'language_catalog.dart';
+/// Offline UI copy with compatibility for the existing Arabic/English call sites.
 class S {
   final bool en;
   const S(this.en);
-  String t(String ar, String english) => en ? english : ar;
+  static String activeLanguageCode = 'en';
+  String t(String ar, String english) {
+    final code = activeLanguageCode;
+    if (code == 'ar' || code == 'en') return en ? english : ar;
+    return LanguageCatalog.translate(code, english);
+  }
   String get app => 'School PDF';
   String get home => t('الرئيسية','Home');
   String get files => t('ملفاتي','My Files');
@@ -50,7 +56,7 @@ class S {
       'Economics': ('الاقتصاد', 'Economics'),
     };
     final pair = names[value];
-    return pair == null ? value : (en ? pair.$2 : pair.$1);
+    return pair == null ? value : t(pair.$1, pair.$2);
   }
   String grade(String level) => switch (level) {
     'primary' => t('ابتدائي','Primary'),

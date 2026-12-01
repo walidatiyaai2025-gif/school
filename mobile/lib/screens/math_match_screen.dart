@@ -1,3 +1,4 @@
+import '../core/language_catalog.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/brand.dart';
@@ -125,10 +126,10 @@ class _MathMatchScreenState extends State<MathMatchScreen>
   @override Widget build(BuildContext context) {
     final s = S(widget.store.settings.english);
     return Directionality(
-      textDirection: widget.store.settings.english
-          ? TextDirection.ltr : TextDirection.rtl,
+      textDirection: LanguageCatalog.isRtl(S.activeLanguageCode)
+          ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Math Match')),
+        appBar: AppBar(title: Text(s.t('تحدي الرياضيات', 'Math Match'))),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

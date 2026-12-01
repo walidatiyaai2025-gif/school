@@ -48,6 +48,8 @@ jobs:
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
+      - name: Verify all 12 bundled offline language catalogs
+        run: python3 mobile/tool/verify_translations.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

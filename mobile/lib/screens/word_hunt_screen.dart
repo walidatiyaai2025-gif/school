@@ -1,3 +1,4 @@
+import '../core/language_catalog.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/brand.dart';
@@ -75,9 +76,9 @@ class _WordHuntScreenState extends State<WordHuntScreen>
       english: widget.store.settings.english,
       result: game.progress.toString() + ' / ' +
         game.targets.length.toString() +
-        (widget.store.settings.english ? ' words • ' : ' كلمات • ') +
+        (S(widget.store.settings.english).t(' كلمات • ', ' words • ')) +
         game.score.toString() +
-        (widget.store.settings.english ? ' points' : ' نقطة'),
+        (S(widget.store.settings.english).t(' نقطة', ' points')),
       stage: _stage,
       stars: stars,
       remaining: _clock.seconds.value,
@@ -163,7 +164,7 @@ class _WordHuntScreenState extends State<WordHuntScreen>
     final s = S(widget.store.settings.english);
     final english = widget.store.settings.english;
     return Directionality(
-      textDirection: english ? TextDirection.ltr : TextDirection.rtl,
+      textDirection: LanguageCatalog.isRtl(S.activeLanguageCode) ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(title: const Text('Word Hunt')),
         // A fitted fixed-aspect game canvas. The entire puzzle, goals, timer,
