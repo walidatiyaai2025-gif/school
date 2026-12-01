@@ -14,4 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 store/google-play/validate_listings.py
+      - name: Verify localized listing metadata
+        run: python3 store/google-play/validate_listings.py
+      - name: Package listing JSON files
+        run: zip -r -q SchoolPDF-Play-Listing-Translations-14.zip store/google-play/listings store/google-play/listings-all.json store/google-play/README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SchoolPDF-Play-Listing-Translations-14
+          path: SchoolPDF-Play-Listing-Translations-14.zip
+          if-no-files-found: error
