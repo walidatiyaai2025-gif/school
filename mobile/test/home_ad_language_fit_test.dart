@@ -95,6 +95,26 @@ void main() {
     }
   }
 
+  testWidgets('subject can be selected while banner space is reserved',
+      (tester) async {
+    const size = Size(360, 640);
+    setScreen(tester, size);
+    await LanguageCatalog.load();
+    final store = await makeStore('en');
+    await tester.pumpWidget(page(store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose a subject first'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mathematics').last);
+    await tester.pumpAndSettle();
+    assertHomeFits(tester, size);
+    expect(find.byKey(const Key('home-camera-action')).hitTestable(),
+      findsOneWidget);
+    expect(find.byKey(const Key('home-gallery-action')).hitTestable(),
+      findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('language change retains home controls without vertical scroll',
       (tester) async {
     const size = Size(360, 640);
