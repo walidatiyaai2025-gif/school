@@ -14,7 +14,6 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,31 +59,58 @@ def keys() -> list[str]:
     return sorted(values)
 
 
-def translate_one(code: str, phrase: str) -> str:
+def translate_batch(code: str, phrases: list[str]) -> dict[str, str]:
+    """Translate several UI strings in a single request and preserve ordering.
+
+    Google's /translate_a/t dictionary-client endpoint accepts repeated
+    q parameters, unlike the /single endpoint. This reduces requests and
+    lets the process fail fast on any incomplete/misaligned batch.
+    """
     language = TARGET.get(code, code)
-    # Don't translate the trademark or short product acronyms.
-    if phrase in ("School PDF", "PDF", "ICT", "English"):
-        return phrase
-    query = urllib.parse.urlencode({
-        "client": "gtx", "sl": "en", "tl": language, "dt": "t", "q": phrase,
-    })
-    url = "https://translate.googleapis.com/translate_a/single?" + query
+    to_request = [s for s in phrases if s not in ("School PDF", "PDF", "ICT", "English")]
+    output = {s: s for s in phrases if s not in to_request}
+    if not to_request:
+        return output
+    params = [("client", "dict-chrome-ex"), ("sl", "en"), ("tl", language)]
+    params.extend(("q", s) for s in to_request)
+    url = "https://translate.googleapis.com/translate_a/t?" + urllib.parse.urlencode(params)
     last = None
-    for attempt in range(5):
+    for attempt in range(4):
         try:
             req = urllib.request.Request(url, headers={
                 "User-Agent": "Mozilla/5.0 SchoolPDF-l10n-ci/1.0"
             })
-            with urllib.request.urlopen(req, timeout=22) as response:
-                data = json.load(response)
-            translated = ''.join(part[0] for part in data[0] if part and part[0])
-            if not translated.strip():
-                raise ValueError("Empty translation")
-            return translated.strip()
+            with urllib.request.urlopen(req, timeout=24) as response:
+                result = json.load(response)
+            if not isinstance(result, list) or len(result) != len(to_request):
+                raise ValueError(f"Expected {len(to_request)} translations; got {str(result)[:160]}")
+            for original, translation in zip(to_request, result):
+                if isinstance(translation, list):
+                    translation = translation[0] if translation else ""
+                if not isinstance(translation, str) or not translation.strip():
+                    raise ValueError("Empty or invalid translation from service")
+                output[original] = translation.strip()
+            return output
         except Exception as exc:
             last = exc
-            time.sleep(min(2**attempt, 12))
-    raise RuntimeError(f"{code} translation failed for {phrase[:70]!r}: {last}")
+            time.sleep(min(2 ** attempt, 8))
+    raise RuntimeError(f"{code} batch failed ({to_request[:2]!r}): {last}")
+
+
+def chunks(phrases: list[str]):
+    """Keep encoded URLs short and batches small to prevent rate limits."""
+    chunk = []
+    length = 0
+    for phrase in phrases:
+        encoded_size = len(urllib.parse.quote_plus(phrase)) + 3
+        if chunk and (len(chunk) >= 25 or length + encoded_size > 3500):
+            yield chunk
+            chunk = []
+            length = 0
+        chunk.append(phrase)
+        length += encoded_size
+    if chunk:
+        yield chunk
 
 
 def main() -> None:
@@ -97,11 +123,9 @@ def main() -> None:
         previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         missing = [key for key in keys_to_translate if not previous.get(key)]
         print(f"[{code}] translating {len(missing)} missing phrases", flush=True)
-        with ThreadPoolExecutor(max_workers=6) as executor:
-            futures = {executor.submit(translate_one, code, k):k for k in missing}
-            for future in as_completed(futures):
-                key = futures[future]
-                previous[key] = future.result()
+        for batch in chunks(missing):
+            previous.update(translate_batch(code, batch))
+            time.sleep(.25)
         final = {key:previous[key] for key in keys_to_translate}
         if any(not isinstance(v,str) or not v.strip() for v in final.values()):
             raise RuntimeError(f"Missing/invalid translations: {code}")

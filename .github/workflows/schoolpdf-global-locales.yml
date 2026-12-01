@@ -7,6 +7,9 @@ on:
       - 'mobile/tool/translate_catalogs.py'
       - '.github/workflows/schoolpdf-global-locales.yml'
   workflow_dispatch:
+concurrency:
+  group: schoolpdf-global-l10n
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -27,6 +30,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
           git add mobile/assets/translations/
           if ! git diff --cached --quiet; then
             git commit -m "chore(i18n): bundle 12 complete translated phrase catalogs"
