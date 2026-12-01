@@ -1,4 +1,5 @@
 import '../widgets/clean_3d_dialog.dart';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../core/brand.dart';
@@ -245,6 +246,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
             DropdownMenuItem(value:'high',child:Text(s.t('عالية','High quality')))],
           onChanged:(value)async{if(value!=null){u.pdfQuality=value;
             await widget.store.saveSettings();setState((){});}}),
+        if (Platform.isAndroid) ...[
+          const Divider(height:22),
+          SwitchListTile.adaptive(
+            key:const Key('auto-export-downloads-setting'),
+            value:u.autoExportToDownloads,
+            title:Text(s.t('حفظ ملفات PDF الجديدة في التنزيلات تلقائيًا',
+              'Automatically save new PDFs to Downloads')),
+            subtitle:Text(s.t(
+              'نسخة إضافية في Download/SchoolPDF يمكن للتطبيقات الأخرى فتحها. قد تبقى بعد حذف التطبيق.',
+              'An extra copy in Download/SchoolPDF is accessible to other apps and may remain after uninstall.')),
+            onChanged:(v)async {
+              u.autoExportToDownloads=v;
+              await widget.store.saveSettings();
+              setState((){});
+            },
+          ),
+        ],
         const SizedBox(height:12),
         InfoBanner(text:s.t('ملفات History القديمة لا تتغير عند تعديل الإعدادات.',
           'Changing settings does not modify previous PDFs.')),

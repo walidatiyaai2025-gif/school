@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../data/app_store.dart';
 import '../services/sharing_service.dart';
 import '../widgets/brand_widgets.dart';
+import '../widgets/pdf_location_card.dart';
 import '../widgets/language_toggle.dart';
 
 class ReadyScreen extends StatelessWidget {
@@ -36,7 +37,8 @@ class ReadyScreen extends StatelessWidget {
               const SizedBox(height:7),Text('${record.pageCount} ${s.pages} • ${
                 (record.bytes/1048576).toStringAsFixed(2)} MB',
                 style:const TextStyle(color:Brand.muted,fontSize:12))]))])),
-        const SizedBox(height:28),
+        const SizedBox(height:12),PdfLocationCard(store:store,record:record),
+        const SizedBox(height:16),
         FilledButton.icon(onPressed:()=>safe(()=>share.share(record,context)),
           icon:const Icon(Icons.share_rounded),label:Text(s.share)),
         const SizedBox(height:12),

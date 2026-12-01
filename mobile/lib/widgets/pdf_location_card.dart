@@ -1,6 +1,4 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../core/brand.dart';
 import '../core/strings.dart';
 import '../data/app_store.dart';

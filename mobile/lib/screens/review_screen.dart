@@ -1,3 +1,4 @@
+import '../services/public_pdf_service.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -53,6 +54,17 @@ class _ReviewScreenState extends State<ReviewScreen> {
         pages:pages,subject:widget.subject,settings:widget.store.settings,
         onProgress:(n,total){if(mounted)setState(()=>completed=n);});
       await widget.store.addRecord(doc);
+      // Opt-in public copy: failure (including no storage support) never
+      // invalidates the private PDF or blocks the student from continuing.
+      if (widget.store.settings.autoExportToDownloads) {
+        try {
+          final copy = await PublicPdfService.saveToDownloads(doc);
+          if (copy != null) {
+            await widget.store.notePublicExport(doc.id,
+              location: copy.location, uri: copy.uri);
+          }
+        } catch (_) { /* Keep the original private PDF ready for export. */ }
+      }
       if(widget.store.settings.notifyReady){
         try {await widget.notifications.pdfReady(doc.id,english:widget.store.settings.english);} catch(_){}
       }
