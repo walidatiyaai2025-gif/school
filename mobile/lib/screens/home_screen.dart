@@ -216,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!ultraCompact && latest==null) WhitePanel(padding:EdgeInsets.all(compact ? 8 : 13),
         child:Center(child:Padding(
         padding:const EdgeInsets.all(6),child:Text(s.noFiles,
-          style:const TextStyle(color:Brand.muted)))))
+          style:const TextStyle(color:Brand.muted))))),
       if (!ultraCompact && latest != null)
         WhitePanel(padding:EdgeInsets.all(compact ? 8 : 13),
         child:Row(children:[
