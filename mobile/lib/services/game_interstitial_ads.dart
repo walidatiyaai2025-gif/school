@@ -110,8 +110,9 @@ class GameInterstitialAds {
     }
   }
 
-  /// Invoked on Play Again after match six. No ad is shown if not ready,
-  /// if the user left this route, or if remote consent/approval was revoked.
+  /// Optional break after six completed XO matches: stage unlocking does NOT
+  /// depend on consent, network, ad fill or the interstitial callback.
+  /// No ad is shown if not ready, on a closed route, or after approval revocation.
   /// True means the SDK actually showed the interstitial.
   Future<bool> showIfStillApproved({required bool Function() canShow}) async {
     if (!isReady || !canShow()) return false;
@@ -130,24 +131,45 @@ class GameInterstitialAds {
       _loadedUnit = null;
       final done = Completer<bool>();
       var wasShown = false;
+      Timer? noShowWatchdog;
 
       void finish(bool success) {
-        if (!done.isCompleted) done.complete(success);
+        if (done.isCompleted) return;
+        noShowWatchdog?.cancel();
+        done.complete(success);
         ad.dispose();
       }
 
       ad.fullScreenContentCallback = FullScreenContentCallback(
-        onAdShowedFullScreenContent: (_) => wasShown = true,
+        onAdShowedFullScreenContent: (_) {
+          wasShown = true;
+          noShowWatchdog?.cancel();
+        },
         onAdDismissedFullScreenContent: (_) => finish(wasShown),
         onAdFailedToShowFullScreenContent: (_, __) => finish(false),
       );
       try {
         await ad.show();
+        // A missing SDK *show* callback should not delay an offline game.
+        // Once visible, however, wait for dismissal rather than starting the
+        // next stage's countdown behind a legitimate fullscreen advert.
+        if (!wasShown && !done.isCompleted) {
+          noShowWatchdog = Timer(const Duration(seconds: 8),
+              () => finish(false));
+        }
         return await done.future.timeout(const Duration(minutes: 2),
-            onTimeout: () => false);
+            onTimeout: () {
+              // Even if the SDK never sends a dismissal event, do not
+              // permanently trap progress; the game clock is only resumed
+              // after this await completes.
+              finish(false);
+              return false;
+            });
       } catch (_) {
-        if (!done.isCompleted) ad.dispose();
+        finish(false);
         return false;
+      } finally {
+        noShowWatchdog?.cancel();
       }
     } finally {
       _showing = false;

@@ -254,8 +254,12 @@ if activity.exists():
     activity.write_text('''package com.fiftysols.schoolpdf
 
 import android.content.Intent
+import android.content.ContentValues
 import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.provider.OpenableColumns
+import java.io.IOException
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -275,6 +279,31 @@ class MainActivity : FlutterActivity() {
                 pending = null
             } else result.notImplemented()
         }
+        // Public PDF copies are created only from the app's managed PDF files.
+        // Android 10+ MediaStore works without broad storage permissions.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "com.fiftysols.schoolpdf/public_pdf").setMethodCallHandler { call, result ->
+            if (call.method != "saveToDownloads") {
+                result.notImplemented()
+            } else {
+                val path = call.argument<String>("path")
+                if (path.isNullOrBlank()) {
+                    result.error("INVALID_PDF", "Missing PDF file path", null)
+                } else {
+                    Thread {
+                        try {
+                            result.success(copyPdfToDownloads(path))
+                        } catch (_: UnsupportedOperationException) {
+                            result.error("UNSUPPORTED_ANDROID_VERSION",
+                                "Use the system export picker on Android 9 or earlier", null)
+                        } catch (_: Exception) {
+                            result.error("PUBLIC_PDF_EXPORT_FAILED",
+                                "Could not create the Downloads copy", null)
+                        }
+                    }.start()
+                }
+            }
+        }
         // Cold-start intent is delivered after Dart requests initialDocument.
         receive(intent)
     }
@@ -283,6 +312,57 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         receive(intent)
+    }
+
+    private fun copyPdfToDownloads(path: String): Map<String, String> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            throw UnsupportedOperationException("Scoped MediaStore Downloads requires Android 10")
+        }
+        val source = File(path).canonicalFile
+        val root = File(applicationInfo.dataDir).canonicalFile
+        val managedPart = File.separator + "schoolpdf" + File.separator +
+            "pdf" + File.separator
+        // Reject traversal/symlink escapes and other app files.
+        if (!source.path.startsWith(root.path + File.separator) ||
+            !source.path.contains(managedPart) ||
+            !source.name.lowercase().endsWith(".pdf") || !source.isFile) {
+            throw SecurityException("Refusing to export a non-managed PDF")
+        }
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, source.name)
+            put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/SchoolPDF/")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IOException("Unable to allocate MediaStore PDF entry")
+        try {
+            val output = contentResolver.openOutputStream(uri, "w")
+                ?: throw IOException("Cannot open Downloads output stream")
+            output.use { target ->
+                source.inputStream().use { input -> input.copyTo(target) }
+            }
+            val published = ContentValues().apply {
+                put(MediaStore.MediaColumns.IS_PENDING, 0)
+            }
+            if (contentResolver.update(uri, published, null, null) < 1) {
+                throw IOException("Cannot publish Downloads PDF")
+            }
+            val actualName = contentResolver.query(
+                uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
+                null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                } ?: source.name
+            return mapOf(
+                "uri" to uri.toString(),
+                "location" to ("Download/SchoolPDF/" + actualName)
+            )
+        } catch (error: Exception) {
+            // A partial public file must not remain on export failure.
+            try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+            throw error
+        }
     }
 
     private fun receive(intent: Intent?) {

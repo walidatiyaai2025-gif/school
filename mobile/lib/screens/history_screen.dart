@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:io';
 import '../widgets/clean_3d_dialog.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../data/app_store.dart';
 import '../data/models.dart';
 import '../services/sharing_service.dart';
 import '../widgets/brand_widgets.dart';
+import '../widgets/pdf_location_card.dart';
 import '../widgets/language_toggle.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -31,6 +33,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           const SizedBox(width:9),Text(s.files,style:const TextStyle(fontSize:27,
             fontWeight:FontWeight.w900,color:Brand.navy)),const Spacer(),
           Text('${widget.store.records.length}',style:const TextStyle(color:Brand.muted))]),
+        const SizedBox(height:12),PdfLocationCard(store:widget.store),
         const SizedBox(height:20),TextField(onChanged:(x)=>setState(()=>search=x),
           decoration:InputDecoration(prefixIcon:const Icon(Icons.search_rounded),
             hintText:s.t('ابحث بالاسم أو المادة أو الفصل','Search files, subjects, classes'))),
@@ -76,6 +79,10 @@ class _FileCard extends StatelessWidget {
                 style:const TextStyle(fontWeight:FontWeight.w800,color:Brand.navy,fontSize:12)),
               const SizedBox(height:5),Text('${s.subjectName(record.subject)} • ${record.schoolClass}',
                 style:const TextStyle(color:Brand.muted,fontSize:12)),
+              if (record.publicLocation != null)
+                Text(record.publicLocation!, maxLines:2,
+                  overflow:TextOverflow.ellipsis, textDirection:ui.TextDirection.ltr,
+                  style:const TextStyle(color:Brand.blue,fontSize:10)),
               Text('${record.pageCount} ${s.pages} • ${
                 (record.bytes/1024).toStringAsFixed(0)} KB • ${DateFormat('yyyy/MM/dd').format(record.createdAt)}',
                 style:const TextStyle(color:Brand.muted,fontSize:11)),
@@ -155,6 +162,7 @@ class PdfDetailScreen extends StatelessWidget {
             build:(_)=>File(r.path).readAsBytes(),
             allowPrinting:false,allowSharing:false,canChangeOrientation:false,
             canChangePageFormat:false,pdfFileName:r.filename)),
+          PdfLocationCard(store:store,record:r),
           WhitePanel(child:Column(children:[
             Text(r.filename,style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w800)),
             const SizedBox(height:7),Text('${r.student} • ${r.schoolClass} • ${s.subjectName(r.subject)}',

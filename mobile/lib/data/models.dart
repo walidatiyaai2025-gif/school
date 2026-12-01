@@ -7,7 +7,7 @@ class PdfRecord {
     required this.path, required this.student, required this.schoolClass,
     required this.subject, required this.level, required this.createdAt,
     required this.pageCount, required this.bytes, this.shareAttempts = 0,
-    this.lastShareAttempt});
+    this.lastShareAttempt, this.publicLocation, this.publicUri});
   final String id;
   final String filename;
   final String path;
@@ -20,14 +20,20 @@ class PdfRecord {
   final int bytes;
   final int shareAttempts;
   final DateTime? lastShareAttempt;
+  /// Last explicitly exported public copy; the original remains app-private.
+  final String? publicLocation;
+  final String? publicUri;
 
   PdfRecord copyWith({String? filename, int? shareAttempts,
-    DateTime? lastShareAttempt}) => PdfRecord(
+    DateTime? lastShareAttempt, String? publicLocation,
+    String? publicUri}) => PdfRecord(
       id: id, filename: filename ?? this.filename, path: path,
       student: student, schoolClass: schoolClass, subject: subject,
       level: level, createdAt: createdAt, pageCount: pageCount, bytes: bytes,
       shareAttempts: shareAttempts ?? this.shareAttempts,
-      lastShareAttempt: lastShareAttempt ?? this.lastShareAttempt);
+      lastShareAttempt: lastShareAttempt ?? this.lastShareAttempt,
+      publicLocation: publicLocation ?? this.publicLocation,
+      publicUri: publicUri ?? this.publicUri);
 
   Map<String,dynamic> toJson() => {
     'id':id,'filename':filename,'path':path,'student':student,
@@ -35,6 +41,7 @@ class PdfRecord {
     'createdAt':createdAt.toIso8601String(),'pageCount':pageCount,
     'bytes':bytes,'shareAttempts':shareAttempts,
     'lastShareAttempt':lastShareAttempt?.toIso8601String(),
+    'publicLocation':publicLocation,'publicUri':publicUri,
   };
   factory PdfRecord.fromJson(Map<String,dynamic> j) => PdfRecord(
     id:j['id'] as String,filename:j['filename'] as String,
@@ -43,7 +50,9 @@ class PdfRecord {
     level:j['level'] as String,createdAt:DateTime.parse(j['createdAt'] as String),
     pageCount:j['pageCount'] as int,bytes:j['bytes'] as int,
     shareAttempts:(j['shareAttempts'] as int?)??0,
-    lastShareAttempt:j['lastShareAttempt'] == null ? null : DateTime.parse(j['lastShareAttempt'] as String));
+    lastShareAttempt:j['lastShareAttempt'] == null ? null : DateTime.parse(j['lastShareAttempt'] as String),
+    publicLocation:j['publicLocation'] as String?,
+    publicUri:j['publicUri'] as String?);
 }
 
 class StudentSettings {
@@ -58,6 +67,8 @@ class StudentSettings {
   bool get english => LanguageCatalog.resolved(
     languageCode, ui.PlatformDispatcher.instance.locale.toLanguageTag()) != 'ar';
   set english(bool selected) => languageCode = selected ? 'en' : 'ar';
+  /// Explicit opt-in: public Downloads copies are visible outside this app.
+  bool autoExportToDownloads = false;
   bool pdfHeader = false;
   String pdfQuality = 'balanced';
   bool notifyReady = true;
@@ -72,7 +83,8 @@ class StudentSettings {
   Map<String,dynamic> toJson() => {
     'name':name,'schoolClass':schoolClass,'level':level,
     'ageGroup':ageGroup,'languageCode':languageCode,
-    'english':english,'pdfHeader':pdfHeader,
+    'english':english,'autoExportToDownloads':autoExportToDownloads,
+    'pdfHeader':pdfHeader,
     'pdfQuality':pdfQuality,'notifyReady':notifyReady,
     'notifyReminders':notifyReminders,'notifyUpdates':notifyUpdates,
     'reminderTime':reminderTime,'introDone':introDone,'analyticsConsent':analyticsConsent,
@@ -88,6 +100,7 @@ class StudentSettings {
     x.languageCode = chosen != null &&
         (chosen == 'auto' || LanguageCatalog.codes.contains(chosen))
         ? chosen : ((j['english'] as bool?) ?? true ? 'en' : 'ar');
+    x.autoExportToDownloads = (j['autoExportToDownloads'] as bool?) ?? false;
     x.pdfHeader = (j['pdfHeader'] as bool?)??false;
     x.pdfQuality = (j['pdfQuality'] as String?)??'balanced';
     x.notifyReady = (j['notifyReady'] as bool?)??true;

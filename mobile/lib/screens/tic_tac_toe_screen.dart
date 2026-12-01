@@ -157,6 +157,8 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
 
   Future<void> _playAgain() async {
     if (_replayPending) return;
+    // Progress is never paid/ad-gated: no network, no fill, no consent or
+    // revoked placement must jump straight to the next unlocked stage.
     if (!game.finished || !widget.store.xoAdBreakDue ||
         !_interstitial.isReady) {
       setState(_startNewRound);
@@ -339,14 +341,10 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
                     ? null : _playAgain,
                 icon: const Icon(Icons.refresh_rounded),
                 label: Text(_replayPending
-                    ? s.t('جاري فتح الإعلان...', 'Opening ad...')
-                    : (game.finished && widget.store.xoAdBreakDue &&
-                            _interstitial.isReady)
-                        ? s.t('متابعة (إعلان ثم جولة جديدة)',
-                            'Continue (ad, then next round)')
-                        : _stageComplete && _stage < GameStages.count
-                            ? s.t('المرحلة التالية', 'Next stage')
-                            : s.t('العب من جديد', 'Play again')),
+                    ? s.t('جاري الانتقال...', 'Continuing...')
+                    : _stageComplete && _stage < GameStages.count
+                        ? s.t('المرحلة التالية', 'Next stage')
+                        : s.t('العب من جديد', 'Play again')),
               ),
             )),
             if (!_replayPending)
