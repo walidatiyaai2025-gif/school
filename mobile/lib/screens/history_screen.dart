@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:io';
 import '../widgets/clean_3d_dialog.dart';
 import 'package:flutter/material.dart';
@@ -80,7 +81,7 @@ class _FileCard extends StatelessWidget {
                 style:const TextStyle(color:Brand.muted,fontSize:12)),
               if (record.publicLocation != null)
                 Text(record.publicLocation!, maxLines:2,
-                  overflow:TextOverflow.ellipsis, textDirection:TextDirection.ltr,
+                  overflow:TextOverflow.ellipsis, textDirection:ui.TextDirection.ltr,
                   style:const TextStyle(color:Brand.blue,fontSize:10)),
               Text('${record.pageCount} ${s.pages} • ${
                 (record.bytes/1024).toStringAsFixed(0)} KB • ${DateFormat('yyyy/MM/dd').format(record.createdAt)}',
