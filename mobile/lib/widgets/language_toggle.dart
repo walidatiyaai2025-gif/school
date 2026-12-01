@@ -16,7 +16,7 @@ class LanguageToggle extends StatelessWidget {
       context: context, isScrollControlled: true, showDragHandle: true,
       builder: (sheet) => SafeArea(
         child: SizedBox(height: (MediaQuery.sizeOf(sheet).height * .72)
-          .clamp(270.0, 540.0),
+          .clamp(270.0, 540.0).toDouble(),
           child: Column(children: [
             Padding(padding: const EdgeInsets.all(12),
               child: Text(S(store.settings.english).t('اختر اللغة', 'Choose language'),

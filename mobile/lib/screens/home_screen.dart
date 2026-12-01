@@ -188,12 +188,12 @@ class _HomeScreenState extends State<HomeScreen> {
       SizedBox(height: compact ? 9 : 14),
       Row(children:[
         Expanded(child:MotionReveal(order:1,child:_LaunchCard(icon:Icons.camera_alt_rounded,
-          label:s.camera,compact:compact,active:selectedSubject!=null&&!picking,
+          label:s.camera,actionKey:const Key('home-camera-action'),compact:compact,active:selectedSubject!=null&&!picking,
           gradient:const [Color(0xFF0966F5),Color(0xFF043FB8)],
           onTap:()=>_pick(true)))),
         const SizedBox(width:12),
         Expanded(child:MotionReveal(order:2,child:_LaunchCard(icon:Icons.photo_library_rounded,
-          label:s.gallery,compact:compact,active:selectedSubject!=null&&!picking,
+          label:s.gallery,actionKey:const Key('home-gallery-action'),compact:compact,active:selectedSubject!=null&&!picking,
           gradient:const [Color(0xFF6854F6),Color(0xFF4329BF)],
           onTap:()=>_pick(false)))),
       ]),
@@ -236,9 +236,10 @@ class _HomeScreenState extends State<HomeScreen> {
 class _LaunchCard extends StatelessWidget {
   const _LaunchCard({required this.icon, required this.label,
     required this.active, required this.gradient, required this.onTap,
-    this.compact = false});
+    required this.actionKey, this.compact = false});
   final IconData icon;
   final String label;
+  final Key actionKey;
   final bool active, compact;
   final List<Color> gradient;
   final VoidCallback onTap;
@@ -262,7 +263,7 @@ class _LaunchCard extends StatelessWidget {
                 blurRadius: 10, offset: Offset(0, 6))]),
             child: Material(color: Colors.transparent,
               child: MotionPress(
-                radius: 22,
+                key: actionKey, radius: 22,
                 onTap: active ? onTap : null,
                 child: Column(mainAxisAlignment: MainAxisAlignment.center,
                   children: [
