@@ -1,4 +1,3 @@
-import '../core/language_catalog.dart';
 import '../core/strings.dart';
 import 'package:flutter/material.dart';
 import '../core/brand.dart';
