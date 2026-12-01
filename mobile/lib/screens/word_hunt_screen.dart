@@ -76,9 +76,9 @@ class _WordHuntScreenState extends State<WordHuntScreen>
       english: widget.store.settings.english,
       result: game.progress.toString() + ' / ' +
         game.targets.length.toString() +
-        (widget.store.settings.S(english).t(' كلمات • ', ' words • ')) +
+        (S(widget.store.settings.english).t(' كلمات • ', ' words • ')) +
         game.score.toString() +
-        (widget.store.settings.S(english).t(' نقطة', ' points')),
+        (S(widget.store.settings.english).t(' نقطة', ' points')),
       stage: _stage,
       stars: stars,
       remaining: _clock.seconds.value,
