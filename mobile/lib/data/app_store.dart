@@ -198,6 +198,16 @@ class AppStore extends ChangeNotifier {
     records.insert(0, doc);
     await _persistRecords();
   }
+  /// Store the actual public location only after MediaStore confirms the copy.
+  Future<PdfRecord> notePublicExport(String id,
+      {required String location, required String uri}) async {
+    final i = records.indexWhere((record) => record.id == id);
+    if (i < 0) throw StateError('PDF record no longer exists');
+    records[i] = records[i].copyWith(publicLocation: location, publicUri: uri);
+    await _persistRecords();
+    return records[i];
+  }
+
   Future<void> noteShareOpened(String id) async {
     final i = records.indexWhere((x)=>x.id==id);
     if (i<0) return;
@@ -222,7 +232,8 @@ class AppStore extends ChangeNotifier {
       student:old.student,schoolClass:old.schoolClass,
       subject:old.subject,level:old.level,createdAt:old.createdAt,
       pageCount:old.pageCount,bytes:old.bytes,
-      shareAttempts:old.shareAttempts,lastShareAttempt:old.lastShareAttempt);
+      shareAttempts:old.shareAttempts,lastShareAttempt:old.lastShareAttempt,
+      publicLocation:old.publicLocation,publicUri:old.publicUri);
     await _persistRecords();
   }
   Future<void> delete(String id) async {
