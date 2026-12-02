@@ -48,3 +48,31 @@ class RemoteAdsConfig {
     return null;
   }
 }
+
+/// An in-memory, short-lived approval lease. Transient HTTP failures do not
+/// mean the admin revoked advertising; an explicit backend response always
+/// overrides the lease immediately. Never persist the approval across starts.
+class BannerApprovalLease {
+  BannerApprovalLease({
+    this.maxStaleness = const Duration(minutes: 15),
+  });
+
+  final Duration maxStaleness;
+  String? _bannerId;
+  DateTime? _confirmedAt;
+
+  bool get enabled => _bannerId != null;
+  String? get bannerId => _bannerId;
+
+  void acceptBackendDecision(String? approvedBannerId, DateTime now) {
+    _bannerId = approvedBannerId;
+    _confirmedAt = approvedBannerId == null ? null : now;
+  }
+
+  void onTransportFailure(DateTime now) {
+    if (_confirmedAt == null ||
+        now.difference(_confirmedAt!) >= maxStaleness) {
+      acceptBackendDecision(null, now);
+    }
+  }
+}

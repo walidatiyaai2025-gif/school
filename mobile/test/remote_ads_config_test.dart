@@ -41,6 +41,37 @@ void main() {
     expect(RemoteAdsConfig.approvedInterstitialId(data, 'android'), isNull);
   });
 
+  test('transient config failure preserves recent approved banner', () {
+    final now = DateTime.utc(2026, 12, 2);
+    final lease = BannerApprovalLease();
+    lease.acceptBackendDecision(id, now);
+    lease.onTransportFailure(now.add(const Duration(minutes: 10)));
+    expect(lease.enabled, isTrue);
+    expect(lease.bannerId, id);
+  });
+
+  test('explicit remote revocation invalidates banner immediately', () {
+    final now = DateTime.utc(2026, 12, 2);
+    final lease = BannerApprovalLease();
+    lease.acceptBackendDecision(id, now);
+    lease.acceptBackendDecision(null, now.add(const Duration(seconds: 1)));
+    expect(lease.enabled, isFalse);
+    lease.onTransportFailure(now.add(const Duration(minutes: 1)));
+    expect(lease.bannerId, isNull);
+  });
+
+  test('approval expires fail-closed during prolonged network loss', () {
+    final now = DateTime.utc(2026, 12, 2);
+    final lease = BannerApprovalLease();
+    lease.onTransportFailure(now);
+    expect(lease.enabled, isFalse);
+    lease.acceptBackendDecision(id, now);
+    lease.onTransportFailure(now.add(const Duration(minutes: 15)));
+    expect(lease.enabled, isFalse);
+    lease.acceptBackendDecision(id, now.add(const Duration(minutes: 16)));
+    expect(lease.enabled, isTrue);
+  });
+
   test('fails closed on missing, revoked or unsafe policy', () {
     expect(RemoteAdsConfig.approvedBannerId(null, 'android'), isNull);
     for (final field in ['enabled', 'families_safe', 'third_party_mediation']) {

@@ -26,12 +26,14 @@ class SchoolBanner extends StatefulWidget {
 
 class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver {
   Timer? _refreshTimer;
+  Timer? _retryTimer;
   bool _refreshing = false;
+  final BannerApprovalLease _approval = BannerApprovalLease();
   BannerAd? _ad;
+  String _activeUnitId = '';
+  int _failedLoads = 0;
   bool _loaded = false;
   bool _requesting = false;
-  bool _remoteEnabled = false;
-  String _remoteBannerId = '';
   int _generation = 0;
   // Discard an adult-configured ad when the age group changes.
   String? _adAge;
@@ -45,10 +47,10 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
   static const androidId = String.fromEnvironment('ADMOB_ANDROID_BANNER_ID');
   static const iosId = String.fromEnvironment('ADMOB_IOS_BANNER_ID');
 
-  String get _configuredId => _remoteBannerId.isNotEmpty
-      ? _remoteBannerId : (Platform.isAndroid ? androidId : iosId);
+  String get _configuredId => _approval.bannerId ??
+      (Platform.isAndroid ? androidId : iosId);
   bool get _eligible => testAds ||
-      (productionAds && _remoteEnabled && _configuredId.isNotEmpty);
+      (productionAds && _approval.enabled && _configuredId.isNotEmpty);
   String get _age => widget.store.settings.ageGroup;
 
   @override
@@ -72,55 +74,87 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
       return;
     }
     _refreshing = true;
-    var enabled = false;
-    var bannerId = '';
+    String? approvedId;
+    var authoritativeResponse = false;
     final uri = Uri.tryParse('$remoteApi/v1/config');
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
     try {
       if (uri == null || uri.scheme != 'https') return;
       final req = await client.getUrl(uri).timeout(const Duration(seconds: 6));
       final response = await req.close().timeout(const Duration(seconds: 8));
-      if (response.statusCode != 200) return;
-      final data = jsonDecode(await utf8.decoder.bind(response).join());
-      final approvedId = RemoteAdsConfig.approvedBannerId(
+      if (response.statusCode != HttpStatus.ok) return;
+      // A successful backend response is authoritative, including a missing,
+      // invalid or revoked approval. Never keep a stale approval in that case.
+      authoritativeResponse = true;
+      final data = jsonDecode(
+        await utf8.decoder.bind(response).join()
+            .timeout(const Duration(seconds: 8)),
+      );
+      approvedId = RemoteAdsConfig.approvedBannerId(
           data, Platform.isAndroid ? 'android' : 'ios');
-      if (approvedId != null) {
-        bannerId = approvedId;
-        enabled = true;
-      }
-    } catch (_) {
-      // Fail closed if the backend is unreachable.
+    } catch (error) {
+      debugPrint('[SchoolPDF/Banner] Config probe failed: ${error.runtimeType}');
     } finally {
       client.close(force: true);
       _refreshing = false;
       if (mounted) {
-        _remoteBannerId = bannerId;
-        _remoteEnabled = enabled;
+        final now = DateTime.now();
+        if (authoritativeResponse) {
+          _approval.acceptBackendDecision(approvedId, now);
+        } else {
+          // Allow brief transport outages to recover without discarding a
+          // previously approved banner. The lease expires fail-closed.
+          _approval.onTransportFailure(now);
+        }
         _sync();
       }
     }
   }
 
+  void _disposeCurrentAd() {
+    ++_generation;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _failedLoads = 0;
+    final old = _ad;
+    _ad = null;
+    _activeUnitId = '';
+    _loaded = false;
+    _requesting = false;
+    old?.dispose();
+    if (mounted) setState(() {});
+  }
+
   void _sync() {
-    if (_adAge != _age) {
+    final ageChanged = _adAge != _age;
+    if (ageChanged) {
       _adAge = _age;
-      ++_generation;
-      _ad?.dispose();
-      _ad = null;
-      _loaded = false;
-      _requesting = false;
-      if (mounted) setState(() {});
+      _disposeCurrentAd();
     }
     if (!_eligible) {
-      ++_generation;
-      _ad?.dispose();
-      _ad = null;
-      _loaded = false;
-      _requesting = false;
-      if (mounted) setState(() {});
+      if (_ad != null || _requesting || _retryTimer != null) {
+        _disposeCurrentAd();
+      }
       return;
     }
-    if (_ad == null && !_requesting) _load();
+    // Replace the existing ad if an approved unit changes on the backend.
+    if (_ad != null && _activeUnitId != _configuredId) {
+      _disposeCurrentAd();
+    }
+    if (_ad == null && !_requesting && _retryTimer == null) _load();
+  }
+
+  void _retryAfterLoadFailure() {
+    if (!mounted || !_eligible || _ad != null || _retryTimer != null) return;
+    // No tight loop on a no-fill or network failure. Google owns creative
+    // auto-refresh while a banner is loaded; this retries only failed loads.
+    const seconds = [15, 30, 60, 120];
+    final index = _failedLoads < seconds.length ? _failedLoads : seconds.length - 1;
+    _failedLoads++;
+    _retryTimer = Timer(Duration(seconds: seconds[index]), () {
+      _retryTimer = null;
+      if (mounted && _eligible && _ad == null && !_requesting) _load();
+    });
   }
 
   Future<bool> _privacyEligible() => SchoolAdPrivacy.privacyEligible(_age);
@@ -155,25 +189,41 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
         request: const AdRequest(nonPersonalizedAds: true),
         listener: BannerAdListener(
           onAdLoaded: (ad) {
-            if (!mounted || generation != _generation || !_eligible) {
+            if (!mounted || generation != _generation || !_eligible ||
+                !identical(_ad, ad)) {
               ad.dispose();
               return;
             }
+            _failedLoads = 0;
+            debugPrint('[SchoolPDF/Banner] Loaded successfully');
             setState(() => _loaded = true);
           },
           onAdFailedToLoad: (ad, error) {
             ad.dispose();
-            if (mounted && generation == _generation) {
+            if (mounted && generation == _generation &&
+                identical(_ad, ad)) {
+              debugPrint('[SchoolPDF/Banner] Load failed: '
+                  '${error.domain}/${error.code} ${error.message}');
+              _activeUnitId = '';
               setState(() { _loaded = false; _ad = null; });
+              _retryAfterLoadFailure();
             }
           },
         ),
       );
       _ad = ad;
+      _activeUnitId = id;
       await ad.load();
-    } catch (_) {
+    } catch (error) {
       // No ad network error may prevent document scanning.
-      if (mounted && generation == _generation) setState(() => _loaded = false);
+      debugPrint('[SchoolPDF/Banner] Request exception: ${error.runtimeType}');
+      if (mounted && generation == _generation) {
+        _ad?.dispose();
+        _ad = null;
+        _activeUnitId = '';
+        setState(() => _loaded = false);
+        _retryAfterLoadFailure();
+      }
     } finally {
       if (mounted && generation == _generation) {
         _requesting = false;
@@ -187,6 +237,7 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
     widget.store.removeListener(_sync);
     WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
+    _retryTimer?.cancel();
     _ad?.dispose();
     super.dispose();
   }
