@@ -83,13 +83,13 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
       final req = await client.getUrl(uri).timeout(const Duration(seconds: 6));
       final response = await req.close().timeout(const Duration(seconds: 8));
       if (response.statusCode != HttpStatus.ok) return;
-      // A successful backend response is authoritative, including a missing,
-      // invalid or revoked approval. Never keep a stale approval in that case.
+      // A complete successful backend response is authoritative, including a
+      // missing, invalid or revoked approval. An interrupted body download is
+      // a transport failure rather than an administrative revocation.
+      final body = await utf8.decoder.bind(response).join()
+          .timeout(const Duration(seconds: 8));
       authoritativeResponse = true;
-      final data = jsonDecode(
-        await utf8.decoder.bind(response).join()
-            .timeout(const Duration(seconds: 8)),
-      );
+      final data = jsonDecode(body);
       approvedId = RemoteAdsConfig.approvedBannerId(
           data, Platform.isAndroid ? 'android' : 'ios');
     } catch (error) {
