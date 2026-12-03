@@ -27,6 +27,15 @@ class MarketingPagesTest extends TestCase
         $this->get('/sitemap.xml')->assertOk()->assertSee('hreflang="es-419"', false);
     }
 
+    public function test_google_play_destination_is_a_trusted_https_package_url(): void
+    {
+        $this->assertSame(
+            'https://play.google.com/store/apps/details?id=com.fiftysols.schoolpdf',
+            config('marketing.store_url')
+        );
+        $this->get('/ar/image-to-pdf')->assertOk()->assertSee('com.fiftysols.schoolpdf');
+    }
+
     public function test_marketing_draft_remains_private_until_published(): void
     {
         $this->get('/admin/marketing')->assertRedirect('/admin/login');
