@@ -84,9 +84,11 @@ def main() -> int:
                         help='Specific previous version with a CI-proven supported upgrade')
     parser.add_argument('--verified-base-lock-sha',required=True,
                         help='SHA256 of supported base composer.lock from genuine previous release')
+    parser.add_argument('--allow-verified-vendor-upgrade', action='store_true',
+                        help='Explicit full-vendor upgrade; requires exact signed base upgrade CI before release')
     args=parser.parse_args()
     root=args.root.resolve()
-    version=(root/'VERSION').read_text().strip()
+    version=((root / 'WEB_VERSION') if (root / 'WEB_VERSION').is_file() else (root / 'VERSION')).read_text().strip()
     if not re.fullmatch(r'\d+\.\d+\.\d+', version) or \
        not re.fullmatch(r'\d+\.\d+\.\d+',args.from_version) or \
        not re.fullmatch(r'[0-9a-f]{40}',args.git_sha) or \
@@ -97,8 +99,15 @@ def main() -> int:
     public=signing_key()
     backend=root/'backend'
     current_lock=hashlib.sha256((backend/'composer.lock').read_bytes()).hexdigest()
-    if current_lock!=args.verified_base_lock_sha:
+    changed_dependencies = current_lock != args.verified_base_lock_sha
+    if changed_dependencies and not args.allow_verified_vendor_upgrade:
         raise RuntimeError('BLOCKED: production dependencies changed; requires a separately verified upgrade path')
+    if changed_dependencies and args.allow_verified_vendor_upgrade:
+        # Packaging includes the entire locked production vendor tree. This is
+        # only a CI candidate until exact signed ZIP upgrade from the immutable
+        # previous release passes; the installed trusted signer must match.
+        if not (backend/'vendor/composer/installed.php').is_file():
+            raise RuntimeError('BLOCKED: complete production vendor tree is missing')
     payload={}
     for source,name in files_to_package(backend):
         # app-ads.txt is editable from the live Admin dashboard. Never
@@ -113,7 +122,9 @@ def main() -> int:
         'target_version':version,'minimum_supported_version':args.from_version,
         'supported_base_versions':[args.from_version],'min_php':'8.2',
         'git_sha':args.git_sha,'release_notes':notes,
-        'production_lock_sha256':current_lock,'files':files}
+        'production_lock_sha256':current_lock,
+        'base_production_lock_sha256':args.verified_base_lock_sha,
+        'full_vendor_upgrade':changed_dependencies,'files':files}
     raw=json.dumps(manifest,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()
     signature=sign(raw)
     out=root/'setup/output'

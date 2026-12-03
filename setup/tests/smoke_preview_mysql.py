@@ -23,7 +23,7 @@ def check(condition: bool, message: str) -> None:
 
 
 def main() -> None:
-    version = (ROOT / 'VERSION').read_text().strip()
+    version = ((ROOT / 'WEB_VERSION') if (ROOT / 'WEB_VERSION').is_file() else (ROOT / 'VERSION')).read_text().strip()
     archive = Path(os.environ.get('SCHOOLPDF_SETUP_ARCHIVE', str(ROOT / 'setup/output' / f'SchoolPDF-Setup-v{version}-PREVIEW-UNVERIFIED.zip')))
     digest_file = archive.with_name(archive.name + '.sha256')
     if not digest_file.is_file():

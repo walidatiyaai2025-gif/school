@@ -30,7 +30,7 @@ def main() -> int:
     sha = args.git_sha.lower()
     if not re.fullmatch(r'[a-f0-9]{40}', sha):
         parser.error('exact commit SHA required')
-    version = (root / 'VERSION').read_text().strip()
+    version = ((root / 'WEB_VERSION') if (root / 'WEB_VERSION').is_file() else (root / 'VERSION')).read_text().strip()
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         parser.error('invalid version')
 

@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\AuthController;use App\Http\Controllers\Admin\Das
 use App\Http\Controllers\Admin\CampaignController;use App\Http\Controllers\Admin\AdsController;
 use App\Http\Controllers\Admin\SystemUpdateController;
 use App\Http\Controllers\Admin\StoreReportController;
+use App\Http\Controllers\MarketingController;
+use App\Http\Controllers\Admin\MarketingController as AdminMarketingController;
 Route::get('/',fn()=>view('legal.home'));
 Route::view('/privacy','legal.privacy')->name('privacy');
 Route::view('/terms','legal.terms');
@@ -19,6 +21,10 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
   Route::post('campaigns/{campaign}/send',[CampaignController::class,'send'])->name('campaign.send');
   Route::post('queue/process',[CampaignController::class,'process'])->name('queue.process');
   Route::post('store-report/import',[StoreReportController::class,'import'])->name('store.import');
+  Route::get('marketing',[AdminMarketingController::class,'index'])->name('marketing');
+  Route::post('marketing/save',[AdminMarketingController::class,'save'])->name('marketing.save');
+  Route::post('marketing/publish',[AdminMarketingController::class,'publish'])->name('marketing.publish');
+  Route::get('marketing/preview/{locale}/{slug}',[AdminMarketingController::class,'preview'])->name('marketing.preview');
   Route::get('ads',[AdsController::class,'index'])->name('ads');
   Route::post('ads',[AdsController::class,'save'])->name('ads.save');
   Route::post('ads/policy',[AdsController::class,'policy'])->middleware('throttle:5,1')->name('ads.policy');
@@ -32,3 +38,8 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
   Route::post('logout',[AuthController::class,'logout'])->name('logout');
  });
 });
+
+// Keep locale routes after all fixed legal/admin paths.
+Route::get('/sitemap.xml',[MarketingController::class,'sitemap'])->name('marketing.sitemap');
+Route::get('/{locale}',[MarketingController::class,'page'])->where('locale','ar|en|id|hi|pt-BR|es-419|vi|bn|tr|ur|th|fr|de|fil')->name('marketing.home');
+Route::get('/{locale}/{slug}',[MarketingController::class,'page'])->where(['locale'=>'ar|en|id|hi|pt-BR|es-419|vi|bn|tr|ur|th|fr|de|fil','slug'=>'[a-z0-9-]+'])->name('marketing.page');

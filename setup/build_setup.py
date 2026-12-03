@@ -111,7 +111,7 @@ def main() -> int:
     args = parser.parse_args()
     root = args.root.resolve()
     evidence = args.evidence or (root / 'setup/ci-evidence.json')
-    version = (root / 'VERSION').read_text(encoding='utf-8').strip()
+    version = ((root / 'WEB_VERSION') if (root / 'WEB_VERSION').is_file() else (root / 'VERSION')).read_text(encoding='utf-8').strip()
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         parser.error('VERSION must use semantic versioning')
     failures = validate(root, args.git_sha, evidence)
