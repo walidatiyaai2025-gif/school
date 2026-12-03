@@ -167,6 +167,14 @@
 <div class="step"><span class="step-num">2</span><span><strong data-i18n-ar="عدّل ورتّب" data-i18n-en="Edit and arrange">عدّل ورتّب</strong><small data-i18n-ar="يمكنك تصحيح الصورة وترتيب الصفحات" data-i18n-en="Correct the image and reorder pages">يمكنك تصحيح الصورة وترتيب الصفحات</small></span></div>
 <div class="step"><span class="step-num">3</span><span><strong data-i18n-ar="احفظ وشارك" data-i18n-en="Save and share">احفظ وشارك</strong><small data-i18n-ar="احصل على ملف PDF جاهز للمذاكرة أو الإرسال" data-i18n-en="Get a PDF ready to study or share">احصل على ملف PDF جاهز للمذاكرة أو الإرسال</small></span></div>
 </div></div></section>
+<section class="section" id="learn"><div class="wrap"><h2 class="section-heading" data-i18n-ar="اكتشف أدوات School PDF" data-i18n-en="Explore School PDF Tools">اكتشف أدوات School PDF</h2><div class="features" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+@foreach(config('marketing.slugs') as $i => $slug)
+<a class="feature" href="{{ url('/ar/'.$slug) }}" style="height:auto;min-height:120px;align-items:flex-start;text-align:start;padding:16px" aria-label="{{ config('marketing.locales.ar.titles')[$i] }}">
+<b data-i18n-ar="{{ config('marketing.locales.ar.titles')[$i] }}" data-i18n-en="{{ config('marketing.locales.en.titles')[$i] }}">{{ config('marketing.locales.ar.titles')[$i] }}</b>
+<span style="color:#586f98;font-size:12px;line-height:1.7" data-i18n-ar="{{ config('marketing.locales.ar.summaries')[$i] }}" data-i18n-en="{{ config('marketing.locales.en.summaries')[$i] }}">{{ config('marketing.locales.ar.summaries')[$i] }}</span>
+</a>
+@endforeach
+</div></div></section>
 <section class="launch"><div class="wrap launch-inner"><div><h2 data-i18n-ar="School PDF متاح للتحميل" data-i18n-en="School PDF is available now">School PDF متاح للتحميل</h2><p data-i18n-ar="حمّل التطبيق مجانًا على Android وابدأ تنظيم أوراقك وواجباتك." data-i18n-en="Get the free Android app and organize your documents and homework.">حمّل التطبيق مجانًا على Android وابدأ تنظيم أوراقك وواجباتك.</p></div><a href="{{ config('marketing.store_url') }}" target="_blank" rel="noopener noreferrer">تحميل من Google Play</a></div></section>
 </main>
 <footer class="site-footer"><div class="wrap footer-inner"><span>© {{ date('Y') }} School PDF · sclpdf.50sols.com</span><div class="footer-links"><a href="{{ url('/privacy') }}" data-i18n-ar="سياسة الخصوصية" data-i18n-en="Privacy Policy">سياسة الخصوصية</a><a href="{{ url('/terms') }}" data-i18n-ar="الشروط والأحكام" data-i18n-en="Terms">الشروط والأحكام</a><a href="{{ url('/support') }}" data-i18n-ar="الدعم" data-i18n-en="Support">الدعم</a><a href="{{ url('/data-deletion') }}" data-i18n-ar="حذف البيانات" data-i18n-en="Delete Data">حذف البيانات</a><a href="{{ url('/admin') }}" data-i18n-ar="لوحة الإدارة" data-i18n-en="Admin Dashboard">لوحة الإدارة</a></div></div></footer>
