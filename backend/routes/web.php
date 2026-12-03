@@ -41,5 +41,5 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
 
 // Keep locale routes after all fixed legal/admin paths.
 Route::get('/sitemap.xml',[MarketingController::class,'sitemap'])->name('marketing.sitemap');
-Route::get('/{locale}',[MarketingController::class,'page'])->where('locale','[A-Za-z0-9-]+')->name('marketing.home');
-Route::get('/{locale}/{slug}',[MarketingController::class,'page'])->where(['locale'=>'[A-Za-z0-9-]+','slug'=>'[a-z0-9-]+'])->name('marketing.page');
+Route::get('/{locale}',[MarketingController::class,'page'])->where('locale','ar|en|id|hi|pt-BR|es-419|vi|bn|tr|ur|th|fr|de|fil')->name('marketing.home');
+Route::get('/{locale}/{slug}',[MarketingController::class,'page'])->where(['locale'=>'ar|en|id|hi|pt-BR|es-419|vi|bn|tr|ur|th|fr|de|fil','slug'=>'[a-z0-9-]+'])->name('marketing.page');
