@@ -49,12 +49,20 @@ final class MarketingVisualAndSitemapTest extends TestCase
             ->assertSee('hreflang="es-419"', false)
             ->assertSee('<image:image>', false);
         $xml = $response->getContent();
+        $this->assertSame(file_get_contents(public_path('sitemap.xml')), $xml);
+        $this->assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $xml);
+        $this->assertLessThan(1048576, strlen($xml));
         $this->assertSame(103, substr_count($xml, '<url>'));
+        $this->assertSame(98, substr_count($xml, '<image:image>'));
+        $this->assertSame(1386, substr_count($xml, 'hreflang='));
+        // New user-uploaded images are discoverable through their published page,
+        // while the sitemap remains stable independently of MySQL availability.
         $this->assertStringNotContainsString('/admin/', $xml);
         $this->assertStringNotContainsString('/install', $xml);
         $this->assertStringNotContainsString('/preview', $xml);
         $this->assertStringNotContainsString('/api/', $xml);
         $this->assertStringContainsString('/ar/image-to-pdf', $xml);
+        $this->assertStringContainsString('/marketing-illustrations/capture.svg', $xml);
         $this->assertStringContainsString('/fil/homework-to-pdf', $xml);
         $this->assertStringContainsString('/th/offline-pdf', $xml);
         $robots = file_get_contents(public_path('robots.txt'));

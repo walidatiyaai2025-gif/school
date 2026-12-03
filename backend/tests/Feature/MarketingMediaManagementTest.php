@@ -77,8 +77,10 @@ final class MarketingMediaManagementTest extends TestCase
             ->assertSee('صورة واقعية من شاشة School PDF');
         $this->get('/marketing-media/'.$media->token)->assertOk()
             ->assertHeader('Content-Type','image/png');
+        // Static sitemap deliberately does not depend on media DB state; Google
+        // discovers published uploads through the indexable page HTML instead.
         $this->get('/sitemap.xml')->assertOk()
-            ->assertSee('/marketing-media/'.$media->token, false);
+            ->assertDontSee('/marketing-media/'.$media->token, false);
     }
 
     public function test_rejects_invalid_upload_and_unauthorized_gallery_ids(): void
