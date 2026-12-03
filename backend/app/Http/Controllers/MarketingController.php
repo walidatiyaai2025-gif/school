@@ -9,36 +9,48 @@ final class MarketingController
     public function page(string $locale, ?string $slug = null)
     {
         $slug = $slug ?: 'home';
-        if (!MarketingPages::valid($locale, $slug)) {
-            abort(404);
-        }
+        if (!MarketingPages::valid($locale, $slug)) abort(404);
         $copy = MarketingPages::published($locale, $slug);
         return response()->view('marketing.page', compact('locale', 'slug', 'copy'));
     }
 
     public function sitemap(): Response
     {
+        $safe = static fn (string $value): string =>
+            htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'
             .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
-            .'xmlns:xhtml="http://www.w3.org/1999/xhtml">';
-        $pages = ['/' => null, '/privacy' => null, '/terms' => null,
-            '/support' => null, '/data-deletion' => null];
-        foreach ($pages as $path => $_) {
-            $xml .= '<url><loc>'.e(url($path)).'</loc></url>';
+            .'xmlns:xhtml="http://www.w3.org/1999/xhtml" '
+            .'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
+        // Only public indexable pages belong here. No admin, draft, setup, or API routes.
+        foreach (['/', '/privacy', '/terms', '/support', '/data-deletion'] as $path) {
+            $xml .= '<url><loc>'.$safe(url($path)).'</loc></url>';
         }
+        $locales = array_keys(MarketingPages::locales());
         foreach (MarketingPages::slugs() as $slug) {
-            foreach (array_keys(MarketingPages::locales()) as $locale) {
-                $url = $slug === 'home' ? url('/'.$locale) : url('/'.$locale.'/'.$slug);
-                $xml .= '<url><loc>'.htmlspecialchars($url, ENT_XML1, 'UTF-8').'</loc>';
-                foreach (array_keys(MarketingPages::locales()) as $other) {
-                    $alternate = $slug === 'home' ? url('/'.$other) : url('/'.$other.'/'.$slug);
-                    $xml .= '<xhtml:link rel="alternate" hreflang="'.htmlspecialchars($other, ENT_XML1, 'UTF-8')
-                        .'" href="'.htmlspecialchars($alternate, ENT_XML1, 'UTF-8').'"/>';
+            foreach ($locales as $locale) {
+                $page = static fn (string $lang): string =>
+                    $slug === 'home' ? url('/'.$lang) : url('/'.$lang.'/'.$slug);
+                $xml .= '<url><loc>'.$safe($page($locale)).'</loc>';
+                foreach ($locales as $alternative) {
+                    $xml .= '<xhtml:link rel="alternate" hreflang="'.$safe($alternative)
+                        .'" href="'.$safe($page($alternative)).'"/>';
+                }
+                $xml .= '<xhtml:link rel="alternate" hreflang="x-default" href="'
+                    .$safe(url('/')).'"/>';
+                // Crawlable, self-hosted product illustrations: no third-party hotlinks.
+                foreach (['capture','result'] as $imageId) {
+                    $xml .= '<image:image><image:loc>'
+                        .$safe(asset('landing/marketing/'.$imageId.'.svg'))
+                        .'</image:loc></image:image>';
                 }
                 $xml .= '</url>';
             }
         }
         $xml .= '</urlset>';
-        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+        return response($xml, 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=900',
+        ]);
     }
 }

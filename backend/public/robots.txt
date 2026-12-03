@@ -2,4 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api
+Disallow: /install
+Disallow: /setup
 Sitemap: https://sclpdf.50sols.com/sitemap.xml
