@@ -36,6 +36,7 @@ final class MarketingController
             'hero_badge' => 'nullable|string|max:160',
             'feature_lead' => 'nullable|string|max:700',
             'use_cases_text' => 'nullable|string|max:2500',
+            'benefits_text' => 'nullable|string|max:4800',
             'gallery' => 'nullable|array|max:6',
             'gallery.*' => ['string', Rule::in(MarketingPages::media())],
             'faq' => 'nullable|array|max:6',
@@ -53,6 +54,18 @@ final class MarketingController
         if (array_key_exists('feature_lead', $validated)) $changes['feature_lead'] = $validated['feature_lead'];
         if (array_key_exists('use_cases_text', $validated)) {
             $changes['use_cases'] = preg_split('/\R/u', trim($validated['use_cases_text']));
+        }
+        if (array_key_exists('benefits_text', $validated)) {
+            $benefits = [];
+            foreach (preg_split('/\R/u', trim($validated['benefits_text'])) as $line) {
+                $fields = explode('|', $line, 2);
+                if (count($fields) === 2) $benefits[] = [
+                    'title' => trim($fields[0]), 'description' => trim($fields[1])];
+            }
+            if (count($benefits) !== 6) {
+                return back()->withErrors(['benefits_text' => 'Provide exactly six feature lines: title | description.'])->withInput();
+            }
+            $changes['benefits'] = $benefits;
         }
         if (array_key_exists('faq', $validated)) $changes['faq'] = $validated['faq'];
         if (array_key_exists('gallery', $validated)) $changes['gallery'] = $validated['gallery'];

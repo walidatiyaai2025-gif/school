@@ -58,6 +58,17 @@ final class MarketingPages
         if (isset($changes['feature_lead']) && is_string($changes['feature_lead'])) {
             $result['feature_lead'] = mb_substr(trim($changes['feature_lead']), 0, 700);
         }
+        if (isset($changes['benefits']) && is_array($changes['benefits'])) {
+            $benefits = [];
+            foreach (array_slice($changes['benefits'], 0, 6) as $benefit) {
+                if (!is_array($benefit) || !is_string($benefit['title'] ?? null) ||
+                    !is_string($benefit['description'] ?? null) ||
+                    trim($benefit['title']) === '' || trim($benefit['description']) === '') continue;
+                $benefits[] = ['title' => mb_substr(trim($benefit['title']), 0, 180),
+                    'description' => mb_substr(trim($benefit['description']), 0, 500)];
+            }
+            if (count($benefits) === 6) $result['benefits'] = $benefits;
+        }
         if (isset($changes['use_cases']) && is_array($changes['use_cases'])) {
             $result['use_cases'] = array_slice(array_values(array_filter($changes['use_cases'],
                 static fn ($v) => is_string($v) && trim($v) !== '')), 0, 6);
