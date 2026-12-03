@@ -6,6 +6,12 @@
 <meta name="description" content="School PDF تطبيق لتحويل صور الأوراق والواجبات إلى ملفات PDF بجودة عالية، مع تصحيح المنظور وترتيب الصفحات والمشاركة.">
 <title>School PDF | صوّر أوراقك، جهّز ملفك، وشارك</title>
 <link rel="icon" href="{{ asset('brand-icon.png') }}">
+<link rel="canonical" href="{{ url('/') }}">
+@foreach(config('marketing.locales') as $code => $entry)
+<link rel="alternate" hreflang="{{ $code }}" href="{{ url('/'.$code) }}">
+@endforeach
+<link rel="alternate" hreflang="x-default" href="{{ url('/') }}">
+
 <style>
 :root{font-family:Tahoma,'Segoe UI',Arial,sans-serif;color:#102b61;background:#f8fbff;scroll-behavior:smooth}
 *{box-sizing:border-box}body{margin:0;overflow-x:hidden}a{color:inherit;text-decoration:none}button{font:inherit}a:focus-visible,button:focus-visible{outline:3px solid #ffc85e;outline-offset:4px}
