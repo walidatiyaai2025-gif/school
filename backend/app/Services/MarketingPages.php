@@ -15,6 +15,21 @@ final class MarketingPages
 
     public static function media(): array { return self::MEDIA; }
 
+    public static function validMediaId(string $id): bool
+    {
+        return in_array($id, self::MEDIA, true) ||
+            (bool) preg_match('/^upload-[a-f0-9]{32}$/D', $id);
+    }
+
+    public static function mediaUrl(string $id): string
+    {
+        if (in_array($id, self::MEDIA, true)) {
+            return route('marketing.illustration', ['name' => $id]);
+        }
+        abort_unless((bool) preg_match('/^upload-([a-f0-9]{32})$/D', $id, $match), 404);
+        return route('marketing.media', ['token' => $match[1]]);
+    }
+
     public static function valid(string $locale, string $slug): bool
     {
         return array_key_exists($locale, self::locales()) && in_array($slug, self::slugs(), true);
@@ -84,10 +99,18 @@ final class MarketingPages
             }
             if ($faqs !== []) $result['faq'] = $faqs;
         }
+        if (isset($changes['gallery_alt']) && is_array($changes['gallery_alt'])) {
+            $result['gallery_alt'] = [];
+            foreach ($changes['gallery_alt'] as $id => $alt) {
+                if (is_string($id) && self::validMediaId($id) && is_string($alt) && trim($alt) !== '') {
+                    $result['gallery_alt'][$id] = mb_substr(trim($alt), 0, 180);
+                }
+            }
+        }
         if (isset($changes['gallery']) && is_array($changes['gallery'])) {
             $ids = array_values(array_unique(array_filter($changes['gallery'],
-                static fn ($id) => is_string($id) && in_array($id, self::MEDIA, true))));
-            if ($ids !== []) $result['gallery'] = array_slice($ids, 0, 6);
+                static fn ($id) => is_string($id) && self::validMediaId($id))));
+            $result['gallery'] = array_slice($ids, 0, 12);
         }
         return $result;
     }
