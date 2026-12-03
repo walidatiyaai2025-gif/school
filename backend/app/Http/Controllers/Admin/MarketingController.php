@@ -1,12 +1,11 @@
 <?php
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\MarketingPageContent;
 use App\Services\MarketingPages;
 use Illuminate\Http\Request;
 
-final class MarketingController extends Controller
+final class MarketingController
 {
     private function selection(Request $request): array
     {
