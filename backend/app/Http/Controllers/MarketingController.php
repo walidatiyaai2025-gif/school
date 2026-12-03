@@ -38,10 +38,12 @@ final class MarketingController
                 }
                 $xml .= '<xhtml:link rel="alternate" hreflang="x-default" href="'
                     .$safe(url('/')).'"/>';
-                // Crawlable, self-hosted product illustrations: no third-party hotlinks.
-                foreach (['capture','result'] as $imageId) {
+                // List only published, crawlable images, including approved admin uploads.
+                $content = MarketingPages::published($locale, $slug);
+                foreach (array_slice($content['sections']['gallery'] ?? [], 0, 12) as $imageId) {
+                    if (!MarketingPages::validMediaId($imageId)) continue;
                     $xml .= '<image:image><image:loc>'
-                        .$safe(asset('landing/marketing/'.$imageId.'.svg'))
+                        .$safe(MarketingPages::mediaUrl($imageId))
                         .'</image:loc></image:image>';
                 }
                 $xml .= '</url>';
