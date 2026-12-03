@@ -17,7 +17,7 @@ jobs:
           persist-credentials: true
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           tools: composer:v2
           extensions: zip,mbstring,openssl,sodium,pdo_sqlite
       - name: Update vulnerable Laravel and Symfony dependencies in isolated CI
@@ -36,4 +36,6 @@ jobs:
             exit 0
           fi
           git commit -m "security(deps): patch vulnerable locked Laravel and Symfony packages"
+          git fetch origin feat/schoolpdf-14lang-marketing-seo-v1-1-6
+          git rebase origin/feat/schoolpdf-14lang-marketing-seo-v1-1-6
           git push origin HEAD:refs/heads/feat/schoolpdf-14lang-marketing-seo-v1-1-6
