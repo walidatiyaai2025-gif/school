@@ -202,10 +202,10 @@ html[dir="rtl"] .marketing-benefits .feature{text-align:right}
 <p class="section-sub">{{ $ui['illustrative'] }}</p>
 <div class="marketing-gallery">
 @foreach($s['gallery'] as $imageId)
-@if(in_array($imageId,\App\Services\MarketingPages::media(),true))
+@if(\App\Services\MarketingPages::validMediaId($imageId))
 <figure class="marketing-shot">
-<img src="{{ asset('landing/marketing/'.$imageId.'.svg') }}" loading="lazy" decoding="async" width="360" height="740" alt="{{ $images[$imageId] }}">
-<figcaption><strong>{{ $images[$imageId] }}</strong></figcaption>
+<img src="{{ \App\Services\MarketingPages::mediaUrl($imageId) }}" loading="lazy" decoding="async" width="360" height="740" alt="{{ $s['gallery_alt'][$imageId] ?? ($images[$imageId] ?? 'School PDF app image') }}">
+<figcaption><strong>{{ $s['gallery_alt'][$imageId] ?? ($images[$imageId] ?? 'School PDF') }}</strong></figcaption>
 </figure>
 @endif
 @endforeach

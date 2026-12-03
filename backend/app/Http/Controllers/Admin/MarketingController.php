@@ -2,9 +2,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\MarketingPageContent;
+use App\Models\MarketingMedia;
 use App\Services\MarketingPages;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 final class MarketingController
 {
@@ -22,7 +26,56 @@ final class MarketingController
         $source = MarketingPages::source($locale, $slug);
         $record = MarketingPageContent::query()->where('locale', $locale)
             ->where('slug', $slug)->first();
-        return view('admin.marketing', compact('locale', 'slug', 'source', 'record'));
+        $uploads = MarketingMedia::query()->latest()->limit(80)->get();
+        return view('admin.marketing', compact('locale', 'slug', 'source', 'record', 'uploads'));
+    }
+
+    public function upload(Request $request)
+    {
+        [$locale, $slug] = $this->selection($request);
+        $validated = $request->validate([
+            'image' => 'required|file|max:5120|mimetypes:image/jpeg,image/png,image/webp',
+            'alt_text' => 'required|string|min:5|max:180',
+        ]);
+        $upload = $request->file('image');
+        $file = $upload->getRealPath();
+        $data = @getimagesize($file);
+        $types = [
+            IMAGETYPE_JPEG => ['jpeg', 'image/jpeg'],
+            IMAGETYPE_PNG => ['png', 'image/png'],
+            IMAGETYPE_WEBP => ['webp', 'image/webp'],
+        ];
+        if (!is_array($data) || !isset($types[$data[2] ?? 0]) ||
+            $data[0] < 1 || $data[1] < 1 || $data[0] > 6000 || $data[1] > 6000) {
+            return back()->withErrors(['image' => 'Upload a valid JPG, PNG, or WebP image up to 6000 pixels per side.']);
+        }
+        [$ext, $mime] = $types[$data[2]];
+        if ($upload->getMimeType() !== $mime) {
+            return back()->withErrors(['image' => 'The uploaded file type does not match its image contents.']);
+        }
+        $directory = storage_path('app/private/marketing-media');
+        if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+            throw new RuntimeException('Private marketing image storage is unavailable.');
+        }
+        $token = bin2hex(random_bytes(16));
+        $name = $token.'.'.$ext;
+        $upload->move($directory, $name);
+        $destination = $directory.'/'.$name;
+        chmod($destination, 0640);
+        try {
+            MarketingMedia::query()->create([
+                'token' => $token, 'extension' => $ext, 'mime_type' => $mime,
+                'original_name' => mb_substr($upload->getClientOriginalName(), 0, 190),
+                'alt_text' => trim($validated['alt_text']),
+                'bytes' => filesize($destination),
+                'sha256' => hash_file('sha256', $destination),
+            ]);
+        } catch (\Throwable $e) {
+            @unlink($destination);
+            throw $e;
+        }
+        return redirect()->route('admin.marketing', compact('locale', 'slug'))
+            ->with('ok', 'Image uploaded securely. Select it in the gallery, Save Draft, then Publish.');
     }
 
     public function save(Request $request)
@@ -37,8 +90,12 @@ final class MarketingController
             'feature_lead' => 'nullable|string|max:700',
             'use_cases_text' => 'nullable|string|max:2500',
             'benefits_text' => 'nullable|string|max:4800',
-            'gallery' => 'nullable|array|max:6',
-            'gallery.*' => ['string', Rule::in(MarketingPages::media())],
+            'gallery' => 'nullable|array|max:12',
+            'gallery.*' => ['string', 'max:45'],
+            'gallery_order' => 'nullable|array|max:100',
+            'gallery_order.*' => 'nullable|integer|between:1,99',
+            'gallery_alt' => 'nullable|array|max:100',
+            'gallery_alt.*' => 'nullable|string|max:180',
             'faq' => 'nullable|array|max:6',
             'faq.*.question' => 'nullable|string|max:180',
             'faq.*.answer' => 'nullable|string|max:900',
@@ -68,7 +125,29 @@ final class MarketingController
             $changes['benefits'] = $benefits;
         }
         if (array_key_exists('faq', $validated)) $changes['faq'] = $validated['faq'];
-        if (array_key_exists('gallery', $validated)) $changes['gallery'] = $validated['gallery'];
+        // Reject untrusted identifiers even if an older form omits gallery_selection.
+        // gallery_selection only controls whether a valid list replaces the draft selection.
+        $ids = $validated['gallery'] ?? [];
+        $uploads = [];
+        foreach ($ids as $id) {
+            if (!MarketingPages::validMediaId($id)) {
+                return back()->withErrors(['gallery.0' => 'Invalid gallery image identifier.'])->withInput();
+            }
+            if (str_starts_with($id, 'upload-')) $uploads[] = substr($id, 7);
+        }
+        if ($uploads) {
+            $present = MarketingMedia::query()->whereIn('token', $uploads)->count();
+            if ($present !== count(array_unique($uploads))) {
+                return back()->withErrors(['gallery.0' => 'One or more selected images are unavailable.'])->withInput();
+            }
+        }
+        if ($request->has('gallery_selection')) {
+            $orders = $validated['gallery_order'] ?? [];
+            usort($ids, static fn ($a, $b) =>
+                (($orders[$a] ?? 99) <=> ($orders[$b] ?? 99)));
+            $changes['gallery'] = $ids;
+            $changes['gallery_alt'] = $validated['gallery_alt'] ?? [];
+        }
         $sections = MarketingPages::cleanSections($changes, $sections);
         MarketingPageContent::query()->updateOrCreate(
             ['locale' => $locale, 'slug' => $slug],

@@ -22,12 +22,22 @@ final class MarketingVisualAndSitemapTest extends TestCase
                     ->assertSee('class="hero"', false)
                     ->assertSee('class="marketing-gallery"', false)
                     ->assertSee('id="faq"', false)
-                    ->assertSee('landing/marketing/', false)
+                    ->assertSee('/marketing-illustrations/', false)
                     ->assertSee('School PDF')
                     ->assertSee('hreflang="'.$code.'"', false)
                     ->assertSee('rel="canonical"', false);
             }
         }
+    }
+
+    public function test_builtin_illustrations_are_served_as_safe_svg_over_laravel(): void
+    {
+        foreach (\App\Services\MarketingPages::media() as $id) {
+            $this->get('/marketing-illustrations/'.$id.'.svg')->assertOk()
+                ->assertHeader('Content-Type', 'image/svg+xml; charset=utf-8')
+                ->assertHeader('X-Content-Type-Options', 'nosniff');
+        }
+        $this->get('/marketing-illustrations/secrets.svg')->assertNotFound();
     }
 
     public function test_sitemap_contains_only_103_public_canonical_urls_and_all_14_hreflang_alternates(): void
@@ -83,11 +93,11 @@ final class MarketingVisualAndSitemapTest extends TestCase
             ->assertDontSee('تجربة الصفحة الجديدة');
         $this->get('/admin/marketing/preview/ar/image-to-pdf')->assertOk()
             ->assertSee('تجربة الصفحة الجديدة')
-            ->assertSee('landing/marketing/crop.svg', false)
+            ->assertSee('/marketing-illustrations/crop.svg', false)
             ->assertHeader('X-Robots-Tag','noindex, nofollow');
         $this->post('/admin/marketing/publish',['locale'=>$loc,'slug'=>$slug])->assertRedirect();
         $this->get('/ar/image-to-pdf')->assertSee('تجربة الصفحة الجديدة')
-            ->assertSee('landing/marketing/result.svg', false);
+            ->assertSee('/marketing-illustrations/result.svg', false);
         $this->assertNotEquals($before,$this->get('/ar/image-to-pdf')->getContent());
         $this->post('/admin/marketing/save',[
             'locale'=>$loc,'slug'=>$slug,'title'=>'عنوان صحيح لصفحة الاختبار',
