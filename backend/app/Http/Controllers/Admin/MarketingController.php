@@ -125,21 +125,23 @@ final class MarketingController
             $changes['benefits'] = $benefits;
         }
         if (array_key_exists('faq', $validated)) $changes['faq'] = $validated['faq'];
+        // Reject untrusted identifiers even if an older form omits gallery_selection.
+        // gallery_selection only controls whether a valid list replaces the draft selection.
+        $ids = $validated['gallery'] ?? [];
+        $uploads = [];
+        foreach ($ids as $id) {
+            if (!MarketingPages::validMediaId($id)) {
+                return back()->withErrors(['gallery' => 'Invalid gallery image identifier.'])->withInput();
+            }
+            if (str_starts_with($id, 'upload-')) $uploads[] = substr($id, 7);
+        }
+        if ($uploads) {
+            $present = MarketingMedia::query()->whereIn('token', $uploads)->count();
+            if ($present !== count(array_unique($uploads))) {
+                return back()->withErrors(['gallery' => 'One or more selected images are unavailable.'])->withInput();
+            }
+        }
         if ($request->has('gallery_selection')) {
-            $ids = $validated['gallery'] ?? [];
-            $uploads = [];
-            foreach ($ids as $id) {
-                if (!MarketingPages::validMediaId($id)) {
-                    return back()->withErrors(['gallery' => 'Invalid gallery image identifier.'])->withInput();
-                }
-                if (str_starts_with($id, 'upload-')) $uploads[] = substr($id, 7);
-            }
-            if ($uploads) {
-                $present = MarketingMedia::query()->whereIn('token', $uploads)->count();
-                if ($present !== count(array_unique($uploads))) {
-                    return back()->withErrors(['gallery' => 'One or more selected images are unavailable.'])->withInput();
-                }
-            }
             $orders = $validated['gallery_order'] ?? [];
             usort($ids, static fn ($a, $b) =>
                 (($orders[$a] ?? 99) <=> ($orders[$b] ?? 99)));
