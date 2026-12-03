@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CampaignController;use App\Http\Controllers\Admin
 use App\Http\Controllers\Admin\SystemUpdateController;
 use App\Http\Controllers\Admin\StoreReportController;
 use App\Http\Controllers\MarketingController;
+use App\Http\Controllers\MarketingImageController;
 use App\Http\Controllers\Admin\MarketingController as AdminMarketingController;
 Route::get('/',fn()=>view('legal.home'));
 Route::view('/privacy','legal.privacy')->name('privacy');
@@ -23,6 +24,7 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
   Route::post('store-report/import',[StoreReportController::class,'import'])->name('store.import');
   Route::get('marketing',[AdminMarketingController::class,'index'])->name('marketing');
   Route::post('marketing/save',[AdminMarketingController::class,'save'])->name('marketing.save');
+  Route::post('marketing/media/upload',[AdminMarketingController::class,'upload'])->middleware('throttle:12,1')->name('marketing.media.upload');
   Route::post('marketing/publish',[AdminMarketingController::class,'publish'])->name('marketing.publish');
   Route::get('marketing/preview/{locale}/{slug}',[AdminMarketingController::class,'preview'])->name('marketing.preview');
   Route::get('ads',[AdsController::class,'index'])->name('ads');
@@ -40,6 +42,8 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
 });
 
 // Keep locale routes after all fixed legal/admin paths.
+Route::get('/marketing-illustrations/{name}.svg',[MarketingImageController::class,'illustration'])->where('name','[a-z]+')->name('marketing.illustration');
+Route::get('/marketing-media/{token}',[MarketingImageController::class,'uploaded'])->where('token','[a-f0-9]{32}')->name('marketing.media');
 Route::get('/sitemap.xml',[MarketingController::class,'sitemap'])->name('marketing.sitemap');
 Route::get('/{locale}',[MarketingController::class,'page'])->where('locale','ar|en|id|hi|pt-BR|es-419|vi|bn|tr|ur|th|fr|de|fil')->name('marketing.home');
 Route::get('/{locale}/{slug}',[MarketingController::class,'page'])->where(['locale'=>'ar|en|id|hi|pt-BR|es-419|vi|bn|tr|ur|th|fr|de|fil','slug'=>'[a-z0-9-]+'])->name('marketing.page');
