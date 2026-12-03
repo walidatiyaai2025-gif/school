@@ -244,7 +244,7 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, pdo_mysql, fileinfo, zip, openssl, sodium
           coverage: none
-      - name: Apply exact signed 1.1.7 update to previously verified 1.1.5 installation
+      - name: Apply exact signed 1.1.7 update to previously verified 1.1.6 installation
         env:
           SCHOOLPDF_SETUP_ARCHIVE: ${{ github.workspace }}/previous/SchoolPDF-Setup-v1.1.6.zip
           SCHOOLPDF_REAL_UPDATE_ARCHIVE: ${{ github.workspace }}/setup/output/SchoolPDF-Update-v1.1.7.zip
