@@ -131,14 +131,14 @@ final class MarketingController
         $uploads = [];
         foreach ($ids as $id) {
             if (!MarketingPages::validMediaId($id)) {
-                return back()->withErrors(['gallery' => 'Invalid gallery image identifier.'])->withInput();
+                return back()->withErrors(['gallery.0' => 'Invalid gallery image identifier.'])->withInput();
             }
             if (str_starts_with($id, 'upload-')) $uploads[] = substr($id, 7);
         }
         if ($uploads) {
             $present = MarketingMedia::query()->whereIn('token', $uploads)->count();
             if ($present !== count(array_unique($uploads))) {
-                return back()->withErrors(['gallery' => 'One or more selected images are unavailable.'])->withInput();
+                return back()->withErrors(['gallery.0' => 'One or more selected images are unavailable.'])->withInput();
             }
         }
         if ($request->has('gallery_selection')) {

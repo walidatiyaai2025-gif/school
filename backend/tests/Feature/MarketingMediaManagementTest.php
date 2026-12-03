@@ -100,7 +100,7 @@ final class MarketingMediaManagementTest extends TestCase
             'summary'=>str_repeat('نص تعريفي عن المميزات. ',4),
             'body'=>str_repeat('خطوات العمل في التطبيق. ',4),
             'gallery_selection'=>1, 'gallery'=>['upload-'.str_repeat('a',32)],
-        ])->assertSessionHasErrors('gallery');
+        ])->assertSessionHasErrors('gallery.0');
         $this->get('/marketing-media/'.str_repeat('a',32))->assertNotFound();
     }
 }
