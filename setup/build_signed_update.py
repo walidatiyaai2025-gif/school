@@ -86,7 +86,7 @@ def main() -> int:
                         help='SHA256 of supported base composer.lock from genuine previous release')
     args=parser.parse_args()
     root=args.root.resolve()
-    version=(root/'VERSION').read_text().strip()
+    version=((root / 'WEB_VERSION') if (root / 'WEB_VERSION').is_file() else (root / 'VERSION')).read_text().strip()
     if not re.fullmatch(r'\d+\.\d+\.\d+', version) or \
        not re.fullmatch(r'\d+\.\d+\.\d+',args.from_version) or \
        not re.fullmatch(r'[0-9a-f]{40}',args.git_sha) or \

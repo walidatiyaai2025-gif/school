@@ -7,6 +7,7 @@ on:
       - 'backend/**'
       - 'setup/**'
       - 'VERSION'
+      - 'WEB_VERSION'
       - '.github/workflows/setup-preview.yml'
       - '.github/workflows/fullstack-checks.yml'
   pull_request:
@@ -15,6 +16,7 @@ on:
       - 'backend/**'
       - 'setup/**'
       - 'VERSION'
+      - 'WEB_VERSION'
       - '.github/workflows/setup-preview.yml'
   workflow_dispatch:
 
@@ -94,7 +96,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="$(cat VERSION)"
+          version="$(cat WEB_VERSION)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           archive="SchoolPDF-Setup-v${version}-PREVIEW-UNVERIFIED.zip"
           (cd setup/output && sha256sum -c "${archive}.sha256")

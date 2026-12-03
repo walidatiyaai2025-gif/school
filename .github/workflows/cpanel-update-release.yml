@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'VERSION'
+      - 'WEB_VERSION'
       - 'backend/**'
       - 'setup/**'
       - '.github/workflows/cpanel-update-release.yml'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'VERSION'
+      - 'WEB_VERSION'
       - 'backend/**'
       - 'setup/**'
       - '.github/workflows/cpanel-update-release.yml'
@@ -115,7 +117,7 @@ jobs:
           PY
       - name: Source tests, security audit and Laravel tests
         run: |
-          test "$(cat VERSION)" = '1.1.6'
+          test "$(cat WEB_VERSION)" = '1.1.6'
           python3 -m unittest discover -s setup/tests -p 'test_*.py' -v
           find backend -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
           composer validate --working-dir=backend --no-check-publish
