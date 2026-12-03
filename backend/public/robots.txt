@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api
+Sitemap: https://sclpdf.50sols.com/sitemap.xml

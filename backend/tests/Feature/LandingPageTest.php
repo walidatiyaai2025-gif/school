@@ -9,7 +9,7 @@ class LandingPageTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('School PDF')
-            ->assertSee('قريبًا إطلاق التطبيق الرسمي')
+            ->assertSee('متاح الآن مجانًا على Google Play')
             ->assertSee('أهم المميزات')
             ->assertSee('صور من التطبيق')
             ->assertSee('كيف يعمل التطبيق؟')
@@ -20,11 +20,12 @@ class LandingPageTest extends TestCase
             ->assertSee('/support');
     }
 
-    public function test_store_badges_are_not_download_links_before_release(): void
+    public function test_android_download_link_is_active_and_ios_remains_unavailable(): void
     {
         $html = $this->get('/')->assertOk()->getContent();
-        $this->assertSame(2, substr_count($html, 'class="store" aria-disabled="true"'));
-        $this->assertStringNotContainsString('play.google.com/store/apps/details', $html);
+        $this->assertSame(1, substr_count($html, 'class="store" aria-disabled="true"'));
+        $this->assertStringContainsString('play.google.com/store/apps/details', $html);
+        
         $this->assertStringNotContainsString('apps.apple.com/app/', $html);
     }
 
@@ -47,8 +48,8 @@ class LandingPageTest extends TestCase
         $this->assertStringContainsString('min-height:338px;height:338px', $html);
         $this->assertStringContainsString('direction:ltr}.brand', $html);
         $this->assertSame(7, substr_count($html, 'class="glyph" aria-hidden="true"'));
-        $this->assertStringContainsString('class="launch-waitlist"', $html);
-        $this->assertStringContainsString('type="email" disabled', $html);
+        $this->assertStringContainsString('School PDF متاح للتحميل', $html);
+        $this->assertStringContainsString('14 Languages', $html);
         $this->assertFileExists(public_path('landing/hero-ornaments.svg'));
         $this->assertFileExists(public_path('landing/worksheet-scene.svg'));
     }
