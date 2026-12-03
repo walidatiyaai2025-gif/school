@@ -1,0 +1,39 @@
+name: School PDF isolated security lock refresh
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/refresh-laravel-security-lock.yml'
+permissions:
+  contents: write
+jobs:
+  refresh-locked-dependencies:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/schoolpdf-14lang-marketing-seo-v1-1-6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: true
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+          extensions: zip,mbstring,openssl,sodium,pdo_sqlite
+      - name: Update vulnerable Laravel and Symfony dependencies in isolated CI
+        working-directory: backend
+        run: |
+          composer update laravel/framework symfony/http-kernel symfony/mailer symfony/routing --with-all-dependencies --no-interaction --no-progress
+          composer validate --no-check-publish
+          composer audit --locked --no-interaction
+      - name: Commit secure lock file only to the existing feature branch
+        run: |
+          git config user.name "schoolpdf-security-ci"
+          git config user.email "schoolpdf-security-ci@users.noreply.github.com"
+          git add backend/composer.lock
+          if git diff --cached --quiet; then
+            echo "No lock changes were necessary"
+            exit 0
+          fi
+          git commit -m "security(deps): patch vulnerable locked Laravel and Symfony packages"
+          git push origin HEAD:refs/heads/feat/schoolpdf-14lang-marketing-seo-v1-1-6
