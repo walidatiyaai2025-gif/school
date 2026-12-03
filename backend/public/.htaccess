@@ -6,6 +6,9 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+<IfModule mod_mime.c>
+    AddType application/xml .xml
+</IfModule>
 <FilesMatch "^(\.env|composer\.(json|lock)|artisan|setup-access\.key)$">
  Require all denied
 </FilesMatch>
