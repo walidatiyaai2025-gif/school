@@ -224,7 +224,7 @@ jobs:
       SCHOOLPDF_TEST_RESTORE_DATABASE: schoolpdf_restore_ci
       SCHOOLPDF_TEST_RESTORE_PORT: '3307'
       SCHOOLPDF_PRODUCTION_INSTALL_SMOKE: '1'
-      SCHOOLPDF_EXPECTED_SETUP_SHA: f8ffef25c01b57c7b9b408396c5a2e76937b8b64
+      SCHOOLPDF_EXPECTED_SETUP_SHA: 110f3e6af192d4687445439c66791a3b7398e35a
       SCHOOLPDF_REAL_UPDATE_TARGET_VERSION: '1.1.7'
       SCHOOLPDF_REQUIRE_KEY_MATCH: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
     steps:
@@ -235,23 +235,32 @@ jobs:
           path: setup/output
       - uses: actions/download-artifact@v4
         with:
-          name: SchoolPDF-Setup-v1.1.6-VERIFIED
-          run-id: 47044582902
+          name: SchoolPDF-Setup-v1.1.5-VERIFIED
+          run-id: 45604837192
           github-token: ${{ github.token }}
           path: previous
+      - uses: actions/download-artifact@v4
+        with:
+          name: SchoolPDF-Update-v1.1.6-VERIFIED
+          run-id: 47044582902
+          github-token: ${{ github.token }}
+          path: previous-update
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: mbstring, pdo_mysql, fileinfo, zip, openssl, sodium
           coverage: none
-      - name: Apply exact signed 1.1.7 update to previously verified 1.1.6 installation
+      - name: Upgrade actual verified Setup 1.1.5 through signed Update 1.1.6 then signed 1.1.7
         env:
-          SCHOOLPDF_SETUP_ARCHIVE: ${{ github.workspace }}/previous/SchoolPDF-Setup-v1.1.6.zip
+          SCHOOLPDF_SETUP_ARCHIVE: ${{ github.workspace }}/previous/SchoolPDF-Setup-v1.1.5.zip
           SCHOOLPDF_REAL_UPDATE_ARCHIVE: ${{ github.workspace }}/setup/output/SchoolPDF-Update-v1.1.7.zip
+          SCHOOLPDF_PRIOR_1_1_6_UPDATE_ARCHIVE: ${{ github.workspace }}/previous-update/SchoolPDF-Update-v1.1.6.zip
           SCHOOLPDF_UPDATE_PUBLIC_FILE: ${{ github.workspace }}/setup/output/SchoolPDF-Release-Public-Key.txt
         run: |
           cd previous
-          sha256sum -c SchoolPDF-Setup-v1.1.6.sha256
+          sha256sum -c SchoolPDF-Setup-v1.1.5.sha256
+          cd ../previous-update
+          sha256sum -c SchoolPDF-Update-v1.1.6.zip.sha256
           cd ../setup/output
           sha256sum -c SchoolPDF-Update-v1.1.7.zip.sha256
           cd ../..

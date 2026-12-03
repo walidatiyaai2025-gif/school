@@ -5,6 +5,11 @@
  */
 declare(strict_types=1);
 $root=dirname(__DIR__);
+$manifestPath=$root.'/SETUP_MANIFEST.json';
+$versionManifest=is_file($manifestPath) ? json_decode((string)file_get_contents($manifestPath),true) : null;
+$installVersion=(is_array($versionManifest) && is_string($versionManifest['version']??null) &&
+    preg_match('/^\\d+\\.\\d+\\.\\d+$/D',$versionManifest['version']))
+    ? $versionManifest['version'] : '';
 $private=$root.'/storage/app/private';
 $lock=$private.'/install.lock';
 header('Content-Type: text/html; charset=utf-8');
@@ -59,6 +64,7 @@ $checks=[
 ];
 foreach (['pdo_mysql','mbstring','openssl','fileinfo','zip','sodium'] as $extension)
     $checks[]=resultRow("PHP: $extension",extension_loaded($extension),'فعّل الامتداد من PHP Selector');
+$checks[]=resultRow('Setup release version', $installVersion !== '', 'استخدم حزمة Setup ZIP التي تحتوي على SETUP_MANIFEST.json صحيح');
 $checks[]=resultRow('Composer dependencies',is_file($root.'/vendor/autoload.php') && is_file($root.'/composer.lock'),'يجب رفع Setup ZIP المكتملة؛ لا تعمل Composer على الاستضافة');
 $checks[]=resultRow('Storage writable',is_dir($private) && is_writable($private) && is_writable($root.'/storage/framework'),'امنح صلاحيات الكتابة لـstorage');
 $checks[]=resultRow('Bootstrap cache writable',is_dir($root.'/bootstrap/cache') && is_writable($root.'/bootstrap/cache'),'اسمح للـWeb Server بالكتابة في bootstrap/cache');
@@ -137,7 +143,7 @@ if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                             'role'=>'super_admin','is_active'=>true,
                         ]);
                         // The database may already have been modified. Never attempt blind rollback.
-                        $record=json_encode(['project'=>'School PDF','version'=>'1.1.5',
+                        $record=json_encode(['project'=>'School PDF','version'=>$installVersion,
                             'installed_at'=>gmdate('c')],JSON_THROW_ON_ERROR);
                         if (file_put_contents($lock,$record."\n",LOCK_EX)===false)
                             throw new RuntimeException('Cannot lock installer');

@@ -119,6 +119,8 @@ def main() -> None:
             }, file=sys.stderr)
             raise RuntimeError('installer did not finish successfully; review CI isolated logs')
         check((app / 'storage/app/private/install.lock').exists(), 'setup lock missing')
+        installed_version = json.loads((app / 'storage/app/private/install.lock').read_text())['version']
+        check(installed_version == version, f'installer recorded {installed_version}, expected {version}')
         check((app / '.env').exists(), 'env missing')
         check(not (app / 'setup-access.key').exists(), 'setup key not removed')
         check(form['admin_password'] not in (app / '.env').read_text(), 'plaintext admin password leaked')
