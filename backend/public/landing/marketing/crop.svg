@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 740" role="img" aria-label="Edit page - interface illustration">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9eaff"/><stop offset="1" stop-color="#eff6ff"/></linearGradient></defs>
+<rect width="360" height="740" rx="36" fill="#101b30"/><rect x="9" y="9" width="342" height="722" rx="28" fill="url(#b)"/>
+<rect x="9" y="9" width="342" height="74" rx="26" fill="#0756bc"/><rect x="9" y="52" width="342" height="31" fill="#0756bc"/>
+<text x="180" y="58" font-family="Arial" font-size="24" fill="#fff" font-weight="bold" text-anchor="middle">Edit page</text>
+<rect x="144" y="17" width="72" height="10" rx="5" fill="#061b43" opacity=".9"/>
+<rect x="24" y="107" width="312" height="485" rx="12" fill="#182a48"/><rect x="76" y="165" width="211" height="321" rx="9" fill="#fff" stroke="#c8d9ef" stroke-width="3"/><path d="M 96 201 h 171 m -171 18 h 163 m -163 18 h 153 m -153 18 h 166 m -166 18 h 156" stroke="#aebfd5" stroke-width="4" stroke-linecap="round"/><polygon points="66,156 290,147 303,502 64,510" stroke="#36a0ff" stroke-width="6" fill="none"/><g fill="#fff" stroke="#36a0ff" stroke-width="4"><circle cx="66" cy="156" r="11"/><circle cx="290" cy="147" r="11"/><circle cx="303" cy="502" r="11"/><circle cx="64" cy="510" r="11"/></g><rect x="30" y="620" width="300" height="52" rx="12" fill="#0b72e3"/><text x="180" y="653" fill="#fff" text-anchor="middle" font-family="Arial" font-size="19" font-weight="bold">Apply correction</text><rect x="80" y="703" width="200" height="5" rx="3" fill="#a0acc0"/>
+</svg>

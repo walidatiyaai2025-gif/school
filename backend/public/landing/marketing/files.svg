@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 740" role="img" aria-label="My Files - interface illustration">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9eaff"/><stop offset="1" stop-color="#eff6ff"/></linearGradient></defs>
+<rect width="360" height="740" rx="36" fill="#101b30"/><rect x="9" y="9" width="342" height="722" rx="28" fill="url(#b)"/>
+<rect x="9" y="9" width="342" height="74" rx="26" fill="#0756bc"/><rect x="9" y="52" width="342" height="31" fill="#0756bc"/>
+<text x="180" y="58" font-family="Arial" font-size="24" fill="#fff" font-weight="bold" text-anchor="middle">My Files</text>
+<rect x="144" y="17" width="72" height="10" rx="5" fill="#061b43" opacity=".9"/>
+<rect x="26" y="110" width="310" height="59" rx="14" fill="#fff" stroke="#dae6f7"/><text x="52" y="146" font-size="17" font-family="Arial" fill="#7592ae">Search files</text><rect x="26" y="195" width="310" height="155" rx="17" fill="#fff" stroke="#dae6f7"/><rect x="46" y="223" width="60" height="80" rx="8" fill="#ffe4e6"/><text x="76" y="270" text-anchor="middle" fill="#e64158" font-size="20" font-family="Arial">PDF</text><text x="121" y="253" fill="#244369" font-family="Arial" font-size="16">School-Document</text><text x="121" y="276" fill="#7692a8" font-family="Arial" font-size="14">3 pages · 0.9 MB</text><text x="245" y="325" fill="#096cda" font-family="Arial" font-size="18">Share</text><rect x="27" y="594" width="307" height="88" rx="14" fill="#fff"/><text x="63" y="643" fill="#0c6dd2" font-family="Arial" font-size="17">Home</text><text x="167" y="643" fill="#0c6dd2" font-family="Arial" font-size="17">My Files</text><rect x="80" y="703" width="200" height="5" rx="3" fill="#a0acc0"/>
+</svg>
