@@ -30,7 +30,7 @@ class SignedUpdateBuilderTest(unittest.TestCase):
         result=subprocess.run(['php','-r',php],capture_output=True,text=True,check=True)
         return json.loads(result.stdout)
 
-    def build(self, root, key=None, lock_sha=None):
+    def build(self, root, key=None, lock_sha=None, allow_vendor_upgrade=False):
         env=os.environ.copy()
         env.pop('SCHOOLPDF_RELEASE_ED25519_KEY_B64',None)
         if key:
@@ -39,7 +39,7 @@ class SignedUpdateBuilderTest(unittest.TestCase):
             lock_sha=hashlib.sha256((root/'backend/composer.lock').read_bytes()).hexdigest()
         return subprocess.run([sys.executable,str(SCRIPT),
             '--root',str(root),'--git-sha','a'*40,'--from-version','1.1.1',
-            '--verified-base-lock-sha',lock_sha],env=env,capture_output=True,text=True)
+            '--verified-base-lock-sha',lock_sha] + (['--allow-verified-vendor-upgrade'] if allow_vendor_upgrade else []),env=env,capture_output=True,text=True)
 
     def test_refuses_unsigned_release(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -56,6 +56,19 @@ class SignedUpdateBuilderTest(unittest.TestCase):
             result=self.build(root,private,'0'*64)
             self.assertNotEqual(result.returncode,0)
             self.assertIn('production dependencies changed',result.stderr)
+
+    def test_allows_explicit_full_vendor_upgrade_candidate_with_signed_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.fixture(directory)
+            private, _ = self.signer()
+            base = '0'*64
+            result = self.build(root, private, base, allow_vendor_upgrade=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with zipfile.ZipFile(root / 'setup/output/SchoolPDF-Update-v1.1.2.zip') as z:
+                manifest = json.loads(z.read('manifest.json'))
+                self.assertTrue(manifest['full_vendor_upgrade'])
+                self.assertEqual(manifest['base_production_lock_sha256'],base)
+                self.assertIn('payload/vendor/autoload.php', z.namelist())
 
     def test_accepts_ed25519_seed_and_derives_same_public_key(self):
         with tempfile.TemporaryDirectory() as directory:

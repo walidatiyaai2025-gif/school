@@ -92,7 +92,10 @@ jobs:
               assert match, 'prior release public trust anchor missing'
               assert len(base64.b64decode(match.group(1),validate=True))==32
           current=hashlib.sha256(pathlib.Path('backend/composer.lock').read_bytes()).hexdigest()
-          assert current==prior_lock, 'Composer dependency change requires a separately verified supported upgrade'
+          if current!=prior_lock:
+              print('Production lock changed: requiring full-vendor signed ZIP and exact 1.1.5-to-1.1.6 upgrade proof.')
+          else:
+              print('Production dependencies unchanged.')
           with open(os.environ['GITHUB_ENV'],'a') as f:
               f.write('SCHOOLPDF_BASE_LOCK_SHA='+prior_lock+'\n')
               f.write('SCHOOLPDF_BASE_PUBLIC_B64='+match.group(1)+'\n')
@@ -149,7 +152,7 @@ jobs:
           Path('setup/ci-evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
           PY
           python3 setup/build_setup.py --git-sha "$GITHUB_SHA" --trusted-update-public-key "$SCHOOLPDF_RELEASE_ED25519_PUBLIC_B64"
-          python3 setup/build_signed_update.py --git-sha "$GITHUB_SHA" --from-version 1.1.5 --verified-base-lock-sha "$SCHOOLPDF_BASE_LOCK_SHA"
+          python3 setup/build_signed_update.py --git-sha "$GITHUB_SHA" --from-version 1.1.5 --verified-base-lock-sha "$SCHOOLPDF_BASE_LOCK_SHA" --allow-verified-vendor-upgrade
           cd setup/output
           sha256sum -c SchoolPDF-Setup-v1.1.6.sha256
           sha256sum -c SchoolPDF-Update-v1.1.6.zip.sha256
@@ -164,6 +167,8 @@ jobs:
               files=[x['path'] for x in m['files']]
               assert '.env' not in files and 'public/app-ads.txt' not in files
               assert 'resources/views/legal/data-deletion.blade.php' in files
+              assert 'vendor/autoload.php' in files and 'composer.lock' in files
+              assert m['base_production_lock_sha256']==os.environ['SCHOOLPDF_BASE_LOCK_SHA']
               sig=base64.b64decode(z.read('signature.ed25519'),validate=True)
               assert len(sig)==64
           print('Signed update exact SHA, checksum, manifest and live-data exclusions verified.')
