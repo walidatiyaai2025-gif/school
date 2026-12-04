@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 use App\Models\FirebaseCredential;
 use App\Services\FcmSender;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use JsonException;
 use Throwable;
@@ -33,7 +32,7 @@ final class FirebaseSettingsController
         } finally {
             unset($raw);
         }
-        $expected = (string) config('schoolpdf.firebase_project', 'schoolpdf-50sols');
+        $expected = (string) (config('schoolpdf.firebase_project') ?: 'schoolpdf-50sols');
         if (!is_array($data) || ($data['type'] ?? null) !== 'service_account'
             || !is_string($data['project_id'] ?? null)
             || !preg_match('/^[a-z][a-z0-9-]{4,99}$/D', $data['project_id'])
