@@ -78,7 +78,7 @@ final class FirebaseSettingsTest extends TestCase
         $message=app(FcmSender::class)->send('test-device-token','Test','Message');
         $this->assertSame('projects/schoolpdf-50sols/messages/1',$message);
         $this->post('/admin/firebase/verify')->assertRedirect()->assertSessionHasNoErrors();
-        Http::assertSentCount(3);
+        Http::assertSentCount(4);
         $this->post('/admin/firebase/remove')->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseCount('firebase_credentials',0);
     }
