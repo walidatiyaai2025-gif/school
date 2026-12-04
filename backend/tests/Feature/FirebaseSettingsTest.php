@@ -64,8 +64,8 @@ final class FirebaseSettingsTest extends TestCase
         $this->actingAs($this->admin());
         $json=$this->keyJson();
         Http::fake([
-            'oauth2.googleapis.com/token'=>Http::response(['access_token'=>'mock-token'], 200),
-            'fcm.googleapis.com/*'=>Http::response(['name'=>'projects/schoolpdf-50sols/messages/1'], 200),
+            'https://oauth2.googleapis.com/token'=>Http::response(['access_token'=>'mock-token'], 200),
+            'https://fcm.googleapis.com/*'=>Http::response(['name'=>'projects/schoolpdf-50sols/messages/1'], 200),
         ]);
         $this->post('/admin/firebase', [
             'service_account'=>UploadedFile::fake()->createWithContent('key.json',$json),
@@ -88,7 +88,7 @@ final class FirebaseSettingsTest extends TestCase
         $this->actingAs($this->admin());
         $before=$this->keyJson();
         FirebaseCredential::query()->create(['id'=>1,'project_id'=>'schoolpdf-50sols','service_account'=>$before]);
-        Http::fake(['oauth2.googleapis.com/token'=>Http::response(['error'=>'invalid_grant'],401)]);
+        Http::fake(['https://oauth2.googleapis.com/token'=>Http::response(['error'=>'invalid_grant'],401)]);
         $this->post('/admin/firebase', [
             'service_account'=>UploadedFile::fake()->createWithContent('key.json',$this->keyJson()),
         ])->assertSessionHasErrors('service_account');
