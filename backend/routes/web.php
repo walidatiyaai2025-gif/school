@@ -3,6 +3,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AuthController;use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\CampaignController;use App\Http\Controllers\Admin\AdsController;
 use App\Http\Controllers\Admin\SystemUpdateController;
+use App\Http\Controllers\Admin\FirebaseSettingsController;
 use App\Http\Controllers\Admin\StoreReportController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\MarketingImageController;
@@ -31,6 +32,10 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
   Route::post('ads',[AdsController::class,'save'])->name('ads.save');
   Route::post('ads/policy',[AdsController::class,'policy'])->middleware('throttle:5,1')->name('ads.policy');
   Route::post('ads/sellers',[AdsController::class,'sellers'])->name('ads.sellers');
+  Route::get('firebase',[FirebaseSettingsController::class,'index'])->name('firebase.index');
+  Route::post('firebase',[FirebaseSettingsController::class,'save'])->middleware('throttle:3,1')->name('firebase.save');
+  Route::post('firebase/verify',[FirebaseSettingsController::class,'verify'])->middleware('throttle:3,1')->name('firebase.verify');
+  Route::post('firebase/remove',[FirebaseSettingsController::class,'remove'])->middleware('throttle:3,1')->name('firebase.remove');
   Route::get('system-updates',[SystemUpdateController::class,'index'])->name('updates');
   Route::post('system-updates/verify',[SystemUpdateController::class,'verify'])->middleware('throttle:5,1')->name('updates.verify');
   Route::post('system-updates/backup',[SystemUpdateController::class,'backup'])->middleware('throttle:2,1')->name('updates.backup');
