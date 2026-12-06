@@ -87,19 +87,19 @@ if manifest.exists():
         full_name=f'com.facebook.sdk.{meta_name}'
         if full_name not in x:
             x=x.replace('</application>',
-                f'    <meta-data android:name="{full_name}" android:value="false" />\\n    </application>',1)
+                f'    <meta-data android:name="{full_name}" android:value="false" />\n    </application>',1)
     if meta_client_token:
         meta_xml_path=root/'android/app/src/main/res/values/schoolpdf_meta.xml'
         meta_xml_path.parent.mkdir(parents=True,exist_ok=True)
         meta_xml_path.write_text(
-            '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n'
-            f'  <string name="facebook_app_id">{meta_app_id}</string>\\n'
-            f'  <string name="facebook_client_token">{xml_escape(meta_client_token)}</string>\\n'
-            '</resources>\\n')
+            '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+            f'  <string name="facebook_app_id">{meta_app_id}</string>\n'
+            f'  <string name="facebook_client_token">{xml_escape(meta_client_token)}</string>\n'
+            '</resources>\n')
         if 'com.facebook.sdk.ApplicationId' not in x:
             x=x.replace('</application>',
-                '    <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id" />\\n'
-                '    <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token" />\\n'
+                '    <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id" />\n'
+                '    <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token" />\n'
                 '    </application>',1)
     manifest.write_text(x)
 
