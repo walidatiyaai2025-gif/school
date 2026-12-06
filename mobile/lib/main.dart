@@ -18,6 +18,7 @@ import 'screens/play_screen.dart';
 import 'services/ads_service.dart';
 import 'widgets/footer_3d_icon.dart';
 import 'services/telemetry_service.dart';
+import 'services/meta_attribution_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -67,6 +68,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     widget.notifications.onTokenRefresh=(_) {TelemetryService.sync(widget.store,widget.notifications);};
     WidgetsBinding.instance.addPostFrameCallback((_) {
       TelemetryService.sync(widget.store, widget.notifications);
+      MetaAttributionService.sync(widget.store.settings);
       if (!widget.store.settings.ready) return;
       final initialId = widget.notifications.initialDocumentId;
       if (initialId != null) {
@@ -93,7 +95,11 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     }
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
+    if(state==AppLifecycleState.paused || state==AppLifecycleState.inactive){
+      MetaAttributionService.resetLifecycle();
+    }
     if(state==AppLifecycleState.resumed){
+      MetaAttributionService.sync(widget.store.settings);
       widget.notifications.refreshPermissionStatus().then((_) {
         TelemetryService.sync(widget.store,widget.notifications);
         if(mounted)setState((){});
