@@ -25,6 +25,8 @@ dependencies:
   flutter_timezone: ^5.1.1
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
+  # Pin SDK 18-compatible plugin until the iOS build host has Xcode 26.4+.
+  facebook_app_events: 0.31.1
   google_mobile_ads: ^9.2.0
   audioplayers: ^6.8.1
   intl: ^0.20.2
