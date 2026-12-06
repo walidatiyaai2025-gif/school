@@ -5,6 +5,12 @@ import re
 import plistlib
 import os
 import shutil
+from xml.sax.saxutils import escape as xml_escape
+
+# Build-time public Meta client token (not an app secret). Never bake in a
+# placeholder when measuring installs; absent token means no App Events.
+meta_client_token = os.environ.get('SCHOOLPDF_META_CLIENT_TOKEN','').strip()
+meta_app_id = '1891359038946523'  # Meta promoted_object.application_id
 
 root=Path(__file__).resolve().parent.parent
 native_configs=root/'config/firebase'
@@ -74,6 +80,27 @@ if manifest.exists():
         </receiver>'''
     if 'ScheduledNotificationReceiver' not in x:
         x=x.replace('</application>',f'    {rcv}\n    </application>',1)
+    # Meta must never contact Meta before the adult has opted in.
+    # Auto event logs and advertising ID collection remain disabled globally.
+    for meta_name in ('AutoInitEnabled','AutoLogAppEventsEnabled',
+                      'AdvertiserIDCollectionEnabled','AutoLogMetaDataEnabled'):
+        full_name=f'com.facebook.sdk.{meta_name}'
+        if full_name not in x:
+            x=x.replace('</application>',
+                f'    <meta-data android:name="{full_name}" android:value="false" />\\n    </application>',1)
+    if meta_client_token:
+        meta_xml_path=root/'android/app/src/main/res/values/schoolpdf_meta.xml'
+        meta_xml_path.parent.mkdir(parents=True,exist_ok=True)
+        meta_xml_path.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n'
+            f'  <string name="facebook_app_id">{meta_app_id}</string>\\n'
+            f'  <string name="facebook_client_token">{xml_escape(meta_client_token)}</string>\\n'
+            '</resources>\\n')
+        if 'com.facebook.sdk.ApplicationId' not in x:
+            x=x.replace('</application>',
+                '    <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id" />\\n'
+                '    <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token" />\\n'
+                '    </application>',1)
     manifest.write_text(x)
 
 # Add the Google Services Gradle plugin to both Kotlin DSL blocks.
@@ -178,6 +205,15 @@ if info.exists():
     plist['UIBackgroundModes']=background
     # Defer Firebase Messaging token creation until the user enables notifications.
     plist['FirebaseMessagingAutoInitEnabled']=False
+    plist['FacebookAutoInitEnabled']=False
+    plist['FacebookAutoLogAppEventsEnabled']=False
+    plist['FacebookAdvertiserIDCollectionEnabled']=False
+    plist['FBSDKAutoLogMetaDataEnabled']=False
+    if meta_client_token:
+        plist['FacebookAppID']=meta_app_id
+        plist['FacebookClientToken']=meta_client_token
+        plist['FacebookDisplayName']='School PDF'
+        plist['CFBundleURLTypes']=[{'CFBundleURLSchemes':['fb'+meta_app_id]}]
     plist.update({
         'NSCameraUsageDescription':'Capture homework pages and convert them to PDF.',
         'NSPhotoLibraryUsageDescription':'Select homework photos for PDF conversion.',
