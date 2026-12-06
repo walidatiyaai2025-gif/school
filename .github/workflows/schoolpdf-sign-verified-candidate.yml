@@ -81,7 +81,7 @@ jobs:
           assert run['head_sha']==c['source_sha'], 'Workflow head commit mismatch'
           assert run['conclusion']=='success', 'Source build not successful'
           assert run['event']=='pull_request', 'Source workflow event mismatch'
-          assert run['path'].endswith('/.github/workflows/google-play-aab.yml'), 'Wrong build workflow'
+          assert run['path'].split('@')[0].endswith('.github/workflows/google-play-aab.yml'), 'Wrong build workflow'
           listing=api('/actions/runs/'+str(c['source_run_id'])+'/artifacts?per_page=100')
           items=[a for a in listing['artifacts'] if a['name']==c['artifact_name'] and not a['expired']]
           assert len(items)==1, 'Source artifact missing or ambiguous'
