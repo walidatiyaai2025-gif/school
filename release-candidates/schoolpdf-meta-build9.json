@@ -1,0 +1,10 @@
+{
+  "source_sha": "7a6bf50c3fa2a29e80a258f1269d295bb1775f65",
+  "source_run_id": 47635967817,
+  "artifact_name": "SchoolPDF-v1.1.5-build9-AAB-UNSIGNED-NOT-FOR-PLAY",
+  "unsigned_name": "SchoolPDF-v1.1.5-build9-UNSIGNED-NOT-FOR-PLAY.aab",
+  "signed_name": "SchoolPDF-v1.1.5-build9-Meta-SIGNED-CANDIDATE.aab",
+  "version_name": "1.1.5",
+  "version_code": 9,
+  "application_id": "com.fiftysols.schoolpdf"
+}
