@@ -95,7 +95,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           subtitle:Text(s.t('اختياري: نوع الجهاز وإصدار التطبيق والدولة التقريبية، بدون اسمك أو صورك.',
             'Optional: device platform, version and approximate country; never your name or files.')),
         ),
-        if(age=='adult') CheckboxListTile(
+        if(age=='adult' && MetaAttributionService.enabled) CheckboxListTile(
           value:metaAdsAllowed,
           onChanged:(v)=>setState(()=>metaAdsAllowed=v??false),
           title:Text(s.t('مشاركة حدث فتح التطبيق مع Meta لقياس الإعلانات',
