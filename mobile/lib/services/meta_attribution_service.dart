@@ -34,7 +34,7 @@ class MetaAttributionService {
       if (!_initialized) {
         await _events.initializeSdk();
         await _events.setAutoLogAppEventsEnabled(false);
-        await _events.setAdvertiserIDCollectionEnabled(false);
+        await _events.setAdvertiserIdCollectionEnabled(false);
         _initialized = true;
       }
       // Consent can be revoked while initialization is in flight.
