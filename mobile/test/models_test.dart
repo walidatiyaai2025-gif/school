@@ -17,6 +17,15 @@ void main(){
     expect(restored.pdfHeader,isTrue);
     expect(restored.ready,isTrue);
   });
+  test('Meta measurement is independent and opted out on migrated profiles',(){
+    final oldProfile=StudentSettings.fromJson({'ageGroup':'adult','analyticsConsent':true});
+    expect(oldProfile.metaAdsConsent,isFalse);
+    final adult=StudentSettings()
+      ..ageGroup='adult'..analyticsConsent=false..metaAdsConsent=true;
+    final restored=StudentSettings.fromJson(adult.toJson());
+    expect(restored.metaAdsConsent,isTrue);
+    expect(restored.analyticsConsent,isFalse);
+  });
   test('PDF metadata preserves historical snapshot and share attempts',(){
     final r=PdfRecord(id:'1',filename:'Math_A.pdf',path:'/private/file.pdf',
       student:'A',schoolClass:'6-A',subject:'Math',level:'primary',
