@@ -22,6 +22,7 @@ jobs:
     timeout-minutes: 65
     env:
       ADMOB_ANDROID_APP_ID: 'ca-app-pub-3218037275900725~8048418854'
+      SCHOOLPDF_META_CLIENT_TOKEN: ${{ secrets.SCHOOLPDF_META_CLIENT_TOKEN }}
       SCHOOLPDF_UPLOAD_KEYSTORE_B64: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_KEYSTORE_B64 || ''}}
       SCHOOLPDF_UPLOAD_STORE_PASSWORD: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD || ''}}
       SCHOOLPDF_UPLOAD_KEY_ALIAS: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_KEY_ALIAS || ''}}
@@ -108,10 +109,16 @@ jobs:
       - name: Build release AAB with nonpersonalized child-safe banners
         working-directory: mobile
         run: |
+          # Native Meta app ID/client token were injected by patch_platforms.py
+          # only if the protected public client token was provisioned.
+          meta_enabled=false
+          if [ -n "${SCHOOLPDF_META_CLIENT_TOKEN:-}" ]; then meta_enabled=true; fi
+          echo "Meta App Events build flag: $meta_enabled (adult opt-in required)"
           flutter build appbundle --release --no-pub \
             --build-name=1.1.5 --build-number=8 \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
             --dart-define=SCHOOLPDF_TEST_ADS=false \
+            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED="$meta_enabled" \
             --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-3218037275900725/8379591348
       - name: Audit Families-safe Flutter source and resolved Google SDK
         working-directory: mobile
