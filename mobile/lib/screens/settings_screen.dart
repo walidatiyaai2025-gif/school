@@ -11,6 +11,7 @@ import '../data/models.dart';
 import '../services/notifications_service.dart';
 import '../widgets/brand_widgets.dart';
 import '../services/telemetry_service.dart';
+import '../services/meta_attribution_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -326,7 +327,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             DropdownMenuItem(value:'teen',child:Text(s.t('13-17','13-17'))),
             DropdownMenuItem(value:'adult',child:Text(s.t('18+','18+'))),
           ],onChanged:(v)async{if(v!=null){u.ageGroup=v;
-            if(v!='adult') {u.analyticsConsent=false;await TelemetryService.unregister();}
+            if(v!='adult') {
+              u.analyticsConsent=false;
+              u.metaAdsConsent=false;
+              await TelemetryService.unregister();
+            }
             await widget.store.saveSettings();setState((){});}})),
         if(u.ageGroup=='adult') SwitchListTile.adaptive(
           value:u.analyticsConsent,
@@ -335,6 +340,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onChanged:(v)async{u.analyticsConsent=v;await widget.store.saveSettings();
             if(v){await TelemetryService.sync(widget.store,widget.notifications);}
             else {await TelemetryService.unregister();} if(mounted)setState((){});}),
+        if(u.ageGroup=='adult') SwitchListTile.adaptive(
+          value:u.metaAdsConsent,
+          title:Text(s.t('قياس إعلانات Meta (اختياري)', 'Meta ad measurement (optional)')),
+          subtitle:Text(s.t('مشاركة حدث فتح التطبيق لقياس أداء الإعلانات؛ دون أسماء أو ملفات',
+            'Share app open events for ad measurement; no names or documents')),
+          onChanged:(v)async{
+            u.metaAdsConsent=v;
+            await widget.store.saveSettings();
+            if(v) await MetaAttributionService.sync(u);
+            if(mounted)setState((){});
+          }),
         ListTile(leading:const Icon(Icons.privacy_tip_outlined),
           title:Text(s.t('سياسة الخصوصية','Privacy policy')),
           onTap:()=>launchUrl(Uri.https('sclpdf.50sols.com','/privacy',{'lang':widget.store.settings.english?'en':'ar'}),mode:LaunchMode.externalApplication)),
