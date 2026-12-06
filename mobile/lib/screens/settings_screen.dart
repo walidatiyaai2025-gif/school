@@ -340,7 +340,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onChanged:(v)async{u.analyticsConsent=v;await widget.store.saveSettings();
             if(v){await TelemetryService.sync(widget.store,widget.notifications);}
             else {await TelemetryService.unregister();} if(mounted)setState((){});}),
-        if(u.ageGroup=='adult') SwitchListTile.adaptive(
+        if(u.ageGroup=='adult' && MetaAttributionService.enabled) SwitchListTile.adaptive(
           value:u.metaAdsConsent,
           title:Text(s.t('قياس إعلانات Meta (اختياري)', 'Meta ad measurement (optional)')),
           subtitle:Text(s.t('مشاركة حدث فتح التطبيق لقياس أداء الإعلانات؛ دون أسماء أو ملفات',
