@@ -176,6 +176,61 @@ jobs:
           fi
           echo "AAB upload certificate SHA-256: $bundle_cert"
           echo 'Cryptographic JAR verification and upload key match PASS. Compare this public certificate fingerprint with Google Play Console before uploading.'
+      - name: Build installable production AdMob APK using protected release key
+        if: github.ref == 'refs/heads/main' && env.SCHOOLPDF_RELEASE_SIGNED == 'true'
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Same release source/real AdMob IDs as the signed Play AAB.
+          # Never expose the protected keystore in an Actions artifact.
+          flutter build apk --release --no-pub \
+            --build-name=1.1.5 --build-number=8 \
+            --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
+            --dart-define=SCHOOLPDF_TEST_ADS=false \
+            --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-3218037275900725/8379591348
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          test -s "$apk"
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -x "$build_tools/apksigner"
+          test -x "$build_tools/zipalign"
+          "$build_tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/schoolpdf-apk-signature.txt"
+          "$build_tools/zipalign" -c -P 16 -v 4 "$apk"
+          python3 tool/check_android_16kb.py "$apk"
+          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/schoolpdf-apk-signature.txt" | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
+          expected="$(keytool -list -v \
+            -keystore "$SCHOOLPDF_UPLOAD_KEYSTORE_FILE" \
+            -storepass "$SCHOOLPDF_UPLOAD_STORE_PASSWORD" \
+            -alias "$SCHOOLPDF_UPLOAD_KEY_ALIAS" | awk '/SHA256:/{print $2; exit}' | tr '[:upper:]' '[:lower:]' | tr -d ':')"
+          test -n "$actual" && test -n "$expected" && test "$actual" = "$expected"
+          mkdir -p dist
+          name=SchoolPDF-v1.1.5-build8-Production-AdMob-SIGNED.apk
+          cp "$apk" "dist/$name"
+          (cd dist && sha256sum "$name" > "$name.sha256")
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          Path('dist/APK_BUILD_INFO.json').write_text(json.dumps({
+              'git_sha': os.environ.get('GITHUB_SHA'),
+              'application_id': 'com.fiftysols.schoolpdf',
+              'version_name': '1.1.5', 'version_code': 8,
+              'build_type': 'release', 'debuggable': False,
+              'ad_network': 'Google AdMob direct',
+              'production_ads': True, 'test_ads': False,
+              'signing': 'PERSISTENT_UPLOAD_KEY_VERIFIED',
+              'install_note': 'Google Play App Signing certificate may differ from upload key; cannot install over an existing Play-signed app without matching signing certificate.'
+          }, indent=2) + '\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && env.SCHOOLPDF_RELEASE_SIGNED == 'true'
+        with:
+          name: SchoolPDF-v1.1.5-build8-Production-AdMob-SIGNED-APK
+          path: |
+            mobile/dist/SchoolPDF-v1.1.5-build8-Production-AdMob-SIGNED.apk
+            mobile/dist/SchoolPDF-v1.1.5-build8-Production-AdMob-SIGNED.apk.sha256
+            mobile/dist/APK_BUILD_INFO.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Publish exact AAB checksum and build metadata
         working-directory: mobile
         run: |

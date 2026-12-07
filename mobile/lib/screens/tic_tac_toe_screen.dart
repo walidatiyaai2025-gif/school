@@ -16,14 +16,15 @@ import '../widgets/game_3d_tile.dart';
 import '../widgets/game_stage_strip.dart';
 import '../services/game_interstitial_ads.dart';
 import '../data/app_store.dart';
-import '../services/ads_service.dart';
 
 class TicTacToeScreen extends StatefulWidget {
   const TicTacToeScreen({super.key, required this.mode,
-    required this.english, required this.store});
+    required this.english, required this.store,
+    this.onInterstitialVisibilityChanged});
   final GameMode mode;
   final bool english;
   final AppStore store;
+  final ValueChanged<bool>? onInterstitialVisibilityChanged;
 
   @override
   State<TicTacToeScreen> createState() => _TicTacToeScreenState();
@@ -167,9 +168,10 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
     // Remove the bottom banner before opening a full-screen placement.
     // Avoid concurrent ad views and release the WebView before the transition.
     setState(() => _replayPending = true);
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
+    widget.onInterstitialVisibilityChanged?.call(true);
     try {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
       final shown = await _interstitial.showIfStillApproved(
           canShow: () => mounted &&
               (ModalRoute.of(context)?.isCurrent ?? false));
@@ -177,6 +179,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
     } catch (_) {
       // No ad failures may block the next round.
     } finally {
+      widget.onInterstitialVisibilityChanged?.call(false);
       if (mounted) {
         setState(() {
           _startNewRound();
@@ -347,8 +350,6 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
                         : s.t('العب من جديد', 'Play again')),
               ),
             )),
-            if (!_replayPending)
-              SchoolBanner(key: const Key('xo-footer-ad'), store: widget.store),
           ],
         ),
       ),

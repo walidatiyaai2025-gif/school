@@ -23,8 +23,8 @@ void main() {
     await tester.tap(find.text('Play with a friend'));
     await tester.pumpAndSettle();
     expect(find.text('Player X'), findsOneWidget);
-    expect(find.byKey(const Key('xo-footer-ad')), findsOneWidget);
-    expect(find.byType(SchoolBanner), findsOneWidget);
+    // The banner belongs to the persistent app shell, not each game route.
+    expect(find.byType(SchoolBanner), findsNothing);
     await tester.tap(find.byKey(const Key('xo-cell-0')));
     await tester.pumpAndSettle();
     expect(find.text('Player O'), findsOneWidget);

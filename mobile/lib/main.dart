@@ -120,6 +120,16 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       localizationsDelegates:const [GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,GlobalCupertinoLocalizations.delegate],
       theme:Brand.theme,
+      // Single native banner outside Navigator survives tabs and game routes.
+      builder: (context, navigator) => Column(children: [
+        Expanded(child: navigator ?? const SizedBox.shrink()),
+        if (store.settings.ready)
+          Offstage(
+            offstage: _overlayFlowOpen,
+            child: SchoolBanner(
+              key: const Key('persistent-school-banner'), store: store),
+          ),
+      ]),
       home:Directionality(textDirection:LanguageCatalog.isRtl(code)?TextDirection.rtl:TextDirection.ltr,
         child:store.settings.ready?_main(s):OnboardingScreen(
           store:store,notifications:widget.notifications)),
@@ -134,7 +144,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         }),
       HistoryScreen(store:widget.store),
       PlayScreen(store:widget.store,
-        onGameVisibilityChanged:(active) {
+        onInterstitialVisibilityChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
         }),
       SettingsScreen(store:widget.store,notifications:widget.notifications),
@@ -160,8 +170,6 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.settings_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.settings,selected:true),label:s.settings),
           ]),
-        if(!_overlayFlowOpen && (tab==0 || tab==1 || tab==2))
-          SchoolBanner(store:widget.store),
       ]),
     );
   }

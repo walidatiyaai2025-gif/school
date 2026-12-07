@@ -12,7 +12,6 @@ import '../widgets/game_result_dialog.dart';
 import '../services/game_audio.dart';
 import '../widgets/game_stage_strip.dart';
 import '../widgets/game_3d_tile.dart';
-import '../services/ads_service.dart';
 import '../widgets/game_3d_art.dart';
 
 class WordHuntScreen extends StatefulWidget {
@@ -442,7 +441,6 @@ class _WordHuntScreenState extends State<WordHuntScreen>
                   : s.t('لعبة جديدة', 'New puzzle')),
               ),
             )),
-            SchoolBanner(store: widget.store),
           ],
         ),
       ),
