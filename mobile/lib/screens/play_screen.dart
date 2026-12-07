@@ -14,13 +14,11 @@ import 'sudoku_screen.dart';
 
 /// Four glossy games in a compact two-column grid, with one unified cabinet.
 class PlayScreen extends StatelessWidget {
-  const PlayScreen({super.key, required this.store, this.onGameVisibilityChanged});
+  const PlayScreen({super.key, required this.store, this.onInterstitialVisibilityChanged});
   final AppStore store;
-  final ValueChanged<bool>? onGameVisibilityChanged;
+  final ValueChanged<bool>? onInterstitialVisibilityChanged;
 
   Future<void> _open(BuildContext context, Widget page) async {
-    onGameVisibilityChanged?.call(true);
-    try {
       final reduced = MediaQuery.disableAnimationsOf(context);
       await Navigator.of(context).push(PageRouteBuilder<void>(
         pageBuilder: (_, __, ___) => page,
@@ -42,9 +40,6 @@ class PlayScreen extends StatelessWidget {
           );
         },
       ));
-    } finally {
-      onGameVisibilityChanged?.call(false);
-    }
   }
 
   Future<void> _chooseOpponent(BuildContext context) async {
@@ -75,7 +70,8 @@ class PlayScreen extends StatelessWidget {
     );
     if (mode == null || !context.mounted) return;
     await _open(context, TicTacToeScreen(
-      mode: mode, english: store.settings.english, store: store));
+      mode: mode, english: store.settings.english, store: store,
+      onInterstitialVisibilityChanged: onInterstitialVisibilityChanged));
   }
 
   @override Widget build(BuildContext context) =>
