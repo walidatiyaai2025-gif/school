@@ -35,6 +35,7 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
   bool _loaded = false;
   bool _requesting = false;
   int _generation = 0;
+  int _bannerWidth = 0;
   // Discard an adult-configured ad when the age group changes.
   String? _adAge;
 
@@ -60,6 +61,22 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
     WidgetsBinding.instance.addObserver(this);
     _refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) => _loadRemote());
     _loadRemote();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final media = MediaQuery.of(context);
+    final width = (media.size.width - media.padding.horizontal).floor();
+    if (width <= 0 || width == _bannerWidth) return;
+    _bannerWidth = width;
+    // Orientation/safe-area changes require a new adaptive size. Do not
+    // trigger state changes during the ancestor's layout/build phase.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _bannerWidth != width) return;
+      if (_ad != null || _requesting) _disposeCurrentAd();
+      _sync();
+    });
   }
 
   @override
@@ -142,7 +159,9 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
     if (_ad != null && _activeUnitId != _configuredId) {
       _disposeCurrentAd();
     }
-    if (_ad == null && !_requesting && _retryTimer == null) _load();
+    if (_bannerWidth > 0 && _ad == null && !_requesting && _retryTimer == null) {
+      _load();
+    }
   }
 
   void _retryAfterLoadFailure() {
@@ -165,6 +184,7 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
     _requesting = true;
     final id = _configuredId;
     final age = _age;
+    final requestedWidth = _bannerWidth;
     try {
       final children = FamiliesAdPolicy.forAgeGroup(age) ==
           FamiliesAgeTreatment.child;
@@ -185,9 +205,21 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
         return;
       }
       await MobileAds.instance.initialize();
-      if (!mounted || generation != _generation || !_eligible) return;
+      if (!mounted || generation != _generation || !_eligible ||
+          requestedWidth != _bannerWidth) return;
+      final adaptiveSize =
+          await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+              requestedWidth);
+      if (!mounted || generation != _generation || !_eligible ||
+          requestedWidth != _bannerWidth) return;
+      if (adaptiveSize == null) {
+        debugPrint('[SchoolPDF/Banner] No adaptive size for width '
+            '$requestedWidth; retry deferred');
+        _retryAfterLoadFailure();
+        return;
+      }
       final ad = BannerAd(
-        size: AdSize.banner,
+        size: adaptiveSize,
         adUnitId: (testAds || kDebugMode)
             ? (Platform.isAndroid
                 ? 'ca-app-pub-3940256099942544/6300978111'
@@ -260,32 +292,27 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     if (!_eligible) return const SizedBox.shrink();
-    // Reserve a stable slot so an arriving ad cannot move navigation buttons
-    // under a child's finger; separate from content and clearly label it.
+    // The adaptive unit is requested at the entire available screen width.
+    // Keep a stable footer slot so navigation controls cannot jump under a
+    // child's finger; AdMob's own creative provides its ad attribution.
+    final ad = _loaded ? _ad : null;
     return SafeArea(
       top: false,
       child: Semantics(
-      label: 'Advertisement',
-      child: Container(
-        height: 84,
-        color: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(children: [
-          Text((kDebugMode || testAds) ? 'Test ad • إعلان تجريبي' : 'Advertisement • إعلان',
-              style: TextStyle(fontSize: 10, color: Colors.black54)),
-          const SizedBox(height: 3),
-          const Divider(height: 1),
-          const SizedBox(height: 4),
-          if (_loaded && _ad != null)
-            SizedBox(
-              width: _ad!.size.width.toDouble(),
-              height: _ad!.size.height.toDouble(),
-              child: AdWidget(ad: _ad!),
-            )
-          else
-            const SizedBox(height: 50),
-        ]),
-      ),
+        label: 'Advertisement',
+        child: SizedBox(
+          width: double.infinity,
+          height: ad?.size.height.toDouble() ?? 50,
+          child: ad == null
+              ? const SizedBox.shrink()
+              : Center(
+                  child: SizedBox(
+                    width: ad.size.width.toDouble(),
+                    height: ad.size.height.toDouble(),
+                    child: AdWidget(ad: ad),
+                  ),
+                ),
+        ),
       ),
     );
   }
