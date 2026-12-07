@@ -8,7 +8,6 @@ import '../data/app_store.dart';
 import '../games/game_stages.dart';
 import '../games/sudoku_game.dart';
 import '../games/stage_clock.dart';
-import '../services/ads_service.dart';
 import '../services/game_audio.dart';
 import '../widgets/game_3d_tile.dart';
 import '../widgets/game_countdown.dart';
@@ -311,7 +310,6 @@ class _SudokuScreenState extends State<SudokuScreen>
             ),
           ),
         )),
-        bottomNavigationBar: SchoolBanner(store: widget.store),
       ),
     );
   }
