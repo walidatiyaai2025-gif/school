@@ -12,7 +12,6 @@ import '../widgets/game_result_dialog.dart';
 import '../services/game_audio.dart';
 import '../widgets/game_stage_strip.dart';
 import '../widgets/game_3d_tile.dart';
-import '../services/ads_service.dart';
 import '../widgets/game_3d_art.dart';
 
 class MathMatchScreen extends StatefulWidget {
@@ -329,7 +328,6 @@ class _MathMatchScreenState extends State<MathMatchScreen>
                   : s.t('السؤال التالي', 'Next question')),
             ),
           )),
-          SchoolBanner(store: widget.store),
         ]),
       ),
     );
