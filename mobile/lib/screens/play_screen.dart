@@ -19,8 +19,8 @@ class PlayScreen extends StatelessWidget {
   final ValueChanged<bool>? onInterstitialVisibilityChanged;
 
   Future<void> _open(BuildContext context, Widget page) async {
-      final reduced = MediaQuery.disableAnimationsOf(context);
-      await Navigator.of(context).push(PageRouteBuilder<void>(
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    await Navigator.of(context).push(PageRouteBuilder<void>(
         pageBuilder: (_, __, ___) => page,
         transitionDuration: reduced
             ? Duration.zero : const Duration(milliseconds: 320),
@@ -39,7 +39,7 @@ class PlayScreen extends StatelessWidget {
             ),
           );
         },
-      ));
+    ));
   }
 
   Future<void> _chooseOpponent(BuildContext context) async {
