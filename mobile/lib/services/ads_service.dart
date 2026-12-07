@@ -88,8 +88,9 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
       // a transport failure rather than an administrative revocation.
       final body = await utf8.decoder.bind(response).join()
           .timeout(const Duration(seconds: 8));
-      authoritativeResponse = true;
       final data = jsonDecode(body);
+      // Malformed JSON is not equivalent to an admin revocation.
+      authoritativeResponse = true;
       approvedId = RemoteAdsConfig.approvedBannerId(
           data, Platform.isAndroid ? 'android' : 'ios');
     } catch (error) {
@@ -175,8 +176,14 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
             : AgeRestrictedTreatment.unspecified,
         maxAdContentRating: MaxAdContentRating.g,
       ));
-      if (!await _privacyEligible() || !mounted ||
-          generation != _generation || age != _age || !_eligible) return;
+      final privacyReady = await _privacyEligible();
+      if (!mounted || generation != _generation ||
+          age != _age || !_eligible) return;
+      if (!privacyReady) {
+        debugPrint('[SchoolPDF/Banner] UMP not ready; retry deferred');
+        _retryAfterLoadFailure();
+        return;
+      }
       await MobileAds.instance.initialize();
       if (!mounted || generation != _generation || !_eligible) return;
       final ad = BannerAd(
@@ -199,15 +206,23 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
             setState(() => _loaded = true);
           },
           onAdFailedToLoad: (ad, error) {
-            ad.dispose();
-            if (mounted && generation == _generation &&
-                identical(_ad, ad)) {
-              debugPrint('[SchoolPDF/Banner] Load failed: '
-                  '${error.domain}/${error.code} ${error.message}');
-              _activeUnitId = '';
-              setState(() { _loaded = false; _ad = null; });
-              _retryAfterLoadFailure();
+            if (!mounted || generation != _generation ||
+                !identical(_ad, ad)) {
+              ad.dispose();
+              return;
             }
+            debugPrint('[SchoolPDF/Banner] Load/refresh failed '
+                '(previously loaded: $_loaded): '
+                '${error.domain}/${error.code} ${error.message}');
+            if (_loaded) {
+              // AdMob handles automatic refresh; preserve the loaded view
+              // when a subsequent refresh reports no-fill or network error.
+              return;
+            }
+            ad.dispose();
+            _activeUnitId = '';
+            setState(() { _loaded = false; _ad = null; });
+            _retryAfterLoadFailure();
           },
         ),
       );
