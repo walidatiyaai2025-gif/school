@@ -7,7 +7,6 @@ void main() {
   testWidgets('empty persistent banner slot paints the full footer white',
       (tester) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -48,12 +47,12 @@ void main() {
     expect(find.byType(AdWidget), findsNothing);
     expect(find.bySemanticsLabel('Advertisement'), findsNothing);
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   testWidgets('loaded slot exposes attribution without changing its height',
       (tester) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
         body: Column(children: [
@@ -70,5 +69,6 @@ void main() {
     expect(tester.getSize(find.byType(SchoolBannerSlot)).height, 60);
     expect(find.bySemanticsLabel(RegExp('Advertisement')), findsOneWidget);
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 }
