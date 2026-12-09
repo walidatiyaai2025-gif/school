@@ -22,6 +22,14 @@
   </form>
   <p class="muted">Emergency stop: <code>SCHOOLPDF_ADS_EMERGENCY_STOP=true</code> on host; this always forces ads off. All enable actions are protected by Super Admin auth and CSRF.</p>
 </div>
+<div class="card" id="admob-ssv">
+  <h2>🔐 AdMob SSV / تأكيد المكافآت من السيرفر</h2>
+  <p>SSV Callback URL — انسخ الرابط التالي وضعه في AdMob → Rewarded Ad Unit → Advanced settings → Server-side verification:</p>
+  <p dir="ltr"><code id="schoolpdf-ssv-callback">{{ $ssvUrl }}</code></p>
+  <p><a href="https://support.google.com/admob/answer/9603226" target="_blank" rel="noopener noreferrer">Google: configure server-side verification</a></p>
+  <p>Verified callbacks: <strong>{{ $ssvVerified }}</strong> · Pending attempts: <strong>{{ $ssvPending }}</strong></p>
+  <p class="muted">A plain browser request is rejected. The server verifies Google's ECDSA signature and key ID, approved Rewarded Unit, nonce and unique transaction. SDK rewards are shown immediately for the game; this SSV receipt provides independent audit and replay protection. AdMob SSV must be enabled for EACH rewarded unit, and the production endpoint must be reachable over HTTPS. Do not use a made-up token or disable signature checks to test.</p>
+</div>
 <div class="grid" style="grid-template-columns:1fr 1fr">
 <div class="card"><h2>Google AdMob Banner / بانر</h2>
 <form method="post" action="{{ route('admin.ads.save') }}">@csrf
