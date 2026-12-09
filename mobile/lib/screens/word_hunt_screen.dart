@@ -469,6 +469,15 @@ class _WordHuntScreenState extends State<WordHuntScreen>
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            SafeArea(child: TextButton.icon(
+              key: const Key('word-reward-help'),
+              onPressed: _assisting || _resultOpen || game.finished
+                  ? null : _rewardHelp,
+              icon: const Icon(Icons.ondemand_video_rounded, size: 18),
+              label: Text(GameRewardedAssist.isFreeHelp(widget.store.settings.ageGroup)
+                  ? s.t('مساعدة مجانية للكلمات', 'Free word help')
+                  : s.t('إعلان اختياري لحل الكلمات', 'Watch ad to solve words')),
+            )),
             SafeArea(child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 7, 20, 10),
               child: FilledButton.icon(
@@ -481,17 +490,6 @@ class _WordHuntScreenState extends State<WordHuntScreen>
               ),
             )),
           ],
-        ),
-        bottomNavigationBar: SafeArea(
-          child: TextButton.icon(
-            key: const Key('word-reward-help'),
-            onPressed: _assisting || _resultOpen || game.finished
-                ? null : _rewardHelp,
-            icon: const Icon(Icons.ondemand_video_rounded, size: 18),
-            label: Text(GameRewardedAssist.isFreeHelp(widget.store.settings.ageGroup)
-                ? s.t('مساعدة مجانية للكلمات', 'Free word help')
-                : s.t('إعلان اختياري لحل الكلمات', 'Watch ad to solve words')),
-          ),
         ),
       ),
     );
