@@ -202,6 +202,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
         context: context,
         ageGroup: widget.store.settings.ageGroup,
         english: widget.english,
+        game: 'xo',
         rewardDescription: S(widget.english).t(
             'فتح المرحلة التالية بدون نجوم', 'unlock the next XO stage without stars'),
         canApply: () => mounted && !_resultOpen &&
