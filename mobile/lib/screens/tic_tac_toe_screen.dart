@@ -213,7 +213,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
       if (!mounted || !granted || _resultOpen ||
           _stage != originalStage) return;
       // Skipped progress is not a win and never creates stars, badges or XP.
-      await widget.store.completeGameStage('xo', originalStage);
+      await widget.store.skipGameStage('xo', originalStage);
       if (!mounted || _stage != originalStage) return;
       setState(() {
         _stage = widget.store.unlockedGameStage('xo');
