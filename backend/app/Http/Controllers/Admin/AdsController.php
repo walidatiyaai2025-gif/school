@@ -37,7 +37,7 @@ class AdsController {
                 'approved_at'=>$enabled?now():null,
                 'approved_by'=>$enabled?auth()->id():null,
             ]);
-            if(!$enabled) AdSetting::where('enabled',true)->update(['enabled'=>false,'interstitial_enabled'=>false]);
+            if(!$enabled) AdSetting::where('enabled',true)->update(['enabled'=>false,'interstitial_enabled'=>false,'rewarded_enabled'=>false]);
         });
         return back()->with('ok',$enabled
             ?'Families advertising approval saved. Enable the AdMob banner below to serve ads.'
@@ -52,12 +52,16 @@ class AdsController {
             'app_id'=>'nullable|string|max:255',
             'banner_unit_id'=>'nullable|string|max:255',
             'interstitial_unit_id'=>'nullable|string|max:255',
+            'rewarded_unit_id'=>'nullable|string|max:255',
+            'enable_rewarded'=>'nullable|boolean',
+            'rewarded_families_confirmed'=>'required_if:enable_rewarded,1|accepted_if:enable_rewarded,1',
             'enable_interstitial'=>'nullable|boolean',
             'interstitial_families_confirmed'=>'required_if:enable_interstitial,1|accepted_if:enable_interstitial,1',
             'notes'=>'nullable|string|max:2000',
         ]);
         $want=$request->boolean('enable');
         $wantInterstitial=$request->boolean('enable_interstitial');
+        $wantRewarded=$request->boolean('enable_rewarded');
         $allowed=$data['provider']==='admob' && AdApproval::isApproved()
             && !config('schoolpdf.ads_emergency_stop');
         if($want && !$allowed) {
@@ -66,9 +70,13 @@ class AdsController {
         if($wantInterstitial && (!$want || !$allowed)) {
             return back()->withErrors(['enable_interstitial'=>'Interstitial ads require an enabled, Families-approved AdMob provider.']);
         }
+        if($wantRewarded && (!$want || !$allowed)) {
+            return back()->withErrors(['enable_rewarded'=>'Rewarded ads require an approved AdMob provider.']);
+        }
         $appId=trim($data['app_id']??'');
         $bannerId=trim($data['banner_unit_id']??'');
         $interstitialId=trim($data['interstitial_unit_id']??'');
+        $rewardedId=trim($data['rewarded_unit_id']??'');
         if($want && (!preg_match('/^ca-app-pub-(\d+)~\d+$/',$appId,$app)
                 || !preg_match('/^ca-app-pub-(\d+)\/\d+$/',$bannerId,$unit)
                 || $app[1]!==$unit[1])) {
@@ -78,11 +86,18 @@ class AdsController {
             || $interstitial[1]!==$app[1] || $interstitialId===$bannerId)) {
             return back()->withErrors(['interstitial_unit_id'=>'Use a dedicated AdMob Interstitial Unit ID from the same publisher, different from the Banner Unit.']);
         }
+        if ($wantRewarded && (!preg_match('/^ca-app-pub-(\\d+)\\/\\d+$/',$rewardedId,$rewarded)
+            || $rewarded[1]!==$app[1] || $rewardedId===$bannerId
+            || ($interstitialId!=='' && $rewardedId===$interstitialId))) {
+            return back()->withErrors(['rewarded_unit_id'=>'Use a dedicated Rewarded AdMob Unit ID matching the App publisher.']);
+        }
         AdSetting::updateOrCreate(
             ['provider'=>$data['provider'],'platform'=>$data['platform']],
             ['app_id'=>$appId?:null,'banner_unit_id'=>$bannerId?:null,
              'interstitial_unit_id'=>$interstitialId?:null,
              'interstitial_enabled'=>$wantInterstitial && $want && $allowed,
+             'rewarded_unit_id'=>$rewardedId?:null,
+             'rewarded_enabled'=>$wantRewarded && $want && $allowed,
              'notes'=>$data['notes']??null,'enabled'=>$want && $allowed]
         );
         return back()->with('ok',$want
