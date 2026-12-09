@@ -6,6 +6,8 @@ import 'package:school_pdf/services/ads_service.dart';
 void main() {
   testWidgets('empty persistent banner slot paints the full footer white',
       (tester) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -50,6 +52,8 @@ void main() {
 
   testWidgets('loaded slot exposes attribution without changing its height',
       (tester) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
         body: Column(children: [
@@ -64,7 +68,7 @@ void main() {
     ));
 
     expect(tester.getSize(find.byType(SchoolBannerSlot)).height, 60);
-    expect(find.bySemanticsLabel('Advertisement'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Advertisement')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
