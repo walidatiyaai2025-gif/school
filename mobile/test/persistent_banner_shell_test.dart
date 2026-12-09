@@ -34,7 +34,7 @@ void main() {
     expect(find.byType(SchoolBanner), findsOneWidget);
     final original = tester.element(banner);
 
-    for (final tab in <int>[1, 2, 3, 0]) {
+    for (final tab in <int>[1, 2, 3, 4, 0]) {
       await tester.tap(find.byType(NavigationDestination).at(tab));
       await tester.pump();
       expect(tester.element(banner), same(original),
