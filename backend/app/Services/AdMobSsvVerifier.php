@@ -63,7 +63,11 @@ class AdMobSsvVerifier {
             throw new InvalidArgumentException('Untrusted SSV signature');
         }
         parse_str($message, $claims);
-        foreach (['ad_unit', 'custom_data', 'timestamp', 'transaction_id',
+        // Google AdMob's Verify URL probe omits custom_data unless the
+        // tester supplies it, and real SDK callbacks may omit it as well.
+        // It must NOT be mandatory for verifying the GOOGLE signature; the
+        // application separately requires a server-issued token to credit a reward.
+        foreach (['ad_unit', 'timestamp', 'transaction_id',
                   'reward_amount', 'reward_item'] as $required) {
             if (!isset($claims[$required]) || !is_string($claims[$required]) ||
                 $claims[$required] === '') {

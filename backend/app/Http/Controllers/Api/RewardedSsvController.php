@@ -62,11 +62,23 @@ class RewardedSsvController {
             return response()->json(['error'=>'verifier_unavailable'], 503);
         }
 
-        $token = $claims['custom_data'];
+        $token = $claims['custom_data'] ?? null;
         $transaction = $claims['transaction_id'];
         $timestamp = $claims['timestamp'];
-        if (!preg_match('/\A[a-f0-9]{64}\z/D', $token) ||
-            !preg_match('/\A[a-fA-F0-9]{16,128}\z/D', $transaction) ||
+
+        // Google's console sends a signed verification probe without
+        // custom_data (or with an arbitrary placeholder). A valid signature
+        // is sufficient to acknowledge that the URL works: there is no
+        // attributable server-issued nonce, so NO reward can be credited.
+        // Do not impose game-specific transaction/timestamp restrictions on
+        // verification-only probes; Google owns their test fixture values.
+        if ($token === null || !preg_match('/\A[a-f0-9]{64}\z/D', $token)) {
+            return response()->json(['ok'=>true, 'rewarded'=>false])
+                ->header('Cache-Control','no-store');
+        }
+        // Live SDK-issued rewards still require a recent, unique Google
+        // transaction and a server-issued nonce for the approved ad unit.
+        if (!preg_match('/\A[a-fA-F0-9]{16,128}\z/D', $transaction) ||
             !preg_match('/\A[0-9]{13}\z/D', $timestamp) ||
             !ctype_digit($claims['reward_amount']) || (int)$claims['reward_amount'] < 1 ||
             abs((int)$timestamp - (int)(microtime(true)*1000)) > 86400000) {
