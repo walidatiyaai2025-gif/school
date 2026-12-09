@@ -71,6 +71,13 @@ class RewardedSsvTest extends TestCase {
             ->assertOk()->assertJsonPath('ok',true)
             ->assertJsonPath('rewarded',false);
         $this->assertDatabaseCount('rewarded_ad_attempts',0);
+
+        // Console verification probes are not game reward transactions:
+        // their signed transaction identifiers need not match our live
+        // reward accounting format.
+        $this->getJson($this->callbackUrl(null,$private,'admob_console_probe'))
+            ->assertOk()->assertJsonPath('rewarded',false);
+        $this->assertDatabaseCount('rewarded_ad_attempts',0);
     }
 
     public function test_signed_console_probe_with_placeholder_custom_data_cannot_grant_a_reward(): void {
