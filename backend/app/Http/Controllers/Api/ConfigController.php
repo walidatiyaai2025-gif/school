@@ -13,13 +13,15 @@ class ConfigController {
         $providers=$enabled
             ? AdSetting::where('provider','admob')->where('enabled',true)
                 ->whereIn('platform',['android','ios'])
-                ->get(['provider','platform','banner_unit_id','interstitial_unit_id','interstitial_enabled'])
+                ->get(['provider','platform','banner_unit_id','interstitial_unit_id','interstitial_enabled','rewarded_unit_id','rewarded_enabled'])
                 ->map(fn($row)=>[
                     'provider'=>$row->provider,
                     'platform'=>$row->platform,
                     'banner_unit_id'=>$row->banner_unit_id,
                     'interstitial_enabled'=>(bool)$row->interstitial_enabled && (bool)$row->interstitial_unit_id,
                     'interstitial_unit_id'=>$row->interstitial_enabled ? $row->interstitial_unit_id : null,
+                    'rewarded_enabled'=>(bool)$row->rewarded_enabled && (bool)$row->rewarded_unit_id,
+                    'rewarded_unit_id'=>$row->rewarded_enabled ? $row->rewarded_unit_id : null,
                 ])
             : [];
         return response()->json([
