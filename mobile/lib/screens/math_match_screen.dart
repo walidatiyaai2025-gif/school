@@ -13,10 +13,13 @@ import '../services/game_audio.dart';
 import '../widgets/game_stage_strip.dart';
 import '../widgets/game_3d_tile.dart';
 import '../widgets/game_3d_art.dart';
+import '../services/game_rewarded_assist.dart';
 
 class MathMatchScreen extends StatefulWidget {
-  const MathMatchScreen({super.key, required this.store});
+  const MathMatchScreen({super.key, required this.store,
+    this.onRewardedVisibilityChanged});
   final AppStore store;
+  final ValueChanged<bool>? onRewardedVisibilityChanged;
   @override State<MathMatchScreen> createState() => _MathMatchScreenState();
 }
 
@@ -25,13 +28,15 @@ class _MathMatchScreenState extends State<MathMatchScreen>
   final StageClock _clock = StageClock();
   bool _resultOpen = false;
   bool _timedOut = false;
+  bool _assisting = false;
+  bool _assistedStage = false;
   void _startClock() {
     _clock.start(GameStages.secondsFor('math', _stage),
       () => _finishStage(timedOut: true));
   }
 
   @override void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_resultOpen) {
+    if (state == AppLifecycleState.resumed && !_resultOpen && !_assisting) {
       _clock.resume();
     } else {
       _clock.pause();
@@ -50,7 +55,7 @@ class _MathMatchScreenState extends State<MathMatchScreen>
     _clock.stop();
     final passed = !timedOut && _passed;
     final stars = passed
-        ? (game.score * 10 >= game.totalRounds * 9 ? 3 :
+        ? (_assistedStage ? 1 : game.score * 10 >= game.totalRounds * 9 ? 3 :
             game.score * 10 >= game.totalRounds * 7 ? 2 : 1)
         : 0;
     final award = passed
@@ -79,6 +84,7 @@ class _MathMatchScreenState extends State<MathMatchScreen>
       if (action == GameResultAction.next &&
           passed && _stage < GameStages.count) _stage++;
       game = _createGame(_stage);
+      _assistedStage = false;
       _timedOut = false;
       _resultOpen = false;
     });
@@ -106,6 +112,7 @@ class _MathMatchScreenState extends State<MathMatchScreen>
     setState(() {
       _stage = stage;
       game = _createGame(stage);
+      _assistedStage = false;
     });
     _startClock();
   }
@@ -120,6 +127,37 @@ class _MathMatchScreenState extends State<MathMatchScreen>
   void _advance() {
     if (_resultOpen || game.finished || _timedOut || !game.answered) return;
     setState(game.next);
+  }
+
+  Future<void> _rewardHelp() async {
+    if (_assisting || _resultOpen || _timedOut || game.answered) return;
+    final originalStage = _stage;
+    setState(() => _assisting = true);
+    _clock.pause();
+    try {
+      final granted = await GameRewardedAssist.request(
+        context: context,
+        ageGroup: widget.store.settings.ageGroup,
+        english: widget.store.settings.english,
+        game: 'math',
+        rewardDescription: S(widget.store.settings.english).t(
+            'حل السؤال الحالي', 'solve this question'),
+        canApply: () => mounted && _stage == originalStage &&
+            !_resultOpen && !_timedOut && !game.answered,
+        onFullscreenVisibilityChanged: widget.onRewardedVisibilityChanged,
+      );
+      if (!mounted || !granted || _stage != originalStage ||
+          _timedOut || _resultOpen || game.answered) return;
+      game.choose(game.question.answer);
+      _assistedStage = true;
+      setState(() {});
+      if (game.finished) await _finishStage();
+    } finally {
+      if (mounted) {
+        setState(() => _assisting = false);
+        if (!_resultOpen && !_timedOut) _clock.resume();
+      }
+    }
   }
 
   @override Widget build(BuildContext context) {
@@ -314,6 +352,15 @@ class _MathMatchScreenState extends State<MathMatchScreen>
           ),
         ),
         bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextButton.icon(
+            key: const Key('math-reward-help'),
+            onPressed: _assisting || _resultOpen || _timedOut || game.answered
+                ? null : _rewardHelp,
+            icon: const Icon(Icons.ondemand_video_rounded, size: 18),
+            label: Text(GameRewardedAssist.isFreeHelp(widget.store.settings.ageGroup)
+                ? s.t('مساعدة مجانية للسؤال', 'Free question help')
+                : s.t('إعلان اختياري لحل السؤال', 'Watch ad to solve question')),
+          ),
           SafeArea(child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 7, 20, 9),
             child: FilledButton.icon(

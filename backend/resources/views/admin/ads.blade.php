@@ -22,6 +22,14 @@
   </form>
   <p class="muted">Emergency stop: <code>SCHOOLPDF_ADS_EMERGENCY_STOP=true</code> on host; this always forces ads off. All enable actions are protected by Super Admin auth and CSRF.</p>
 </div>
+<div class="card" id="admob-ssv">
+  <h2>🔐 AdMob SSV / تأكيد المكافآت من السيرفر</h2>
+  <p>SSV Callback URL — انسخ الرابط التالي وضعه في AdMob → Rewarded Ad Unit → Advanced settings → Server-side verification:</p>
+  <p dir="ltr"><code id="schoolpdf-ssv-callback">{{ $ssvUrl }}</code></p>
+  <p><a href="https://support.google.com/admob/answer/9603226" target="_blank" rel="noopener noreferrer">Google: configure server-side verification</a></p>
+  <p>Verified callbacks: <strong>{{ $ssvVerified }}</strong> · Pending attempts: <strong>{{ $ssvPending }}</strong></p>
+  <p class="muted">A plain browser request is rejected. The server verifies Google's ECDSA signature and key ID, approved Rewarded Unit, nonce and unique transaction. SDK rewards are shown immediately for the game; this SSV receipt provides independent audit and replay protection. AdMob SSV must be enabled for EACH rewarded unit, and the production endpoint must be reachable over HTTPS. Do not use a made-up token or disable signature checks to test.</p>
+</div>
 <div class="grid" style="grid-template-columns:1fr 1fr">
 <div class="card"><h2>Google AdMob Banner / بانر</h2>
 <form method="post" action="{{ route('admin.ads.save') }}">@csrf
@@ -41,6 +49,13 @@ Enable XO full-screen interstitial after six completed games, at the replay tran
 <label><input type="checkbox" name="interstitial_families_confirmed" value="1" style="width:auto">
 I reviewed the Interstitial creative/close UX for children (clear dismissal within 5 seconds), Google Play Families compliance, G-rated non-personalized inventory, and AdMob app readiness.</label>
 <p class="muted">Banner and Interstitial use separate Google AdMob units. Games remain free if no fill/consent/network. In debug, use Google's test Interstitial ID; do not click real ads during testing. New backend migration is required before enabling this format.</p>
+<label>Game Rewarded Ad Unit ID (unique, different from Banner and Interstitial)</label>
+<input name="rewarded_unit_id" autocomplete="off" placeholder="ca-app-pub-.../...">
+<label><input type="checkbox" name="enable_rewarded" value="1" style="width:auto">
+Enable optional rewarded assistance for adult users (child/teen/unknown get free help, no rewarded video).</label>
+<label><input type="checkbox" name="rewarded_families_confirmed" value="1" style="width:auto">
+I verified rewarded ad opt-in/cancel, actual SDK reward callback, AdMob Families policy and suitable close UX. Ad unit is dedicated and never auto-shown.</label>
+<p class="muted">Rewarded ads default OFF until a verified AdMob unit and a Super Admin approval are provided. Rewarded content must comply with Play Families requirements (including ability to close child-targeted ads within five seconds). Child/unknown users receive free assistance without seeing rewarded inventory.</p>
 <label>Notes</label><textarea name="notes"></textarea>
 <label><input type="checkbox" name="enable" value="1" style="width:auto"> Enable this AdMob banner only after the Families checklist is approved</label>
 <p><button>Save AdMob settings</button></p>
@@ -52,12 +67,13 @@ I reviewed the Interstitial creative/close UX for children (clear dismissal with
 <p>Google UMP forms and ad mediation sources are configured separately in AdMob Console.</p>
 </div></div>
 <div class="card"><h2>Configured Providers / الشبكات المحفوظة</h2>
-<table><tr><th>Provider</th><th>Platform</th><th>App ID</th><th>Banner</th><th>Interstitial</th><th>Status</th></tr>
+<table><tr><th>Provider</th><th>Platform</th><th>App ID</th><th>Banner</th><th>Interstitial</th><th>Rewarded</th><th>Status</th></tr>
 @forelse($rows as $r)
 <tr><td>{{ $r->provider }}</td><td>{{ $r->platform }}</td>
 <td>{{ $r->app_id }}</td><td>{{ $r->banner_unit_id }}</td>
 <td>{{ $r->interstitial_unit_id ?: '—' }} · {{ $r->interstitial_enabled && $r->enabled && $approval && !$emergencyStop ? 'Enabled' : 'OFF' }}</td>
+<td>{{ $r->rewarded_unit_id ?: '—' }} · {{ $r->rewarded_enabled && $r->enabled && $approval && !$emergencyStop ? 'Enabled' : 'OFF' }}</td>
 <td>{{ $r->enabled ? ($approval && !$emergencyStop ? 'Active' : 'Safety OFF') : 'Disabled' }}</td></tr>
-@empty<tr><td colspan="6">No configured providers yet.</td></tr>@endforelse</table>
+@empty<tr><td colspan="7">No configured providers yet.</td></tr>@endforelse</table>
 </div>
 </x-shell>

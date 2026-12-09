@@ -12,6 +12,7 @@ class S {
   String get app => 'School PDF';
   String get home => t('الرئيسية','Home');
   String get files => t('ملفاتي','My Files');
+  String get devicePdfs => t('PDF الهاتف','Device PDFs');
   String get play => t('العب','Play');
   String get settings => t('الإعدادات','Settings');
   String get name => t('اسم الطالب','Student name');

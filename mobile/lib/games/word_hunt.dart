@@ -127,6 +127,21 @@ class WordHuntGame {
   }
 
 
+  /// Optional assistance completes this puzzle, preserving already found
+  /// paths. The screen awards at most one star for an assisted clear.
+  void completeWithAssistance() {
+    if (finished) return;
+    for (final word in _targets) {
+      _found.add(word);
+      _foundCells.addAll(_placements[word] ?? const <int>[]);
+    }
+    _start = null;
+    _lastFound = null;
+    _lastFoundCells = const [];
+    _lastOrientation = null;
+    _lastMiss = false;
+  }
+
   /// Single hint highlights only the start of a remaining target.
   int? get hintCell {
     for (final word in _targets) {

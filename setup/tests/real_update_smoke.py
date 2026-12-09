@@ -18,14 +18,14 @@ def run_real_update_smoke(app: Path, env: dict, php: str) -> None:
     target = os.environ["SCHOOLPDF_REAL_UPDATE_TARGET_VERSION"]
     assert archive.is_file(), "exact Update ZIP missing"
     current = json.loads((app / "storage/app/private/install.lock").read_text())["version"]
-    assert current in ("1.1.2", "1.1.3", "1.1.4", "1.1.5", "1.1.6", "1.1.7", "1.1.8"), f"unsupported CI starting version: {current}"
+    assert current in ("1.1.2", "1.1.3", "1.1.4", "1.1.5", "1.1.6", "1.1.7", "1.1.9"), f"unsupported CI starting version: {current}"
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None
         manifest_raw = z.read("manifest.json")
         manifest = json.loads(manifest_raw)
         assert manifest["kind"] == "schoolpdf-update"
         assert manifest["target_version"] == target
-        assert manifest["supported_base_versions"] == ["1.1.8"]
+        assert manifest["supported_base_versions"] == ["1.1.9"]
         assert manifest["git_sha"] == os.environ["GITHUB_SHA"]
         assert "public/app-ads.txt" not in [f["path"] for f in manifest["files"]]
         assert not any("storage/" in f["path"] or f["path"] == ".env" for f in manifest["files"])
@@ -108,7 +108,7 @@ def run_real_update_smoke(app: Path, env: dict, php: str) -> None:
         apply_prior("SCHOOLPDF_PRIOR_1_1_6_UPDATE_ARCHIVE", "1.1.6")
     if current == "1.1.6":
         apply_prior("SCHOOLPDF_PRIOR_1_1_7_UPDATE_ARCHIVE", "1.1.7")
-    assert json.loads((app / "storage/app/private/install.lock").read_text())["version"] == "1.1.8"
+    assert json.loads((app / "storage/app/private/install.lock").read_text())["version"] == "1.1.9"
 
     before = run_php(r'''
 use Illuminate\Support\Facades\DB;
@@ -175,6 +175,6 @@ $m=$app->make(App\Services\SystemUpdateManager::class);
 try {$m->inspect($argv[2]);exit(10);}
 catch (RuntimeException $e) {echo "REPLAY_BLOCKED";}''',archive)
     assert replay.returncode == 0 and "REPLAY_BLOCKED" in replay.stdout
-    print(f"PASS: exact signed ZIP upgraded actual verified base Setup 1.1.8→{target}.")
+    print(f"PASS: exact signed ZIP upgraded actual verified base Setup 1.1.9→{target}.")
     print("PASS: manifest signature, tamper/replay rejection, backup verified,")
     print("admin/device database records, .env, uploads, live app-ads.txt preserved.")

@@ -132,4 +132,42 @@ class FamiliesAdsTest extends TestCase {
         $this->assertFalse((bool)AdSetting::first()->interstitial_enabled);
     }
 
+    public function test_rewarded_is_off_by_default_and_requires_independent_approval(): void {
+        $this->actingAs($this->superAdmin())
+            ->post('/admin/ads/policy',$this->approvalData());
+        $this->post('/admin/ads',$this->admobData())->assertSessionHasNoErrors();
+        $this->getJson('/api/v1/config')->assertJsonPath('ads.providers.0.rewarded_enabled',false)
+            ->assertJsonPath('ads.providers.0.rewarded_unit_id',null);
+
+        $payload=$this->admobData();
+        $payload['enable_rewarded']='1';
+        $payload['rewarded_unit_id']='ca-app-pub-3218037275900725/1234567890';
+        $this->post('/admin/ads',$payload)->assertSessionHasErrors('rewarded_families_confirmed');
+        $this->getJson('/api/v1/config')->assertJsonPath('ads.providers.0.rewarded_enabled',false);
+
+        $payload['rewarded_families_confirmed']='1';
+        $this->post('/admin/ads',$payload)->assertSessionHasNoErrors();
+        $this->getJson('/api/v1/config')->assertJsonPath('ads.providers.0.rewarded_enabled',true)
+            ->assertJsonPath('ads.providers.0.rewarded_unit_id','ca-app-pub-3218037275900725/1234567890');
+
+        $this->post('/admin/ads/policy',['enable'=>'0'])->assertSessionHasNoErrors();
+        $this->getJson('/api/v1/config')->assertJsonPath('ads.enabled',false)
+            ->assertJsonCount(0,'ads.providers');
+        $this->assertFalse((bool)AdSetting::first()->rewarded_enabled);
+    }
+
+    public function test_rewarded_rejects_reused_or_cross_publisher_units(): void {
+        $this->actingAs($this->superAdmin())
+            ->post('/admin/ads/policy',$this->approvalData());
+        $payload=$this->admobData() + [
+            'enable_rewarded'=>'1',
+            'rewarded_families_confirmed'=>'1',
+            'rewarded_unit_id'=>'ca-app-pub-3218037275900725/8379591348',
+        ];
+        $this->post('/admin/ads',$payload)->assertSessionHasErrors('rewarded_unit_id');
+        $payload['rewarded_unit_id']='ca-app-pub-9999999999999999/1234567890';
+        $this->post('/admin/ads',$payload)->assertSessionHasErrors('rewarded_unit_id');
+        $this->assertDatabaseCount('ad_settings',0);
+    }
+
 }

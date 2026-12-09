@@ -259,6 +259,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.provider.DocumentsContract
 import java.io.IOException
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -269,6 +270,43 @@ class MainActivity : FlutterActivity() {
     private val channelName = "com.fiftysols.schoolpdf/open_document"
     private var channel: MethodChannel? = null
     private var pending: String? = null
+    private var pendingPdfBrowserRequest: MethodChannel.Result? = null
+    private var pendingBrowserMode: String? = null
+    private val browserChannelName = "com.fiftysols.schoolpdf/pdf_browser"
+    private val chooseFolderRequest = 23014
+    private val choosePdfRequest = 23015
+    private val maxPdfBytes = 80L * 1024L * 1024L
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != chooseFolderRequest && requestCode != choosePdfRequest) return
+        val reply = pendingPdfBrowserRequest ?: return
+        pendingPdfBrowserRequest = null
+        val mode = pendingBrowserMode
+        pendingBrowserMode = null
+        if (resultCode != android.app.Activity.RESULT_OK || data?.data == null) {
+            reply.success(null)
+            return
+        }
+        val uri = data.data!!
+        if (mode == "folder") {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                reply.success(uri.toString())
+            } catch (_: Exception) {
+                reply.error("ACCESS_DENIED", "Cannot keep access to this folder", null)
+            }
+        } else {
+            Thread {
+                try {
+                    reply.success(copyPdfToPrivateCache(uri))
+                } catch (_: Exception) {
+                    reply.error("PDF_OPEN_FAILED", "Cannot open the chosen PDF", null)
+                }
+            }.start()
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -278,6 +316,117 @@ class MainActivity : FlutterActivity() {
                 result.success(pending)
                 pending = null
             } else result.notImplemented()
+        }
+        // The system picker grants exactly the user-selected PDF/folder.
+        // No MANAGE_EXTERNAL_STORAGE or broad media permissions are requested.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            browserChannelName).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "chooseFolder", "pickPdf" -> {
+                    if (pendingPdfBrowserRequest != null) {
+                        result.error("BUSY", "A system picker is already open", null)
+                    } else {
+                        val folder = call.method == "chooseFolder"
+                        val selector = Intent(if (folder) Intent.ACTION_OPEN_DOCUMENT_TREE
+                            else Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                            if (!folder) {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "application/pdf"
+                            }
+                        }
+                        pendingPdfBrowserRequest = result
+                        pendingBrowserMode = if (folder) "folder" else "pdf"
+                        try {
+                            startActivityForResult(selector,
+                                if (folder) chooseFolderRequest else choosePdfRequest)
+                        } catch (_: Exception) {
+                            pendingPdfBrowserRequest = null
+                            pendingBrowserMode = null
+                            result.error("PICKER_UNAVAILABLE", "System document picker unavailable", null)
+                        }
+                    }
+                }
+                "listRoots" -> Thread {
+                    try {
+                        val roots = contentResolver.persistedUriPermissions
+                            .filter { it.isReadPermission }
+                            .mapNotNull { grant ->
+                                try {
+                                    val tree = grant.uri
+                                    val doc = DocumentsContract.buildDocumentUriUsingTree(
+                                        tree, DocumentsContract.getTreeDocumentId(tree))
+                                    val info = documentInfo(doc)
+                                    mapOf("rootUri" to tree.toString(),
+                                        "id" to DocumentsContract.getTreeDocumentId(tree),
+                                        "name" to (info["name"] ?: "Folder"),
+                                        "modified" to (info["modified"] ?: 0L),
+                                        "directory" to true)
+                                } catch (_: Exception) { null }
+                            }.sortedByDescending { (it["modified"] as? Long) ?: 0L }
+                        result.success(roots)
+                    } catch (_: Exception) {
+                        result.error("FOLDERS_UNAVAILABLE", "Cannot list selected folders", null)
+                    }
+                }.start()
+                "listChildren" -> Thread {
+                    try {
+                        val root = call.argument<String>("rootUri")
+                            ?: throw SecurityException("Missing root")
+                        val id = call.argument<String>("id")
+                            ?: throw SecurityException("Missing folder")
+                        val tree = requireApprovedRoot(root)
+                        val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id)
+                        val entries = mutableListOf<Map<String, Any>>()
+                        contentResolver.query(uri, arrayOf(
+                            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                            DocumentsContract.Document.COLUMN_MIME_TYPE,
+                            DocumentsContract.Document.COLUMN_LAST_MODIFIED
+                        ), null, null, null)?.use { cursor ->
+                            while (cursor.moveToNext() && entries.size < 2000) {
+                                val name = cursor.getString(1) ?: continue
+                                val mime = cursor.getString(2) ?: ""
+                                val dir = mime == DocumentsContract.Document.MIME_TYPE_DIR
+                                if (!dir && mime != "application/pdf" &&
+                                    !name.lowercase().endsWith(".pdf")) continue
+                                entries.add(mapOf("rootUri" to root,
+                                    "id" to cursor.getString(0),
+                                    "name" to name,
+                                    "modified" to if (cursor.isNull(3)) 0L else cursor.getLong(3),
+                                    "directory" to dir))
+                            }
+                        } ?: throw IOException("Folder is not accessible")
+                        result.success(entries.sortedWith(
+                            compareByDescending<Map<String, Any>> {
+                                (it["modified"] as? Long) ?: 0L }
+                                .thenBy { it["name"] as String }))
+                    } catch (_: Exception) {
+                        result.error("FOLDER_READ_FAILED",
+                            "Folder is unavailable or access was revoked", null)
+                    }
+                }.start()
+                "openPdf" -> Thread {
+                    try {
+                        val root = call.argument<String>("rootUri")
+                            ?: throw SecurityException("Missing root")
+                        val id = call.argument<String>("id")
+                            ?: throw SecurityException("Missing file")
+                        val tree = requireApprovedRoot(root)
+                        val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                        val info = documentInfo(uri)
+                        if (info["directory"] == true ||
+                            !(info["name"] as String).lowercase().endsWith(".pdf")) {
+                            throw SecurityException("Not a PDF")
+                        }
+                        result.success(copyPdfToPrivateCache(uri))
+                    } catch (_: Exception) {
+                        result.error("PDF_OPEN_FAILED", "Unable to open selected PDF", null)
+                    }
+                }.start()
+                else -> result.notImplemented()
+            }
         }
         // Public PDF copies are created only from the app's managed PDF files.
         // Android 10+ MediaStore works without broad storage permissions.
@@ -312,6 +461,56 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         receive(intent)
+    }
+
+    private fun requireApprovedRoot(value: String): Uri {
+        val root = Uri.parse(value)
+        if (contentResolver.persistedUriPermissions.none {
+                it.isReadPermission && it.uri == root }) {
+            throw SecurityException("Folder grant missing")
+        }
+        return root
+    }
+
+    private fun documentInfo(uri: Uri): Map<String, Any> {
+        contentResolver.query(uri, arrayOf(
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED
+        ), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) return mapOf(
+                "name" to (cursor.getString(0) ?: "Folder"),
+                "directory" to (cursor.getString(1) ==
+                    DocumentsContract.Document.MIME_TYPE_DIR),
+                "modified" to if (cursor.isNull(2)) 0L else cursor.getLong(2))
+        }
+        throw IOException("Document not accessible")
+    }
+
+    private fun copyPdfToPrivateCache(uri: Uri): String {
+        val target = File.createTempFile("pdf_browser_", ".pdf", cacheDir)
+        try {
+            val input = contentResolver.openInputStream(uri)
+                ?: throw IOException("Document stream unavailable")
+            input.use { source ->
+                target.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val read = source.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        if (total > maxPdfBytes) throw IOException("PDF too large")
+                        output.write(buffer, 0, read)
+                    }
+                    if (total == 0L) throw IOException("Empty PDF")
+                }
+            }
+            return target.absolutePath
+        } catch (error: Exception) {
+            target.delete()
+            throw error
+        }
     }
 
     private fun copyPdfToDownloads(path: String): Map<String, String> {

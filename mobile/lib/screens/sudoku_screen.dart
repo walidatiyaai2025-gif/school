@@ -13,12 +13,15 @@ import '../widgets/game_3d_tile.dart';
 import '../widgets/game_countdown.dart';
 import '../widgets/game_result_dialog.dart';
 import '../widgets/game_stage_strip.dart';
+import '../services/game_rewarded_assist.dart';
 
 /// One-screen Sudoku challenge with adaptive 4x4 / 9x9 boards.
 /// Pencil notes, undo and two optional hints support actual puzzle solving.
 class SudokuScreen extends StatefulWidget {
-  const SudokuScreen({super.key, required this.store});
+  const SudokuScreen({super.key, required this.store,
+    this.onRewardedVisibilityChanged});
   final AppStore store;
+  final ValueChanged<bool>? onRewardedVisibilityChanged;
 
   @override State<SudokuScreen> createState() => _SudokuScreenState();
 }
@@ -32,6 +35,7 @@ class _SudokuScreenState extends State<SudokuScreen>
   int? _selected;
   bool _pencil = false;
   bool _resultOpen = false;
+  bool _assisting = false;
 
   bool get _english => widget.store.settings.english;
   String _t(String ar, String en) => S(_english).t(ar, en);
@@ -64,7 +68,7 @@ class _SudokuScreenState extends State<SudokuScreen>
   }
 
   @override void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_resultOpen) {
+    if (state == AppLifecycleState.resumed && !_resultOpen && !_assisting) {
       _clock.resume();
     } else {
       _clock.pause();
@@ -78,6 +82,7 @@ class _SudokuScreenState extends State<SudokuScreen>
   }
 
   void _restart({bool next = false}) {
+    if (_assisting) return;
     if (next && _stage < GameStages.count) {
       _stage++;
       _attempt = 0;
@@ -94,7 +99,8 @@ class _SudokuScreenState extends State<SudokuScreen>
   }
 
   void _selectStage(int stage) {
-    if (_resultOpen || stage > widget.store.unlockedGameStage('sudoku')) return;
+    if (_resultOpen || _assisting ||
+        stage > widget.store.unlockedGameStage('sudoku')) return;
     _stage = stage;
     _attempt = 0;
     _restart();
@@ -151,6 +157,35 @@ class _SudokuScreenState extends State<SudokuScreen>
     setState(() => _selected = index);
     GameAudio.play(GameSound.hint);
     if (game.completed) unawaited(_finish());
+  }
+
+  Future<void> _rewardHelp() async {
+    if (_assisting || _resultOpen || game.completed) return;
+    final originalStage = _stage;
+    setState(() => _assisting = true);
+    _clock.pause();
+    try {
+      final granted = await GameRewardedAssist.request(
+        context: context,
+        ageGroup: widget.store.settings.ageGroup,
+        english: _english,
+        game: 'sudoku',
+        rewardDescription: _t('حل لغز Sudoku كاملًا', 'solve this Sudoku puzzle'),
+        canApply: () => mounted && !_resultOpen &&
+            _stage == originalStage && !game.completed,
+        onFullscreenVisibilityChanged: widget.onRewardedVisibilityChanged,
+      );
+      if (!mounted || !granted || _resultOpen ||
+          _stage != originalStage || game.completed) return;
+      game.completeWithAssistance();
+      setState(() {});
+      await _finish();
+    } finally {
+      if (mounted) {
+        setState(() => _assisting = false);
+        if (!_resultOpen) _clock.resume();
+      }
+    }
   }
 
   @override Widget build(BuildContext context) {
@@ -310,6 +345,17 @@ class _SudokuScreenState extends State<SudokuScreen>
             ),
           ),
         )),
+        bottomNavigationBar: SafeArea(
+          child: TextButton.icon(
+            key: const Key('sudoku-reward-help'),
+            onPressed: _assisting || _resultOpen || game.completed
+                ? null : _rewardHelp,
+            icon: const Icon(Icons.ondemand_video_rounded, size: 18),
+            label: Text(GameRewardedAssist.isFreeHelp(widget.store.settings.ageGroup)
+                ? _t('مساعدة مجانية لحل اللغز', 'Free puzzle help')
+                : _t('إعلان اختياري لحل اللغز', 'Watch ad to solve puzzle')),
+          ),
+        ),
       ),
     );
   }

@@ -26,6 +26,30 @@ class RemoteAdsConfig {
     return null;
   }
 
+  /// Rewarded ads require explicit server approval and a dedicated unit.
+  static String? approvedRewardedId(Object? payload, String platform) {
+    if (!_approvedPolicy(payload)) return null;
+    final ads = (payload as Map)['ads'] as Map;
+    for (final item in ads['providers'] as List) {
+      if (item is! Map || item['provider'] != 'admob' ||
+          item['platform'] != platform || item['rewarded_enabled'] != true) {
+        continue;
+      }
+      final rewarded = item['rewarded_unit_id'];
+      final banner = item['banner_unit_id'];
+      final interstitial = item['interstitial_unit_id'];
+      if (rewarded is String && banner is String &&
+          RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]+$').hasMatch(rewarded) &&
+          RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]+$').hasMatch(banner) &&
+          rewarded != banner &&
+          rewarded.split('/').first == banner.split('/').first &&
+          (interstitial == null || interstitial != rewarded)) {
+        return rewarded;
+      }
+    }
+    return null;
+  }
+
   /// Interstitials are independently enabled and must use a different unit.
   static String? approvedInterstitialId(Object? payload, String platform) {
     if (!_approvedPolicy(payload)) return null;

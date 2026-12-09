@@ -97,6 +97,20 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// New rewarded/free XO skip: persist progress WITHOUT a synthetic
+  /// achievement. Unlike legacy completeGameStage, this initializes the
+  /// achievement schema to prevent retroactive bronze rewards on restart.
+  Future<void> skipGameStage(String game, int stage) async {
+    if (!AchievementRules.games.contains(game) ||
+        stage != unlockedGameStage(game) ||
+        stage >= GameStages.count) return;
+    if (_prefs.getString(_bestStarsKey) == null) {
+      await _prefs.setString(_bestStarsKey, jsonEncode(_bestStars));
+      await _prefs.setInt(_rewardTotalKey, _rewardPoints);
+    }
+    await completeGameStage(game, stage);
+  }
+
   int get xoAdRounds => _xoAdRounds;
   bool get xoAdBreakDue => XoAdFrequency.isBreakDue(_xoAdRounds);
 

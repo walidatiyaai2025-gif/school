@@ -15,6 +15,7 @@ import '../services/game_audio.dart';
 import '../widgets/game_3d_tile.dart';
 import '../widgets/game_stage_strip.dart';
 import '../services/game_interstitial_ads.dart';
+import '../services/game_rewarded_assist.dart';
 import '../data/app_store.dart';
 
 class TicTacToeScreen extends StatefulWidget {
@@ -34,12 +35,13 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
     with WidgetsBindingObserver {
   final StageClock _clock = StageClock();
   bool _resultOpen = false;
+  bool _assisting = false;
   void _startClock() {
     _clock.start(GameStages.secondsFor('xo', _stage),
       () => _showEnd(timedOut: true));
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_resultOpen) {
+    if (state == AppLifecycleState.resumed && !_resultOpen && !_assisting) {
       _clock.resume();
     } else { _clock.pause(); }
   }
@@ -88,7 +90,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
   int _matchesFinished = 0;
   bool _stageComplete = false;
   void _selectStage(int stage) {
-    if (_resultOpen || _replayPending ||
+    if (_resultOpen || _replayPending || _assisting ||
         stage > widget.store.unlockedGameStage('xo')) return;
     setState(() {
       _stage = stage;
@@ -138,7 +140,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
   }
 
   void _move(int index) {
-    if (_resultOpen || !game.play(index)) return;
+    if (_resultOpen || _assisting || !game.play(index)) return;
     GameAudio.play(GameSound.tap);
     if (game.finished) {
       final earned = game.winner != null &&
@@ -157,7 +159,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
   }
 
   Future<void> _playAgain() async {
-    if (_replayPending) return;
+    if (_replayPending || _assisting) return;
     // Progress is never paid/ad-gated: no network, no fill, no consent or
     // revoked placement must jump straight to the next unlocked stage.
     if (!game.finished || !widget.store.xoAdBreakDue ||
@@ -185,6 +187,46 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
           _startNewRound();
           _replayPending = false;
         });
+      }
+    }
+  }
+
+  Future<void> _rewardSkipStage() async {
+    if (_assisting || _replayPending || _resultOpen ||
+        _stage >= GameStages.count) return;
+    final originalStage = _stage;
+    setState(() => _assisting = true);
+    _clock.pause();
+    try {
+      final granted = await GameRewardedAssist.request(
+        context: context,
+        ageGroup: widget.store.settings.ageGroup,
+        english: widget.english,
+        game: 'xo',
+        rewardDescription: S(widget.english).t(
+            'فتح المرحلة التالية بدون نجوم', 'unlock the next XO stage without stars'),
+        canApply: () => mounted && !_resultOpen &&
+            !_replayPending && _stage == originalStage &&
+            originalStage == widget.store.unlockedGameStage('xo') &&
+            originalStage < GameStages.count,
+        onFullscreenVisibilityChanged: widget.onInterstitialVisibilityChanged,
+      );
+      if (!mounted || !granted || _resultOpen ||
+          _stage != originalStage) return;
+      // Skipped progress is not a win and never creates stars, badges or XP.
+      await widget.store.skipGameStage('xo', originalStage);
+      if (!mounted || _stage != originalStage) return;
+      setState(() {
+        _stage = widget.store.unlockedGameStage('xo');
+        _matchesFinished = 0;
+        _stageComplete = false;
+        game = TicTacToeGame(widget.mode, difficulty: _stage);
+      });
+      _startClock();
+    } finally {
+      if (mounted) {
+        setState(() => _assisting = false);
+        if (!_resultOpen) _clock.resume();
       }
     }
   }
@@ -336,6 +378,19 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            TextButton.icon(
+              key: const Key('xo-reward-skip'),
+              onPressed: _assisting || _resultOpen || _replayPending ||
+                  _stage >= GameStages.count ||
+                  _stage != widget.store.unlockedGameStage('xo')
+                  ? null : _rewardSkipStage,
+              icon: const Icon(Icons.ondemand_video_rounded, size: 18),
+              label: Text(GameRewardedAssist.isFreeHelp(widget.store.settings.ageGroup)
+                  ? s.t('تخطي المرحلة مجانًا بدون نجوم',
+                      'Skip stage free (no stars)')
+                  : s.t('شاهد إعلانًا لتخطي المرحلة',
+                      'Watch ad to skip stage')),
+            ),
             SafeArea(child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 7, 20, 9),
               child: FilledButton.icon(
