@@ -62,11 +62,22 @@ class RewardedSsvController {
             return response()->json(['error'=>'verifier_unavailable'], 503);
         }
 
-        $token = $claims['custom_data'];
+        $token = $claims['custom_data'] ?? null;
         $transaction = $claims['transaction_id'];
         $timestamp = $claims['timestamp'];
-        if (!preg_match('/\A[a-f0-9]{64}\z/D', $token) ||
-            !preg_match('/\A[a-fA-F0-9]{16,128}\z/D', $transaction) ||
+
+        // Verification in AdMob's console sends a real Google-signed callback
+        // without custom_data (or with a tester's arbitrary placeholder).
+        // Return HTTP 200 so the URL can be registered, but never create or
+        // verify an ad attempt, increment counters, or grant a reward.
+        // This branch runs ONLY after validating Google's ECDSA signature.
+        if ($token === null || !preg_match('/\A[a-f0-9]{64}\z/D', $token)) {
+            return response()->json(['ok'=>true, 'rewarded'=>false])
+                ->header('Cache-Control','no-store');
+        }
+        // SDK-issued production attempts must still be bound to a recent,
+        // server-generated nonce, the approved unit and a unique transaction.
+        if (!preg_match('/\A[a-fA-F0-9]{16,128}\z/D', $transaction) ||
             !preg_match('/\A[0-9]{13}\z/D', $timestamp) ||
             !ctype_digit($claims['reward_amount']) || (int)$claims['reward_amount'] < 1 ||
             abs((int)$timestamp - (int)(microtime(true)*1000)) > 86400000) {
