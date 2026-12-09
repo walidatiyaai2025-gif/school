@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,7 +32,7 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
   @override
   void initState() {
     super.initState();
-    _refreshRoots();
+    if (Platform.isAndroid) _refreshRoots();
   }
 
   Future<void> _refreshRoots() async {
@@ -147,6 +149,14 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!Platform.isAndroid) {
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(_t('متصفح مجلدات الجهاز متاح حاليًا على أندرويد فقط. استخدم مدير الملفات لفتح PDF داخل School PDF.',
+            'Device folder browsing is currently Android-only. Use the system Files app to open PDFs in School PDF.'),
+          textAlign: TextAlign.center),
+      ));
+    }
     final viewing = _path.isNotEmpty;
     final entries = viewing ? _items : _roots;
     return SafeArea(child: Column(children: [
