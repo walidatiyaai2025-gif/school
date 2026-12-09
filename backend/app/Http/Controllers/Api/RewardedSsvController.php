@@ -66,23 +66,21 @@ class RewardedSsvController {
         $transaction = $claims['transaction_id'];
         $timestamp = $claims['timestamp'];
 
-        // Validate the signed callback shape even when it is only a URL probe.
-        // The console does not create a game reward attempt and its optional
-        // custom_data may be entirely absent.
-        if (!preg_match('/\A[a-fA-F0-9]{16,128}\z/D', $transaction) ||
-            !preg_match('/\A[0-9]{10,16}\z/D', $timestamp) ||
-            !ctype_digit($claims['reward_amount']) || (int)$claims['reward_amount'] < 1) {
-            return response()->json(['error'=>'invalid_reward'], 403);
-        }
+        // Google's console sends a signed verification probe without
+        // custom_data (or with an arbitrary placeholder). A valid signature
+        // is sufficient to acknowledge that the URL works: there is no
+        // attributable server-issued nonce, so NO reward can be credited.
+        // Do not impose game-specific transaction/timestamp restrictions on
+        // verification-only probes; Google owns their test fixture values.
         if ($token === null || !preg_match('/\A[a-f0-9]{64}\z/D', $token)) {
-            // Signed Google setup probe, NOT a creditable reward. This can
-            // safely be 200 without permitting unauthenticated reward claims.
             return response()->json(['ok'=>true, 'rewarded'=>false])
                 ->header('Cache-Control','no-store');
         }
-        // A live SDK-issued attempt additionally requires a recent timestamp,
-        // approved ad unit and server-generated nonce.
-        if (!preg_match('/\A[0-9]{13}\z/D', $timestamp) ||
+        // Live SDK-issued rewards still require a recent, unique Google
+        // transaction and a server-issued nonce for the approved ad unit.
+        if (!preg_match('/\A[a-fA-F0-9]{16,128}\z/D', $transaction) ||
+            !preg_match('/\A[0-9]{13}\z/D', $timestamp) ||
+            !ctype_digit($claims['reward_amount']) || (int)$claims['reward_amount'] < 1 ||
             abs((int)$timestamp - (int)(microtime(true)*1000)) > 86400000) {
             return response()->json(['error'=>'invalid_reward'], 403);
         }
