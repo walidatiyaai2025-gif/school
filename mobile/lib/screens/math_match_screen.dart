@@ -139,6 +139,7 @@ class _MathMatchScreenState extends State<MathMatchScreen>
         context: context,
         ageGroup: widget.store.settings.ageGroup,
         english: widget.store.settings.english,
+        game: 'math',
         rewardDescription: S(widget.store.settings.english).t(
             'حل السؤال الحالي', 'solve this question'),
         canApply: () => mounted && _stage == originalStage &&
