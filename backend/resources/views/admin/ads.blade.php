@@ -41,6 +41,13 @@ Enable XO full-screen interstitial after six completed games, at the replay tran
 <label><input type="checkbox" name="interstitial_families_confirmed" value="1" style="width:auto">
 I reviewed the Interstitial creative/close UX for children (clear dismissal within 5 seconds), Google Play Families compliance, G-rated non-personalized inventory, and AdMob app readiness.</label>
 <p class="muted">Banner and Interstitial use separate Google AdMob units. Games remain free if no fill/consent/network. In debug, use Google's test Interstitial ID; do not click real ads during testing. New backend migration is required before enabling this format.</p>
+<label>Game Rewarded Ad Unit ID (unique, different from Banner and Interstitial)</label>
+<input name="rewarded_unit_id" autocomplete="off" placeholder="ca-app-pub-.../...">
+<label><input type="checkbox" name="enable_rewarded" value="1" style="width:auto">
+Enable optional rewarded assistance for adult users (child/teen/unknown get free help, no rewarded video).</label>
+<label><input type="checkbox" name="rewarded_families_confirmed" value="1" style="width:auto">
+I verified rewarded ad opt-in/cancel, actual SDK reward callback, AdMob Families policy and suitable close UX. Ad unit is dedicated and never auto-shown.</label>
+<p class="muted">Rewarded ads default OFF until a verified AdMob unit and a Super Admin approval are provided. Rewarded content must comply with Play Families requirements (including ability to close child-targeted ads within five seconds). Child/unknown users receive free assistance without seeing rewarded inventory.</p>
 <label>Notes</label><textarea name="notes"></textarea>
 <label><input type="checkbox" name="enable" value="1" style="width:auto"> Enable this AdMob banner only after the Families checklist is approved</label>
 <p><button>Save AdMob settings</button></p>
@@ -52,12 +59,13 @@ I reviewed the Interstitial creative/close UX for children (clear dismissal with
 <p>Google UMP forms and ad mediation sources are configured separately in AdMob Console.</p>
 </div></div>
 <div class="card"><h2>Configured Providers / الشبكات المحفوظة</h2>
-<table><tr><th>Provider</th><th>Platform</th><th>App ID</th><th>Banner</th><th>Interstitial</th><th>Status</th></tr>
+<table><tr><th>Provider</th><th>Platform</th><th>App ID</th><th>Banner</th><th>Interstitial</th><th>Rewarded</th><th>Status</th></tr>
 @forelse($rows as $r)
 <tr><td>{{ $r->provider }}</td><td>{{ $r->platform }}</td>
 <td>{{ $r->app_id }}</td><td>{{ $r->banner_unit_id }}</td>
 <td>{{ $r->interstitial_unit_id ?: '—' }} · {{ $r->interstitial_enabled && $r->enabled && $approval && !$emergencyStop ? 'Enabled' : 'OFF' }}</td>
+<td>{{ $r->rewarded_unit_id ?: '—' }} · {{ $r->rewarded_enabled && $r->enabled && $approval && !$emergencyStop ? 'Enabled' : 'OFF' }}</td>
 <td>{{ $r->enabled ? ($approval && !$emergencyStop ? 'Active' : 'Safety OFF') : 'Disabled' }}</td></tr>
-@empty<tr><td colspan="6">No configured providers yet.</td></tr>@endforelse</table>
+@empty<tr><td colspan="7">No configured providers yet.</td></tr>@endforelse</table>
 </div>
 </x-shell>
