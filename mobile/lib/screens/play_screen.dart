@@ -145,7 +145,8 @@ class PlayScreen extends StatelessWidget {
                     store.unlockedGameStage('math') == 1 ? 1 :
                       store.unlockedGameStage('math') - 1),
                   colors: const [Color(0xFFEBE8FF), Color(0xFFB6ABF4)],
-                  onTap: () => _open(context, MathMatchScreen(store: store)),
+                  onTap: () => _open(context, MathMatchScreen(store: store,
+      onRewardedVisibilityChanged: onInterstitialVisibilityChanged)),
                 )),
                 MotionReveal(order: 3, child: _GameCard(
                   cardKey: const Key('word-hunt-card'),
@@ -157,7 +158,8 @@ class PlayScreen extends StatelessWidget {
                     store.unlockedGameStage('words') == 1 ? 1 :
                       store.unlockedGameStage('words') - 1),
                   colors: const [Color(0xFFE0FFFA), Color(0xFF9CE7CF)],
-                  onTap: () => _open(context, WordHuntScreen(store: store)),
+                  onTap: () => _open(context, WordHuntScreen(store: store,
+      onRewardedVisibilityChanged: onInterstitialVisibilityChanged)),
                 )),
                 MotionReveal(order: 4, child: _GameCard(
                   cardKey: const Key('sudoku-game-card'),
@@ -169,7 +171,8 @@ class PlayScreen extends StatelessWidget {
                     store.unlockedGameStage('sudoku') == 1 ? 1 :
                       store.unlockedGameStage('sudoku') - 1),
                   colors: const [Color(0xFFFFF2D8), Color(0xFFFFCD89)],
-                  onTap: () => _open(context, SudokuScreen(store: store)),
+                  onTap: () => _open(context, SudokuScreen(store: store,
+      onRewardedVisibilityChanged: onInterstitialVisibilityChanged)),
                 )),
                   ],
                 );
