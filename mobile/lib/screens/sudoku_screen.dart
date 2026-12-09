@@ -169,6 +169,7 @@ class _SudokuScreenState extends State<SudokuScreen>
         context: context,
         ageGroup: widget.store.settings.ageGroup,
         english: _english,
+        game: 'sudoku',
         rewardDescription: _t('حل لغز Sudoku كاملًا', 'solve this Sudoku puzzle'),
         canApply: () => mounted && !_resultOpen &&
             _stage == originalStage && !game.completed,
