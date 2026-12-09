@@ -4,6 +4,7 @@ import 'services/incoming_documents.dart';
 import 'screens/incoming_document_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/history_screen.dart';
+import 'screens/device_pdf_browser_screen.dart';
 import 'widgets/language_toggle.dart';
 import 'core/brand.dart';
 import 'core/strings.dart';
@@ -143,6 +144,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
           if (mounted) setState(() => _overlayFlowOpen = active);
         }),
       HistoryScreen(store:widget.store),
+      DevicePdfBrowserScreen(english: widget.store.settings.english),
       PlayScreen(store:widget.store,
         onInterstitialVisibilityChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
@@ -158,6 +160,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       body:SafeArea(bottom:false,child:IndexedStack(index:tab,children:screens)),
       bottomNavigationBar:Column(mainAxisSize:MainAxisSize.min,children:[
         NavigationBar(height:76,backgroundColor:Colors.white,
+          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
           indicatorColor:const Color(0xFFE5EFFF),
           selectedIndex:tab,onDestinationSelected:(index)=>setState(()=>tab=index),
           destinations:[
@@ -165,6 +168,9 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
               selectedIcon:const Footer3DIcon(icon:Icons.home_rounded,selected:true),label:s.home),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.folder_copy_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.folder_copy,selected:true),label:s.files),
+            NavigationDestination(icon:const Footer3DIcon(icon:Icons.folder_open_outlined),
+              selectedIcon:const Footer3DIcon(icon:Icons.folder_open_rounded,selected:true),
+              label:s.devicePdfs),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.sports_esports_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.sports_esports_rounded,selected:true),label:s.play),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.settings_outlined),
