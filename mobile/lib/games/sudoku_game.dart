@@ -205,6 +205,18 @@ class SudokuGame {
     return index;
   }
 
+  /// Rewarded/free assistance: complete without fabricating a perfect clear.
+  /// Normal hints and mistakes remain untouched; assisted clear earns 1 star.
+  void completeWithAssistance() {
+    if (completed) return;
+    for (var i = 0; i < entries.length; i++) {
+      if (!isGiven(i)) entries[i] = solution[i];
+    }
+    hintsUsed = maxHints;
+    _history.clear();
+    _notes.clear();
+  }
+
   /// A hint-assisted or error-filled clear earns fewer stars.
   int starsForClear(int secondsLeft) {
     if (!completed) return 0;
