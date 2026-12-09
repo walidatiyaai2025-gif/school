@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\AdApproval;
 use App\Models\AdSetting;
+use App\Models\RewardedAdAttempt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -15,6 +16,10 @@ class AdsController {
             'txt'=>$txt,
             'approval'=>AdApproval::isApproved(),
             'emergencyStop'=>(bool)config('schoolpdf.ads_emergency_stop'),
+            'ssvUrl'=>url('/api/v1/ads/rewarded/ssv'),
+            'ssvVerified'=>RewardedAdAttempt::whereNotNull('verified_at')->count(),
+            'ssvPending'=>RewardedAdAttempt::whereNull('verified_at')
+                ->where('expires_at','>',now())->count(),
         ]);
     }
 
