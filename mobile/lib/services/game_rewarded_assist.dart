@@ -23,6 +23,8 @@ class GameRewardedAssist {
       'SCHOOLPDF_TEST_GAME_REWARDED', defaultValue: false);
   static bool _active = false;
 
+  static String get _platform => Platform.isAndroid ? 'android' : 'ios';
+
   static bool isFreeHelp(String ageGroup) =>
       FamiliesAdPolicy.forAgeGroup(ageGroup) != FamiliesAgeTreatment.adult;
 
@@ -46,6 +48,32 @@ class GameRewardedAssist {
     }
   }
 
+  /// Create a short-lived opaque SSV attempt; no user identity is shared.
+  static Future<String?> _createSsvAttempt(String game) async {
+    final uri = Uri.tryParse('$_apiBase/v1/ads/rewarded/attempt');
+    if (uri == null || uri.scheme != 'https') return null;
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+    try {
+      final request = await client.postUrl(uri).timeout(const Duration(seconds: 5));
+      request.headers.contentType = ContentType.json;
+      request.write(jsonEncode({'platform': _platform, 'game': game}));
+      final response = await request.close().timeout(const Duration(seconds: 5));
+      if (response.statusCode != HttpStatus.ok) return null;
+      final body = await utf8.decoder.bind(response).join()
+          .timeout(const Duration(seconds: 5));
+      final data = jsonDecode(body);
+      final token = data is Map ? data['custom_data'] : null;
+      if (token is String && RegExp(r'^[a-f0-9]{64}$').hasMatch(token)) {
+        return token;
+      }
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+    return null;
+  }
+
   /// Returns true ONLY after opt-in and SDK onUserEarnedReward, or for the
   /// safe free-help path. No-fill/cancellation/errors never fabricate rewards.
   static Future<bool> request({
@@ -53,6 +81,7 @@ class GameRewardedAssist {
     required String ageGroup,
     required bool english,
     required String rewardDescription,
+    required String game,
     required bool Function() canApply,
     ValueChanged<bool>? onFullscreenVisibilityChanged,
   }) async {
@@ -89,7 +118,8 @@ class GameRewardedAssist {
       if (free) return true;
 
       final success = await _showRewardedAd(
-        ageGroup: ageGroup, canApply: () => context.mounted && canApply(),
+        ageGroup: ageGroup, game: game,
+        canApply: () => context.mounted && canApply(),
         onFullscreenVisibilityChanged: onFullscreenVisibilityChanged);
       if (!context.mounted) return false;
       if (!success) {
@@ -107,6 +137,7 @@ class GameRewardedAssist {
 
   static Future<bool> _showRewardedAd({
     required String ageGroup,
+    required String game,
     required bool Function() canApply,
     ValueChanged<bool>? onFullscreenVisibilityChanged,
   }) async {
@@ -151,6 +182,22 @@ class GameRewardedAssist {
       final ad = await ready.future.timeout(const Duration(seconds: 20),
           onTimeout: () { abandoned = true; return null; });
       if (ad == null) return false;
+      // Require a server-issued nonce before any production rewarded view.
+      // Google test ads do not create SSV claims.
+      if (!debugOverride) {
+        final token = await _createSsvAttempt(game);
+        if (token == null) {
+          ad.dispose();
+          return false;
+        }
+        try {
+          await ad.setServerSideOptions(
+            ServerSideVerificationOptions(customData: token));
+        } catch (_) {
+          ad.dispose();
+          return false;
+        }
+      }
       // Do not show an ad if the Super Admin disabled this unit while loading.
       final stillApproved = await _approvedUnit();
       if (!canApply() || (!debugOverride && unit != stillApproved)) {
