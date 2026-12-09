@@ -28,7 +28,7 @@
   <p dir="ltr"><code id="schoolpdf-ssv-callback">{{ $ssvUrl }}</code></p>
   <p><a href="https://support.google.com/admob/answer/9603226" target="_blank" rel="noopener noreferrer">Google: configure server-side verification</a></p>
   <p>Verified callbacks: <strong>{{ $ssvVerified }}</strong> · Pending attempts: <strong>{{ $ssvPending }}</strong></p>
-  <p class="muted">A plain browser request is rejected. The server verifies Google's ECDSA signature and key ID, approved Rewarded Unit, nonce and unique transaction. SDK rewards are shown immediately for the game; this SSV receipt provides independent audit and replay protection. AdMob SSV must be enabled for EACH rewarded unit, and the production endpoint must be reachable over HTTPS. Do not use a made-up token or disable signature checks to test.</p>
+  <p class="muted">To verify this URL in AdMob: leave optional User ID and Custom data empty, then click Verify URL → Use verified URL → Save. A Google-signed setup probe returns HTTP 200 without granting a reward. A plain browser or unsigned request still returns HTTP 403. Live SDK rewards require ECDSA validation, a server-issued nonce, an approved Rewarded Unit and a unique transaction. Configure SSV for each rewarded unit. Never disable signature checks to test.</p>
 </div>
 <div class="grid" style="grid-template-columns:1fr 1fr">
 <div class="card"><h2>Google AdMob Banner / بانر</h2>
