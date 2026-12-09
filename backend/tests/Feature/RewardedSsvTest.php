@@ -43,23 +43,50 @@ class RewardedSsvTest extends TestCase {
         return $key;
     }
 
-    private function callbackUrl(string $token, \OpenSSLAsymmetricKey $private,
+    private function callbackUrl(?string $token, \OpenSSLAsymmetricKey $private,
             ?string $transaction=null, ?string $unit=null): string {
         $claims=[
             'ad_network'=>'5450213213286189855',
             'ad_unit'=>$unit ?? '9876543210',
-            'custom_data'=>$token,
             'reward_amount'=>'1',
             'reward_item'=>'hint',
             'timestamp'=>(string)(now()->getTimestamp()*1000),
             'transaction_id'=>$transaction ?? bin2hex(random_bytes(16)),
         ];
+        if ($token !== null) $claims['custom_data']=$token;
         ksort($claims);
         $message=http_build_query($claims,'','&',PHP_QUERY_RFC3986);
         $signature='';
         $this->assertTrue(openssl_sign($message,$signature,$private,OPENSSL_ALGO_SHA256));
         $encoded=rtrim(strtr(base64_encode($signature),'+/','-_'),'=');
         return '/api/v1/ads/rewarded/ssv?'.$message.'&signature='.$encoded.'&key_id=12345678';
+    }
+
+    public function test_admob_console_probe_without_optional_custom_data_is_signed_and_acknowledged(): void {
+        // AdMob Verify URL sends a signed callback without custom_data when
+        // optional fields in its dialog are blank. It must receive HTTP 200
+        // without any ad attempt or reward being created.
+        $private=$this->signingKey();
+        $this->getJson($this->callbackUrl(null,$private))
+            ->assertOk()->assertJsonPath('ok',true)
+            ->assertJsonPath('rewarded',false);
+        $this->assertDatabaseCount('rewarded_ad_attempts',0);
+    }
+
+    public function test_signed_console_probe_with_placeholder_custom_data_cannot_grant_a_reward(): void {
+        // Console's optional custom_data is user entered, NOT our 64-hex
+        // server-issued nonce. Accept the verified callback without credit.
+        $this->approve();
+        $private=$this->signingKey();
+        $this->getJson($this->callbackUrl('ADMOB_SSV_SETUP_TEST',$private))
+            ->assertOk()->assertJsonPath('rewarded',false);
+        $this->assertDatabaseCount('rewarded_ad_attempts',0);
+    }
+
+    public function test_unsigned_console_probe_is_rejected_without_reward(): void {
+        $this->getJson('/api/v1/ads/rewarded/ssv?ad_unit=123&custom_data=setup')
+            ->assertStatus(403);
+        $this->assertDatabaseCount('rewarded_ad_attempts',0);
     }
 
     public function test_unsigned_callback_is_rejected_and_not_persisted(): void {
