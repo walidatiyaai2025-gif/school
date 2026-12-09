@@ -91,7 +91,15 @@ class AppStore extends ChangeNotifier {
   /// Persist only forward progress, scoped by school level and minigame.
   Future<void> completeGameStage(String game, int stage) async {
     final current = unlockedGameStage(game);
-    if (stage != current || current >= GameStages.count) return;
+    if (!AchievementRules.games.contains(game) ||
+        stage != current || current >= GameStages.count) return;
+    // Assisted skips must never get retroactive bronze stars via the legacy
+    // progress migration after a cold launch. Mark the new achievements
+    // schema initialized BEFORE persisting the newly unlocked stage.
+    if (_prefs.getString(_bestStarsKey) == null) {
+      await _prefs.setString(_bestStarsKey, jsonEncode(_bestStars));
+      await _prefs.setInt(_rewardTotalKey, _rewardPoints);
+    }
     _gameStages[_gameKey(game)] = current + 1;
     await _prefs.setString(_stagesKey, jsonEncode(_gameStages));
     notifyListeners();
