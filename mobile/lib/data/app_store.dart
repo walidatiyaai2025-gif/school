@@ -91,18 +91,24 @@ class AppStore extends ChangeNotifier {
   /// Persist only forward progress, scoped by school level and minigame.
   Future<void> completeGameStage(String game, int stage) async {
     final current = unlockedGameStage(game);
+    if (stage != current || current >= GameStages.count) return;
+    _gameStages[_gameKey(game)] = current + 1;
+    await _prefs.setString(_stagesKey, jsonEncode(_gameStages));
+    notifyListeners();
+  }
+
+  /// New rewarded/free XO skip: persist progress WITHOUT a synthetic
+  /// achievement. Unlike legacy completeGameStage, this initializes the
+  /// achievement schema to prevent retroactive bronze rewards on restart.
+  Future<void> skipGameStage(String game, int stage) async {
     if (!AchievementRules.games.contains(game) ||
-        stage != current || current >= GameStages.count) return;
-    // Assisted skips must never get retroactive bronze stars via the legacy
-    // progress migration after a cold launch. Mark the new achievements
-    // schema initialized BEFORE persisting the newly unlocked stage.
+        stage != unlockedGameStage(game) ||
+        stage >= GameStages.count) return;
     if (_prefs.getString(_bestStarsKey) == null) {
       await _prefs.setString(_bestStarsKey, jsonEncode(_bestStars));
       await _prefs.setInt(_rewardTotalKey, _rewardPoints);
     }
-    _gameStages[_gameKey(game)] = current + 1;
-    await _prefs.setString(_stagesKey, jsonEncode(_gameStages));
-    notifyListeners();
+    await completeGameStage(game, stage);
   }
 
   int get xoAdRounds => _xoAdRounds;
