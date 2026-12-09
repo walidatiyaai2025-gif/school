@@ -178,6 +178,7 @@ class _WordHuntScreenState extends State<WordHuntScreen>
         context: context,
         ageGroup: widget.store.settings.ageGroup,
         english: widget.store.settings.english,
+        game: 'words',
         rewardDescription: S(widget.store.settings.english).t(
             'إكمال كلمات المرحلة', 'complete this word puzzle'),
         canApply: () => mounted && !_resultOpen &&
