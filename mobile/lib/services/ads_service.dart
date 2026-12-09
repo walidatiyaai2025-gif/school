@@ -10,6 +10,40 @@ import '../data/app_store.dart';
 import 'families_ad_policy.dart';
 import 'remote_ads_config.dart';
 
+/// Paint the entire footer, including Android's bottom safe-area inset.
+///
+/// Flutter's root behind MaterialApp.builder is not necessarily white. When a
+/// device has no fill, is awaiting consent, or is still loading, a transparent
+/// reserved footer can otherwise look like a black ad.
+class SchoolBannerSlot extends StatelessWidget {
+  const SchoolBannerSlot({
+    super.key,
+    required this.height,
+    required this.loaded,
+    required this.child,
+  });
+
+  final double height;
+  final bool loaded;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: Colors.white,
+    child: SafeArea(
+      top: false,
+      child: Semantics(
+        label: loaded ? 'Advertisement' : null,
+        child: SizedBox(
+          width: double.infinity,
+          height: height,
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
+
 /// School PDF's persistent banner placement, separate from game interstitials.
 ///
 /// Unknown/child/teen users receive CHILD age treatment before the SDK starts.
@@ -38,6 +72,7 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
   int _bannerWidth = 0;
   // Discard an adult-configured ad when the age group changes.
   String? _adAge;
+  DateTime? _backgroundedAt;
 
   static const remoteApi = String.fromEnvironment('SCHOOLPDF_API_BASE',
       defaultValue: 'https://sclpdf.50sols.com/api');
@@ -81,7 +116,23 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _loadRemote();
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+      _backgroundedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final backgroundedAt = _backgroundedAt;
+      _backgroundedAt = null;
+      // Some Android WebViews lose their native banner surface after a long
+      // background period while still reporting a successfully loaded ad.
+      // Recreate only on a long resume; never churn on tab navigation.
+      if (backgroundedAt != null &&
+          DateTime.now().difference(backgroundedAt) >=
+              const Duration(minutes: 2) &&
+          _ad != null) {
+        debugPrint('[SchoolPDF/Banner] Recreating stale banner on resume');
+        _disposeCurrentAd();
+      }
+      _loadRemote();
+    }
   }
 
   Future<void> _loadRemote() async {
@@ -227,6 +278,9 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
             : id,
         request: const AdRequest(nonPersonalizedAds: true),
         listener: BannerAdListener(
+          onAdImpression: (ad) {
+            debugPrint('[SchoolPDF/Banner] Native impression recorded');
+          },
           onAdLoaded: (ad) {
             if (!mounted || generation != _generation || !_eligible ||
                 !identical(_ad, ad)) {
@@ -296,24 +350,18 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
     // Keep a stable footer slot so navigation controls cannot jump under a
     // child's finger; AdMob's own creative provides its ad attribution.
     final ad = _loaded ? _ad : null;
-    return SafeArea(
-      top: false,
-      child: Semantics(
-        label: 'Advertisement',
-        child: SizedBox(
-          width: double.infinity,
-          height: ad?.size.height.toDouble() ?? 50,
-          child: ad == null
-              ? const SizedBox.shrink()
-              : Center(
-                  child: SizedBox(
-                    width: ad.size.width.toDouble(),
-                    height: ad.size.height.toDouble(),
-                    child: AdWidget(ad: ad),
-                  ),
-                ),
-        ),
-      ),
+    return SchoolBannerSlot(
+      height: ad?.size.height.toDouble() ?? 50,
+      loaded: ad != null,
+      child: ad == null
+          ? const SizedBox.shrink()
+          : Center(
+              child: SizedBox(
+                width: ad.size.width.toDouble(),
+                height: ad.size.height.toDouble(),
+                child: AdWidget(ad: ad),
+              ),
+            ),
     );
   }
 }
