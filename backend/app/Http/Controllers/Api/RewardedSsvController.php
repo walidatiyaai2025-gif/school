@@ -66,20 +66,23 @@ class RewardedSsvController {
         $transaction = $claims['transaction_id'];
         $timestamp = $claims['timestamp'];
 
-        // Verification in AdMob's console sends a real Google-signed callback
-        // without custom_data (or with a tester's arbitrary placeholder).
-        // Return HTTP 200 so the URL can be registered, but never create or
-        // verify an ad attempt, increment counters, or grant a reward.
-        // This branch runs ONLY after validating Google's ECDSA signature.
+        // Validate the signed callback shape even when it is only a URL probe.
+        // The console does not create a game reward attempt and its optional
+        // custom_data may be entirely absent.
+        if (!preg_match('/\A[a-fA-F0-9]{16,128}\z/D', $transaction) ||
+            !preg_match('/\A[0-9]{10,16}\z/D', $timestamp) ||
+            !ctype_digit($claims['reward_amount']) || (int)$claims['reward_amount'] < 1) {
+            return response()->json(['error'=>'invalid_reward'], 403);
+        }
         if ($token === null || !preg_match('/\A[a-f0-9]{64}\z/D', $token)) {
+            // Signed Google setup probe, NOT a creditable reward. This can
+            // safely be 200 without permitting unauthenticated reward claims.
             return response()->json(['ok'=>true, 'rewarded'=>false])
                 ->header('Cache-Control','no-store');
         }
-        // SDK-issued production attempts must still be bound to a recent,
-        // server-generated nonce, the approved unit and a unique transaction.
-        if (!preg_match('/\A[a-fA-F0-9]{16,128}\z/D', $transaction) ||
-            !preg_match('/\A[0-9]{13}\z/D', $timestamp) ||
-            !ctype_digit($claims['reward_amount']) || (int)$claims['reward_amount'] < 1 ||
+        // A live SDK-issued attempt additionally requires a recent timestamp,
+        // approved ad unit and server-generated nonce.
+        if (!preg_match('/\A[0-9]{13}\z/D', $timestamp) ||
             abs((int)$timestamp - (int)(microtime(true)*1000)) > 86400000) {
             return response()->json(['error'=>'invalid_reward'], 403);
         }
