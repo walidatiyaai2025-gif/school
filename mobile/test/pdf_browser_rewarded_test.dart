@@ -51,7 +51,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final store = await AppStore.load();
     store.settings.level = 'primary';
-    await store.completeGameStage('xo', 1);
+    await store.skipGameStage('xo', 1);
     expect(store.unlockedGameStage('xo'), 2);
     expect(store.bestGameStars, isEmpty);
     final restored = await AppStore.load();
