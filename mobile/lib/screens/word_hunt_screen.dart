@@ -13,10 +13,13 @@ import '../services/game_audio.dart';
 import '../widgets/game_stage_strip.dart';
 import '../widgets/game_3d_tile.dart';
 import '../widgets/game_3d_art.dart';
+import '../services/game_rewarded_assist.dart';
 
 class WordHuntScreen extends StatefulWidget {
-  const WordHuntScreen({super.key, required this.store});
+  const WordHuntScreen({super.key, required this.store,
+    this.onRewardedVisibilityChanged});
   final AppStore store;
+  final ValueChanged<bool>? onRewardedVisibilityChanged;
   @override State<WordHuntScreen> createState() => _WordHuntScreenState();
 }
 
@@ -26,13 +29,15 @@ class _WordHuntScreenState extends State<WordHuntScreen>
   Timer? _hintTimer;
   int? _hintCell;
   bool _resultOpen = false;
+  bool _assisting = false;
+  bool _assistedStage = false;
   int _attempt = 0;
   void _startClock() {
     _clock.start(GameStages.secondsFor('words', _stage),
         () => _finish(timedOut: true));
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_resultOpen) {
+    if (state == AppLifecycleState.resumed && !_resultOpen && !_assisting) {
       _clock.resume();
     } else { _clock.pause(); }
   }
@@ -62,7 +67,7 @@ class _WordHuntScreenState extends State<WordHuntScreen>
     _clock.stop();
     final won = !timedOut && game.finished;
     final stars = won
-        ? (widget.store.hasUsedWordHint(_stage) || game.misses > 4
+        ? (_assistedStage || widget.store.hasUsedWordHint(_stage) || game.misses > 4
             ? 1 : game.misses > 1 ? 2 : 3)
         : 0;
     final award = won
@@ -101,6 +106,7 @@ class _WordHuntScreenState extends State<WordHuntScreen>
         _hintTimer?.cancel();
         _hintCell = null;
         game = _newGame(_stage);
+        _assistedStage = false;
         _resultOpen = false;
       });
       _startClock();
@@ -120,18 +126,20 @@ class _WordHuntScreenState extends State<WordHuntScreen>
     level: widget.store.settings.level, stage: stage,
     seed: 2026 + stage + _attempt * 4099);
   void _selectStage(int stage) {
-    if (_resultOpen || stage > widget.store.unlockedGameStage('words')) return;
+    if (_resultOpen || _assisting ||
+        stage > widget.store.unlockedGameStage('words')) return;
     setState(() {
       _stage = stage;
       _attempt = 0;
       game = _newGame(_stage);
+      _assistedStage = false;
       _hintTimer?.cancel();
       _hintCell = null;
     });
     _startClock();
   }
   void _chooseLetter(int index) {
-    if (_resultOpen || !game.tap(index)) return;
+    if (_resultOpen || _assisting || !game.tap(index)) return;
     if (game.lastFound != null) {
       _clock.addSeconds(2);
       GameAudio.play(GameSound.correct);
@@ -144,7 +152,7 @@ class _WordHuntScreenState extends State<WordHuntScreen>
     if (game.finished) unawaited(_finish());
   }
   void _replay() {
-    if (_resultOpen) return;
+    if (_resultOpen || _assisting) return;
     _hintTimer?.cancel();
     setState(() {
       if (game.finished && _stage < GameStages.count) {
@@ -155,8 +163,39 @@ class _WordHuntScreenState extends State<WordHuntScreen>
       }
       _hintCell = null;
       game = _newGame(_stage);
+      _assistedStage = false;
     });
     _startClock();
+  }
+
+  Future<void> _rewardHelp() async {
+    if (_assisting || _resultOpen || game.finished) return;
+    final originalStage = _stage;
+    setState(() => _assisting = true);
+    _clock.pause();
+    try {
+      final granted = await GameRewardedAssist.request(
+        context: context,
+        ageGroup: widget.store.settings.ageGroup,
+        english: widget.store.settings.english,
+        rewardDescription: S(widget.store.settings.english).t(
+            'إكمال كلمات المرحلة', 'complete this word puzzle'),
+        canApply: () => mounted && !_resultOpen &&
+            _stage == originalStage && !game.finished,
+        onFullscreenVisibilityChanged: widget.onRewardedVisibilityChanged,
+      );
+      if (!mounted || !granted || _resultOpen ||
+          _stage != originalStage || game.finished) return;
+      game.completeWithAssistance();
+      _assistedStage = true;
+      setState(() {});
+      await _finish();
+    } finally {
+      if (mounted) {
+        setState(() => _assisting = false);
+        if (!_resultOpen) _clock.resume();
+      }
+    }
   }
 
   @override Widget build(BuildContext context) {
@@ -442,6 +481,17 @@ class _WordHuntScreenState extends State<WordHuntScreen>
               ),
             )),
           ],
+        ),
+        bottomNavigationBar: SafeArea(
+          child: TextButton.icon(
+            key: const Key('word-reward-help'),
+            onPressed: _assisting || _resultOpen || game.finished
+                ? null : _rewardHelp,
+            icon: const Icon(Icons.ondemand_video_rounded, size: 18),
+            label: Text(GameRewardedAssist.isFreeHelp(widget.store.settings.ageGroup)
+                ? s.t('مساعدة مجانية للكلمات', 'Free word help')
+                : s.t('إعلان اختياري لحل الكلمات', 'Watch ad to solve words')),
+          ),
         ),
       ),
     );
