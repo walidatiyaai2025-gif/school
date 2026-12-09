@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:school_pdf/data/app_store.dart';
 import 'package:school_pdf/services/device_pdf_browser.dart';
 import 'package:school_pdf/services/game_rewarded_assist.dart';
 import 'package:school_pdf/services/remote_ads_config.dart';
@@ -43,6 +45,20 @@ void main() {
       expect(GameRewardedAssist.isFreeHelp(age), isTrue);
     }
     expect(GameRewardedAssist.isFreeHelp('adult'), isFalse);
+  });
+
+  test('XO rewarded skip persists without retroactively granting stars', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = await AppStore.load();
+    store.settings.level = 'primary';
+    await store.completeGameStage('xo', 1);
+    expect(store.unlockedGameStage('xo'), 2);
+    expect(store.bestGameStars, isEmpty);
+    final restored = await AppStore.load();
+    restored.settings.level = 'primary';
+    expect(restored.unlockedGameStage('xo'), 2);
+    expect(restored.bestGameStars, isEmpty);
+    expect(restored.totalGamePoints, 0);
   });
 
   test('recent PDF folders are ordered by last modified date', () {
