@@ -1,0 +1,95 @@
+{
+  "project": "School PDF",
+  "source_repository": "walidatiyaai2025-gif/school",
+  "app_icon_source": "mobile/assets/branding/icon.png",
+  "screen_sources": [
+    "screenshots/02-organize-my-files.webp",
+    "screenshots/03-saved-file-actions.webp",
+    "screenshots/04-pdf-ready.webp",
+    "screenshots/05-student-setup.webp"
+  ],
+  "palette": {
+    "blue": "#075DEB",
+    "navy": "#102448",
+    "aqua": "#00C9ED"
+  },
+  "play_link": "https://play.google.com/store/apps/details?id=com.fiftysols.schoolpdf",
+  "image_dimensions": [
+    1080,
+    1350
+  ],
+  "reel_dimensions": [
+    1080,
+    1920
+  ],
+  "reel_fps": 30,
+  "reel_seconds": 23,
+  "audio_provenance": "Original synthesized ambient composition, no third-party music/samples.",
+  "files": [
+    {
+      "name": "image-01.png",
+      "bytes": 263128,
+      "sha256": "ac7a6f09b1f17d20756000711dbd520aca8acf3e76ea7b69aed6ddc93a6ba1b8"
+    },
+    {
+      "name": "image-01.jpg",
+      "bytes": 193068,
+      "sha256": "4ddda349248570d022ebc243d49d10e3ffa6d5c0d77471bb4bbc41279882a41a"
+    },
+    {
+      "name": "image-02.png",
+      "bytes": 405907,
+      "sha256": "65cd3c7933171ad8888d588fb74e9b03b8d6c18dd60fcad735e15ffcda2e4afd"
+    },
+    {
+      "name": "image-02.jpg",
+      "bytes": 234422,
+      "sha256": "724542c64fc4bc09934dc4f054e3d930b986246e86c0d1a644da74641f38caa1"
+    },
+    {
+      "name": "image-03.png",
+      "bytes": 242170,
+      "sha256": "e7bec2e316bc7940b165923c0e61bf8cf76468b09895292fe101e8b6efdc0da3"
+    },
+    {
+      "name": "image-03.jpg",
+      "bytes": 181478,
+      "sha256": "abbdf96b3cbf9265e1e6361069eccc0662c787da9d8b2f822c95403a379a2532"
+    },
+    {
+      "name": "image-04.png",
+      "bytes": 259341,
+      "sha256": "593c1e1a05c1fbc5308de7d75ce1ad74c44759f51fda0c16e0c2cc4ed47c0c7e"
+    },
+    {
+      "name": "image-04.jpg",
+      "bytes": 186260,
+      "sha256": "55db35885f2cb335a68431a529b55cffdeb0bb020f79987db0ae38bdb9afd703"
+    },
+    {
+      "name": "image-05.png",
+      "bytes": 89546,
+      "sha256": "9825a01e40ad3596fd5c488ebf250a27aff20c70fe41b7bb48d916ca5c2a9866"
+    },
+    {
+      "name": "image-05.jpg",
+      "bytes": 194134,
+      "sha256": "eb88965d661a9652e055c10a5c035cc4a4654ff562b6ef5fbaecc086b158c5ae"
+    },
+    {
+      "name": "schoolpdf-reel-23s.mp4",
+      "bytes": 1324099,
+      "sha256": "bc22384abad211fed5dbf493e7a144087a0cbc09cdb8d2a8be239bff0c8d1d2e"
+    },
+    {
+      "name": "reel-cover.png",
+      "bytes": 323099,
+      "sha256": "d9d494c0c15abd4915e1c4b3d57ae9cf3af8b00112d1106edc12b7016290575c"
+    },
+    {
+      "name": "original-music.wav",
+      "bytes": 1472044,
+      "sha256": "37a2e061cc8a32accb288a39dd9263947e8f0c226431bce4e0332cf3c3cf1995"
+    }
+  ]
+}
