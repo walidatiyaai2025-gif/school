@@ -1,0 +1,29 @@
+name: School PDF scoped Composer security lock refresh
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/pr-composer-security-lock-refresh.yml'
+permissions:
+  contents: read
+jobs:
+  lock-refresh:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/schoolpdf-consent-safe-push-force-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          extensions: mbstring, zip, sodium
+      - name: Refresh only vulnerable packages and review advisory impact
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          composer update laravel/framework guzzlehttp/guzzle --with-all-dependencies --no-install --no-interaction
+          composer audit --locked --no-interaction
+          echo 'SCHOOLPDF_LOCK_BEGIN'
+          cat composer.lock
+          echo 'SCHOOLPDF_LOCK_END'
