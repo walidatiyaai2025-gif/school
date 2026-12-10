@@ -1,0 +1,207 @@
+name: School PDF 1.1.7 build12 - Sign verified Google Play AAB
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/schoolpdf-sign-verified-build12.yml'
+      - 'release-candidates/schoolpdf-android-v1.1.7-build12.json'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/schoolpdf-sign-verified-build12.yml'
+      - 'release-candidates/schoolpdf-android-v1.1.7-build12.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: schoolpdf-secure-sign-build12
+  cancel-in-progress: false
+
+jobs:
+  validate-candidate-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate pinned candidate contract (no secrets)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,re
+          from pathlib import Path
+          c=json.loads(Path('release-candidates/schoolpdf-android-v1.1.7-build12.json').read_text())
+          assert re.fullmatch('[a-f0-9]{40}',c['source_sha'])
+          assert isinstance(c['source_run_id'],int) and c['source_run_id']>0
+          assert c['version_name']=='1.1.7' and c['version_code']==12
+          assert c['application_id']=='com.fiftysols.schoolpdf'
+          assert c['artifact_name']=='SchoolPDF-v1.1.7-build12-AAB-UNSIGNED-NOT-FOR-PLAY'
+          assert c['unsigned_name']=='SchoolPDF-v1.1.7-build12-UNSIGNED-NOT-FOR-PLAY.aab'
+          assert c['signed_name']=='SchoolPDF-v1.1.7-build12-GooglePlay-SIGNED.aab'
+          for key in ('unsigned_name','signed_name'):
+              assert '/' not in c[key] and '..' not in c[key] and '\\' not in c[key]
+          print('Pinned AAB source contract validated; no signing credentials accessed.')
+          PY
+
+  sign-verified-candidate:
+    needs: validate-candidate-config
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SCHOOLPDF_ANDROID_UPLOAD_KEYSTORE_B64: ${{ secrets.SCHOOLPDF_ANDROID_UPLOAD_KEYSTORE_B64 }}
+      SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD }}
+      SCHOOLPDF_ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.SCHOOLPDF_ANDROID_UPLOAD_KEY_ALIAS }}
+      SCHOOLPDF_ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.SCHOOLPDF_ANDROID_UPLOAD_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify exact PR-head workflow and artifact metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,urllib.request
+          from pathlib import Path
+          c=json.loads(Path('release-candidates/schoolpdf-android-v1.1.7-build12.json').read_text())
+          root='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']
+          def api(path):
+              req=urllib.request.Request(root+path,headers={
+                  'Authorization':'Bearer '+os.environ['GH_TOKEN'],
+                  'Accept':'application/vnd.github+json',
+                  'X-GitHub-Api-Version':'2022-11-28',
+                  'User-Agent':'schoolpdf-verified-aab-signer'})
+              with urllib.request.urlopen(req,timeout=45) as response:
+                  return json.load(response)
+          run=api('/actions/runs/'+str(c['source_run_id']))
+          assert run['head_sha']==c['source_sha'], 'Workflow head commit mismatch'
+          assert run['conclusion']=='success', 'Source build not successful'
+          assert run['event']=='pull_request', 'Source workflow event mismatch'
+          assert run['path'].split('@')[0].endswith('.github/workflows/google-play-aab.yml'), 'Wrong build workflow'
+          listing=api('/actions/runs/'+str(c['source_run_id'])+'/artifacts?per_page=100')
+          items=[a for a in listing['artifacts'] if a['name']==c['artifact_name'] and not a['expired']]
+          assert len(items)==1, 'Source artifact missing or ambiguous'
+          a=items[0]
+          assert a['workflow_run']['head_sha']==c['source_sha'], 'Artifact head mismatch'
+          Path('source-artifact-url.txt').write_text(a['archive_download_url'])
+          Path('source-artifact-id.txt').write_text(str(a['id']))
+          print('Verified successful source workflow, exact head SHA and one unexpired unsigned candidate.')
+          PY
+          curl --fail --location --silent --show-error --retry 3 \
+            --connect-timeout 20 --max-time 240 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$(cat source-artifact-url.txt)" -o source-artifact.zip
+      - name: Validate package, checksums, build metadata and Android manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,io,json,zipfile
+          from pathlib import Path
+          c=json.loads(Path('release-candidates/schoolpdf-android-v1.1.7-build12.json').read_text())
+          with zipfile.ZipFile('source-artifact.zip') as z:
+              assert z.testzip() is None, 'Corrupt Actions artifact'
+              names=set(z.namelist())
+              assert {c['unsigned_name'],c['unsigned_name']+'.sha256','BUILD_INFO.json'}<=names
+              data=z.read(c['unsigned_name'])
+              expected=z.read(c['unsigned_name']+'.sha256').decode().split()[0]
+              actual=hashlib.sha256(data).hexdigest()
+              assert actual==expected, 'AAB SHA-256 mismatch'
+              info=json.loads(z.read('BUILD_INFO.json'))
+              assert info['type']=='UNSIGNED_NOT_FOR_GOOGLE_PLAY'
+              assert info['version_name']==c['version_name']
+              assert info['version_code']==c['version_code']
+              assert info['application_id']==c['application_id']
+              assert info['ad_id_permission'] is False
+              assert info['git_sha']==c['artifact_build_sha'], 'Build source merge commit mismatch'
+              assert actual==c['unsigned_sha256'], 'Pinned source bundle digest mismatch'
+          with zipfile.ZipFile(io.BytesIO(data)) as aab:
+              assert aab.testzip() is None, 'Corrupt source AAB'
+              assert 'base/manifest/AndroidManifest.xml' in aab.namelist()
+              manifest=aab.read('base/manifest/AndroidManifest.xml')
+              assert b'com.google.android.gms.permission.AD_ID' not in manifest
+              assert any(n.startswith('base/lib/') and n.endswith('.so') for n in aab.namelist())
+          Path('staging').mkdir()
+          Path('staging',c['unsigned_name']).write_bytes(data)
+          print('Source AAB archive, SHA-256, version, package and no-AD_ID checks passed.')
+          PY
+      - name: Sign with protected upload key and verify exact certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${SCHOOLPDF_ANDROID_UPLOAD_KEYSTORE_B64:?Missing upload keystore}"
+          : "${SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD:?Missing store password}"
+          : "${SCHOOLPDF_ANDROID_UPLOAD_KEY_ALIAS:?Missing upload alias}"
+          : "${SCHOOLPDF_ANDROID_UPLOAD_KEY_PASSWORD:?Missing key password}"
+          keyfile="$RUNNER_TEMP/schoolpdf-upload.jks"
+          trap 'rm -f "$RUNNER_TEMP/schoolpdf-upload.jks"' EXIT
+          printf '%s' "$SCHOOLPDF_ANDROID_UPLOAD_KEYSTORE_B64" | base64 --decode > "$keyfile"
+          chmod 600 "$keyfile"
+          keytool -list -keystore "$keyfile" \
+            -storepass "$SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD" \
+            -alias "$SCHOOLPDF_ANDROID_UPLOAD_KEY_ALIAS" > /dev/null
+          mkdir -p release-out
+          signed=release-out/SchoolPDF-v1.1.7-build12-GooglePlay-SIGNED.aab
+          unsigned=staging/SchoolPDF-v1.1.7-build12-UNSIGNED-NOT-FOR-PLAY.aab
+          jarsigner -keystore "$keyfile" \
+            -storepass "$SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD" \
+            -keypass "$SCHOOLPDF_ANDROID_UPLOAD_KEY_PASSWORD" \
+            -signedjar "$signed" "$unsigned" \
+            "$SCHOOLPDF_ANDROID_UPLOAD_KEY_ALIAS" > "$RUNNER_TEMP/sign-output.txt"
+          jarsigner -verify -strict -verbose -certs \
+            -keystore "$keyfile" \
+            -storepass "$SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD" \
+            "$signed" > "$RUNNER_TEMP/verify-output.txt"
+          grep -Fq 'jar verified.' "$RUNNER_TEMP/verify-output.txt"
+          bundle_cert="$(keytool -printcert -jarfile "$signed" | awk '/SHA256:/{print $2; exit}')"
+          upload_cert="$(keytool -list -v -keystore "$keyfile" \
+            -storepass "$SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD" \
+            -alias "$SCHOOLPDF_ANDROID_UPLOAD_KEY_ALIAS" | awk '/SHA256:/{print $2; exit}')"
+          test -n "$bundle_cert" && test "$bundle_cert" = "$upload_cert"
+          # Prior signed School PDF 1.1.3 and 1.1.4 certificates were independently inspected.
+          expected_cert='CA:FA:36:F8:B1:08:64:D5:7F:FF:0C:29:5E:AA:9F:D4:6C:6C:0C:AD:7B:80:6A:11:EA:84:C5:B1:60:43:C8:7C'
+          test "$bundle_cert" = "$expected_cert" || { echo '::error::Upload certificate differs from prior School PDF signed releases'; exit 1; }
+          echo "Verified signed AAB certificate SHA256: $bundle_cert"
+          (cd release-out && sha256sum SchoolPDF-v1.1.7-build12-GooglePlay-SIGNED.aab > SchoolPDF-v1.1.7-build12-GooglePlay-SIGNED.aab.sha256)
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          c=json.loads(Path('release-candidates/schoolpdf-android-v1.1.7-build12.json').read_text())
+          file=Path('release-out',c['signed_name'])
+          with zipfile.ZipFile(file) as z:
+              assert z.testzip() is None
+              assert any(n.startswith('META-INF/') and n.endswith(('.RSA','.DSA','.EC')) for n in z.namelist())
+          Path('release-out/BUILD_INFO.json').write_text(json.dumps({
+              'source_commit':c['source_sha'],'source_run_id':c['source_run_id'],
+              'source_artifact_id':Path('source-artifact-id.txt').read_text(),
+              'source_artifact_build_sha':c['artifact_build_sha'],
+              'unsigned_sha256':c['unsigned_sha256'],
+              'trusted_signer_commit':os.environ['GITHUB_SHA'],
+              'version_name':c['version_name'],'version_code':c['version_code'],
+              'application_id':c['application_id'],
+              'type':'SIGNED_GOOGLE_PLAY_UPLOAD_CANDIDATE',
+              'production_ads':'nonpersonalized_age_safe_as_built',
+              'ad_id_permission':False,
+              'google_play_upload_cert_match':'NOT_VERIFIED_IN_PLAY_CONSOLE',
+              'play_data_safety_and_families_review':'NOT_VERIFIED',
+              'meta_real_install_attribution':'NOT_VERIFIED'
+          },indent=2)+'\n')
+          print('Signed candidate validated and checksummed. Store approval remains gated.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SchoolPDF-v1.1.7-build12-GooglePlay-AAB-SIGNED
+          path: release-out/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Declare outstanding Google Play release gates
+        run: |
+          {
+            echo '### Signed test candidate produced'
+            echo 'Cryptographic upload-key verification succeeded; see public certificate fingerprint in logs.'
+            echo 'Not a public rollout approval. Compare upload certificate with Google Play Console and verify Data Safety/Families, Play versionCode and Meta live-install attribution.'
+          } >> "$GITHUB_STEP_SUMMARY"
