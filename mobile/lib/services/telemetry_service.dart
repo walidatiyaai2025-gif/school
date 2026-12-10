@@ -65,7 +65,8 @@ class TelemetryService {
       final wantsPush = allowsPush(
         osPermission: notices.permissionGranted,
         connected: notices.pushConnected,
-        serviceUpdates: store.settings.notifyUpdates,
+        serviceUpdates: store.settings.notifyUpdates &&
+            store.settings.serviceUpdatesConsent,
       );
       String? token;
       if (wantsPush) {
