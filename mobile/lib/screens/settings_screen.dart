@@ -302,9 +302,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           trailing: const Icon(Icons.edit_calendar_outlined),
           onTap: _chooseReminderTime,
         ),
-        SwitchListTile.adaptive(value:u.notifyUpdates,
+        SwitchListTile.adaptive(value:u.notifyUpdates && u.serviceUpdatesConsent,
           title:Text(s.t('أخبار الخدمة المهمة','Important service updates')),
-          onChanged:(v)async{u.notifyUpdates=v;await widget.store.saveSettings();
+          onChanged:(v)async{u.notifyUpdates=v;u.serviceUpdatesConsent=v;
+            await widget.store.saveSettings();
             await TelemetryService.sync(widget.store,widget.notifications);
             if(mounted)setState((){});}),
         const SizedBox(height:7),Text(s.t('الإشعارات التي تتطلب إذن النظام لا تعمل دون الموافقة. جميع أدوات PDF ستظل متاحة.',
@@ -346,6 +347,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title:Text(s.t('حذف سجل الجهاز من الخادم','Delete server device record')),
           subtitle:Text(s.t('لا يحذف ملفات PDF من جهازك','Does not delete local PDFs')),
           onTap:()async{u.analyticsConsent=false;u.notifyUpdates=false;
+            u.serviceUpdatesConsent=false;
             await widget.store.saveSettings();
             final deleted=await TelemetryService.unregister();if(mounted){setState((){});feedback(context,deleted?s.t('تم حذف سجل هذا الجهاز','Device record deleted'):s.t('لم يتصل بالخادم؛ سيتم إعادة محاولة الحذف عند التشغيل','Deletion pending; will retry on next launch'));}}),
         const Divider(),
