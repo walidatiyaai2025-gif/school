@@ -1,7 +1,7 @@
 <x-shell title="School PDF — Privacy Policy | سياسة الخصوصية">
 <div class="card" lang="ar">
 <h1>سياسة خصوصية School PDF | Privacy Policy</h1>
-<p class="muted">آخر تحديث: 20 نوفمبر 2026 / Last updated: 20 November 2026</p>
+<p class="muted">آخر تحديث: 10 ديسمبر 2026 / Last updated: 10 December 2026</p>
 <p>التطبيق: <strong>School PDF</strong> · التواصل بشأن الخصوصية: <a href="mailto:{{ config('schoolpdf.support_email') }}">{{ config('schoolpdf.support_email') }}</a></p>
 <h2>البيانات التي تبقى على الهاتف</h2>
 <p>اسم الطالب، الصف، المستوى، المواد، الصور المختارة، المستندات وملفات PDF المنشأة محفوظة محليًا على الجهاز. لا تُرفع صور الواجبات أو مستندات PDF إلى خادم School PDF لإنشاء PDF. عند اختيار التصدير أو المشاركة قد تُرسل نسخة إلى التطبيق أو الخدمة التي يختارها المستخدم وتخضع لسياساتها.</p>
