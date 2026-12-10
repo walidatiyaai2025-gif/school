@@ -171,7 +171,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
                     child: Text(s.t('تحقق مرة أخرى', 'Check again'))),
                 ],
               ))),
-          ))))),
+          )))),
       ]),
       home:Directionality(textDirection:LanguageCatalog.isRtl(code)?TextDirection.rtl:TextDirection.ltr,
         child:store.settings.ready?_main(s):OnboardingScreen(
