@@ -25,7 +25,11 @@ class ConfigController {
                 ])
             : [];
         return response()->json([
-            'app'=>'School PDF','version'=>'1.1.5',
+            'app'=>'School PDF','version'=>'1.1.7',
+            'updates'=>[
+                'min_android_build'=>max(0,(int)config('schoolpdf.min_android_build',0)),
+                'play_store_url'=>'https://play.google.com/store/apps/details?id=com.fiftysols.schoolpdf',
+            ],
             'privacy_url'=>'https://sclpdf.50sols.com/privacy',
             'support_url'=>'https://sclpdf.50sols.com/support',
             'ads'=>[
