@@ -22,8 +22,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool analyticsAllowed=false;
   @override void dispose(){name.dispose();group.dispose();super.dispose();}
   Future<void> _continue()async{
-    if(name.text.trim().isEmpty || group.text.trim().isEmpty || age=='unknown'){
-      feedback(context,S(widget.store.settings.english).t('أدخل الاسم والفصل والفئة العمرية','Complete your name, class and age group'));return;
+    if(name.text.trim().isEmpty || group.text.trim().isEmpty){
+      feedback(context,S(widget.store.settings.english).t('أدخل الاسم والفصل','Complete your name and class'));return;
     }
     widget.store.settings
       ..name=name.text.trim()..schoolClass=group.text.trim()
@@ -73,11 +73,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ?s.t('الفرقة الثالثة - محاسبة - B','Year 3 - Accounting - B')
               :s.t('الصف السادس - A','Grade 6 - A'))),
           const SizedBox(height:17),
-          Text(s.t('الفئة العمرية (لحماية خصوصيتك والإعلانات)','Age group (for privacy and safe ads)'),
+          Text(s.t('الفئة العمرية (اختيارية لحماية الخصوصية)','Age group (optional for privacy)'),
             style:const TextStyle(fontWeight:FontWeight.w700)),
           const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:age,
             items:[
-              DropdownMenuItem(value:'unknown',child:Text(s.t('اختر الفئة العمرية','Choose age group'))),
+              DropdownMenuItem(value:'unknown',child:Text(s.t('أفضل عدم التحديد','Prefer not to say'))),
               DropdownMenuItem(value:'child',child:Text(s.t('أقل من 13 سنة','Under 13'))),
               DropdownMenuItem(value:'teen',child:Text(s.t('من 13 إلى 17 سنة','13 to 17'))),
               DropdownMenuItem(value:'adult',child:Text(s.t('18 سنة فأكثر','18 or older'))),
