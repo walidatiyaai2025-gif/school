@@ -1,0 +1,12 @@
+{
+  "source_sha": "c0017efa287894c1ac8287e56cd5dc24673581db",
+  "source_run_id": 48592544124,
+  "artifact_build_sha": "894a31dc3bbda85f40cc5f3b7230642c34ce7c69",
+  "unsigned_sha256": "4bdcad634bbf03ca940de6522bb7321b7cf05c77800b5a5e6d1b4f48bb844fe8",
+  "artifact_name": "SchoolPDF-v1.1.7-build12-AAB-UNSIGNED-NOT-FOR-PLAY",
+  "unsigned_name": "SchoolPDF-v1.1.7-build12-UNSIGNED-NOT-FOR-PLAY.aab",
+  "signed_name": "SchoolPDF-v1.1.7-build12-GooglePlay-SIGNED.aab",
+  "version_name": "1.1.7",
+  "version_code": 12,
+  "application_id": "com.fiftysols.schoolpdf"
+}
