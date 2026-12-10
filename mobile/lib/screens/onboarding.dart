@@ -20,6 +20,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late String age=widget.store.settings.ageGroup;
   int step=0;bool busy=false;
   bool analyticsAllowed=false;
+  bool updatesOptIn=false;
   @override void dispose(){name.dispose();group.dispose();super.dispose();}
   Future<void> _continue()async{
     if(name.text.trim().isEmpty || group.text.trim().isEmpty){
@@ -38,6 +39,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         if(mounted)feedback(context,S(widget.store.settings.english).t('يمكنك تفعيل الإشعارات لاحقًا من إعدادات الهاتف','You can enable notifications later in your device settings'));
       }
     }
+    widget.store.settings.serviceUpdatesConsent=updatesOptIn;
     widget.store.settings.introDone=true;
     await widget.store.saveSettings();
     await TelemetryService.sync(widget.store,widget.notifications);
@@ -105,6 +107,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         InfoBanner(text:s.t('فعّل إشعارات الجهاز لتصلك تنبيهات اكتمال PDF وتذكيرات الدراسة. يمكنك استخدام أدوات PDF حتى إذا رفضت الإذن.',
           'Enable device notifications for completed PDFs and study reminders. PDF tools work even if you decline.'),
           icon:Icons.notifications_none),
+        const SizedBox(height:12),CheckboxListTile.adaptive(
+          value:updatesOptIn,
+          onChanged:busy?null:(v)=>setState(()=>updatesOptIn=v??false),
+          title:Text(s.t('أخبار الخدمة المهمة','Important service updates'))),
         const SizedBox(height:25),FilledButton.icon(onPressed:busy?null:()=>_finish(request:true),
           icon:const Icon(Icons.notifications_active),label:Text(s.t('تفعيل الإشعارات','Enable notifications'))),
         const SizedBox(height:12),TextButton(onPressed:busy?null:()=>_finish(request:false),
