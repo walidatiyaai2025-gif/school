@@ -1,0 +1,12 @@
+{
+  "source_sha": "a842c699d9bdaeedb858a9e3a553849de57fe958",
+  "source_run_id": 48752467491,
+  "artifact_build_sha": "0000000000000000000000000000000000000000",
+  "unsigned_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "artifact_name": "SchoolPDF-v1.1.8-build13-AAB-UNSIGNED-NOT-FOR-PLAY",
+  "unsigned_name": "SchoolPDF-v1.1.8-build13-UNSIGNED-NOT-FOR-PLAY.aab",
+  "signed_name": "SchoolPDF-v1.1.8-build13-GooglePlay-SIGNED.aab",
+  "version_name": "1.1.8",
+  "version_code": 13,
+  "application_id": "com.fiftysols.schoolpdf"
+}
