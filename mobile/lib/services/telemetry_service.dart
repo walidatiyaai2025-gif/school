@@ -13,7 +13,7 @@ import 'notifications_service.dart';
 class TelemetryService {
   static const api = String.fromEnvironment('SCHOOLPDF_API_BASE',
       defaultValue: 'https://sclpdf.50sols.com/api');
-  static const version = '1.1.7';
+  static const version = '1.1.8';
   static bool _sending = false;
   static bool allowsAnalytics(String age, bool consent) => age == 'adult' && consent;
   static bool allowsPush({required bool osPermission, required bool connected,
