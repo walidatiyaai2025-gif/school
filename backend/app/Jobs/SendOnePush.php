@@ -11,7 +11,7 @@ class SendOnePush implements ShouldQueue {
   if(!$delivery||$delivery->status!=='queued')return;
   $campaign=$delivery->campaign;$device=$delivery->device;
   try {
-   if(!$device||!$device->analytics_consent||!$device->push_opt_in||!$device->notifications_enabled||!$device->fcm_token)
+   if(!$device||!$device->push_opt_in||!$device->notifications_enabled||!$device->fcm_token)
      throw new \RuntimeException('Token withdrawn or missing');
    $message=$fcm->send($device->fcm_token,$campaign->title,$campaign->body);
    $delivery->update(['status'=>'sent','provider_message_id'=>$message]);

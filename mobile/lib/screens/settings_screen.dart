@@ -302,9 +302,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           trailing: const Icon(Icons.edit_calendar_outlined),
           onTap: _chooseReminderTime,
         ),
-        SwitchListTile.adaptive(value:u.notifyUpdates,
+        SwitchListTile.adaptive(value:u.notifyUpdates && u.serviceUpdatesConsent,
           title:Text(s.t('أخبار الخدمة المهمة','Important service updates')),
-          onChanged:(v)async{u.notifyUpdates=v;await widget.store.saveSettings();setState((){});}),
+          onChanged:(v)async{u.notifyUpdates=v;u.serviceUpdatesConsent=v;
+            await widget.store.saveSettings();
+            await TelemetryService.sync(widget.store,widget.notifications);
+            if(mounted)setState((){});}),
         const SizedBox(height:7),Text(s.t('الإشعارات التي تتطلب إذن النظام لا تعمل دون الموافقة. جميع أدوات PDF ستظل متاحة.',
           'Permission-dependent notifications are unavailable without approval. PDF tools remain available.'),
           style:const TextStyle(fontSize:11,color:Brand.muted)),
@@ -326,22 +329,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             DropdownMenuItem(value:'teen',child:Text(s.t('13-17','13-17'))),
             DropdownMenuItem(value:'adult',child:Text(s.t('18+','18+'))),
           ],onChanged:(v)async{if(v!=null){u.ageGroup=v;
-            if(v!='adult') {u.analyticsConsent=false;await TelemetryService.unregister();}
-            await widget.store.saveSettings();setState((){});}})),
+            if(v!='adult') u.analyticsConsent=false;
+            await widget.store.saveSettings();
+            await TelemetryService.sync(widget.store,widget.notifications);
+            if(mounted)setState((){});}})),
         if(u.ageGroup=='adult') SwitchListTile.adaptive(
           value:u.analyticsConsent,
           title:Text(s.t('إحصاءات أجهزة مجهولة','Anonymous install analytics')),
           subtitle:Text(s.t('عدد الأجهزة والدولة التقريبية فقط؛ اختياري','Approximate country and device counts; optional')),
           onChanged:(v)async{u.analyticsConsent=v;await widget.store.saveSettings();
-            if(v){await TelemetryService.sync(widget.store,widget.notifications);}
-            else {await TelemetryService.unregister();} if(mounted)setState((){});}),
+            await TelemetryService.sync(widget.store,widget.notifications);
+            if(mounted)setState((){});}),
         ListTile(leading:const Icon(Icons.privacy_tip_outlined),
           title:Text(s.t('سياسة الخصوصية','Privacy policy')),
           onTap:()=>launchUrl(Uri.https('sclpdf.50sols.com','/privacy',{'lang':widget.store.settings.english?'en':'ar'}),mode:LaunchMode.externalApplication)),
         ListTile(leading:const Icon(Icons.delete_outline),
           title:Text(s.t('حذف سجل الجهاز من الخادم','Delete server device record')),
           subtitle:Text(s.t('لا يحذف ملفات PDF من جهازك','Does not delete local PDFs')),
-          onTap:()async{u.analyticsConsent=false;await widget.store.saveSettings();
+          onTap:()async{u.analyticsConsent=false;u.notifyUpdates=false;
+            u.serviceUpdatesConsent=false;
+            await widget.store.saveSettings();
             final deleted=await TelemetryService.unregister();if(mounted){setState((){});feedback(context,deleted?s.t('تم حذف سجل هذا الجهاز','Device record deleted'):s.t('لم يتصل بالخادم؛ سيتم إعادة محاولة الحذف عند التشغيل','Deletion pending; will retry on next launch'));}}),
         const Divider(),
         ListTile(

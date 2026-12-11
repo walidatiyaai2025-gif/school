@@ -65,14 +65,8 @@ class GameInterstitialAds {
         _loading = false;
         return;
       }
-      final child = FamiliesAdPolicy.forAgeGroup(ageGroup) ==
-          FamiliesAgeTreatment.child;
-      await MobileAds.instance.updateRequestConfiguration(RequestConfiguration(
-        ageRestrictedTreatment: child
-            ? AgeRestrictedTreatment.child
-            : AgeRestrictedTreatment.unspecified,
-        maxAdContentRating: MaxAdContentRating.g,
-      ));
+      await MobileAds.instance.updateRequestConfiguration(
+          FamiliesAdPolicy.requestConfiguration(ageGroup));
       if (!await SchoolAdPrivacy.privacyEligible(ageGroup) || _disposed) {
         _loading = false;
         return;

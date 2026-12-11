@@ -237,16 +237,10 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
     final age = _age;
     final requestedWidth = _bannerWidth;
     try {
-      final children = FamiliesAdPolicy.forAgeGroup(age) ==
-          FamiliesAgeTreatment.child;
-      // Before ANY Mobile Ads SDK initialization or ad request, constrain
-      // global treatment. All banners are nonpersonalized and rated G.
-      await MobileAds.instance.updateRequestConfiguration(RequestConfiguration(
-        ageRestrictedTreatment: children
-            ? AgeRestrictedTreatment.child
-            : AgeRestrictedTreatment.unspecified,
-        maxAdContentRating: MaxAdContentRating.g,
-      ));
+      // Apply the same G-rated SDK cap across every ad format. Teen age
+      // treatment is distinct from child treatment, with TFUA still enabled.
+      await MobileAds.instance.updateRequestConfiguration(
+          FamiliesAdPolicy.requestConfiguration(age));
       final privacyReady = await _privacyEligible();
       if (!mounted || generation != _generation ||
           age != _age || !_eligible) return;
