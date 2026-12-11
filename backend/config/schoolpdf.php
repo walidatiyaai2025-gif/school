@@ -6,6 +6,8 @@ return [
  'firebase_project'=>env('SCHOOLPDF_FIREBASE_PROJECT_ID',''),
  'service_account_file'=>env('SCHOOLPDF_GOOGLE_SERVICE_ACCOUNT_FILE',''),
  'ads_emergency_stop'=>(bool)env('SCHOOLPDF_ADS_EMERGENCY_STOP',false),
+ // Remains 0 until the signed new bundle is actually published to Google Play.
+ 'min_android_build'=>(int)env('SCHOOLPDF_MIN_ANDROID_BUILD',0),
  // Compatibility with older .env files. Ad activation is now DB-policy
  // approved by Super Admin; these legacy flags are not activation switches.
  'allow_ads'=>(bool)env('SCHOOLPDF_ALLOW_ADS',false),

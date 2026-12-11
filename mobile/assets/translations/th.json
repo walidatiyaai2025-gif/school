@@ -328,5 +328,12 @@
   "s": "ส",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "Update on Google Play": "อัปเดตผ่าน Google Play",
+  "Please update from Google Play to continue. Your local PDFs are preserved.": "โปรดอัปเดตจาก Google Play เพื่อใช้งานต่อ ไฟล์ PDF ในอุปกรณ์ของคุณจะยังอยู่ครบ",
+  "Prefer not to say": "ไม่ประสงค์ระบุ",
+  "School PDF update required": "จำเป็นต้องอัปเดต School PDF",
+  "Complete your name and class": "กรอกชื่อและชั้นเรียนของคุณ",
+  "Age group (optional for privacy)": "กลุ่มอายุ (ไม่บังคับ เพื่อความเป็นส่วนตัว)",
+  "Check again": "ตรวจสอบอีกครั้ง"
 }

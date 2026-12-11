@@ -19,6 +19,8 @@ import 'screens/play_screen.dart';
 import 'services/ads_service.dart';
 import 'widgets/footer_3d_icon.dart';
 import 'services/telemetry_service.dart';
+import 'services/update_gate.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +48,16 @@ class SchoolPdfApp extends StatefulWidget {
 class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver {
   int tab=0;
   bool _overlayFlowOpen = false;
+  bool _updateRequired = false;
+  bool _checkingUpdate = false;
+  Future<void> _checkForRequiredUpdate() async {
+    if (_checkingUpdate) return;
+    _checkingUpdate = true;
+    try {
+      final required = await UpdateGate.check();
+      if (required != null && mounted) setState(() => _updateRequired = required);
+    } finally { _checkingUpdate = false; }
+  }
   StreamSubscription<String>? incomingSubscription;
   String? pendingIncoming;
   void openIncoming(String path) {
@@ -68,6 +80,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     widget.notifications.onTokenRefresh=(_) {TelemetryService.sync(widget.store,widget.notifications);};
     WidgetsBinding.instance.addPostFrameCallback((_) {
       TelemetryService.sync(widget.store, widget.notifications);
+      _checkForRequiredUpdate();
       if (!widget.store.settings.ready) return;
       final initialId = widget.notifications.initialDocumentId;
       if (initialId != null) {
@@ -95,6 +108,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed){
+      _checkForRequiredUpdate();
       widget.notifications.refreshPermissionStatus().then((_) {
         TelemetryService.sync(widget.store,widget.notifications);
         if(mounted)setState((){});
@@ -122,14 +136,42 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         GlobalWidgetsLocalizations.delegate,GlobalCupertinoLocalizations.delegate],
       theme:Brand.theme,
       // Single native banner outside Navigator survives tabs and game routes.
-      builder: (context, navigator) => Column(children: [
-        Expanded(child: navigator ?? const SizedBox.shrink()),
-        if (store.settings.ready)
-          Offstage(
-            offstage: _overlayFlowOpen,
-            child: SchoolBanner(
-              key: const Key('persistent-school-banner'), store: store),
-          ),
+      builder: (context, navigator) => Stack(children: [
+        Column(children: [
+          Expanded(child: navigator ?? const SizedBox.shrink()),
+          if (store.settings.ready && !_updateRequired)
+            Offstage(
+              offstage: _overlayFlowOpen,
+              child: SchoolBanner(
+                key: const Key('persistent-school-banner'), store: store),
+            ),
+        ]),
+        if (_updateRequired) Positioned.fill(child: Directionality(
+          textDirection: LanguageCatalog.isRtl(code) ? TextDirection.rtl : TextDirection.ltr,
+          child: Material(color: Colors.white, child: SafeArea(child: Center(
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380),
+              child: Padding(padding: const EdgeInsets.all(24), child: Column(
+                mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.system_update_rounded, size: 72, color: Brand.blue),
+                  const SizedBox(height: 22),
+                  Text(s.t('تحديث ضروري لتطبيق School PDF', 'School PDF update required'),
+                    textAlign: TextAlign.center, style: const TextStyle(
+                    fontSize: 22, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  Text(s.t('لتكمل استخدام التطبيق، حدّثه من Google Play. ملفاتك محفوظة.',
+                    'Please update from Google Play to continue. Your local PDFs are preserved.'),
+                    textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  FilledButton.icon(onPressed: () => launchUrl(UpdateGate.playStoreUrl,
+                    mode: LaunchMode.externalApplication),
+                    icon: const Icon(Icons.open_in_new),
+                    label: Text(s.t('تحديث من Google Play', 'Update on Google Play'))),
+                  const SizedBox(height: 12),
+                  TextButton(onPressed: _checkForRequiredUpdate,
+                    child: Text(s.t('تحقق مرة أخرى', 'Check again'))),
+                ],
+              ))),
+          ))))),
       ]),
       home:Directionality(textDirection:LanguageCatalog.isRtl(code)?TextDirection.rtl:TextDirection.ltr,
         child:store.settings.ready?_main(s):OnboardingScreen(

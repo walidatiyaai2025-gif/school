@@ -328,5 +328,12 @@
   "s": "S",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "Update on Google Play": "Google Play'den güncelle",
+  "Please update from Google Play to continue. Your local PDFs are preserved.": "Devam etmek için Google Play'den güncelleyin. Cihazınızdaki PDF dosyaları korunacaktır.",
+  "Prefer not to say": "Belirtmek istemiyorum",
+  "School PDF update required": "School PDF güncellemesi gerekli",
+  "Complete your name and class": "Adınızı ve sınıfınızı girin",
+  "Age group (optional for privacy)": "Yaş grubu (gizlilik için isteğe bağlı)",
+  "Check again": "Tekrar kontrol et"
 }

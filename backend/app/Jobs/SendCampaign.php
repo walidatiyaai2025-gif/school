@@ -9,7 +9,7 @@ class SendCampaign implements ShouldQueue {
  public function handle(): void {
   $campaign=PushCampaign::findOrFail($this->campaignId);
   if($campaign->status!=='queued')return;
-  $query=DeviceRegistration::query()->where('analytics_consent',true)->where('notifications_enabled',true)
+  $query=DeviceRegistration::query()->where('notifications_enabled',true)
    ->where('push_opt_in',true)->whereNotNull('fcm_token');
   if($campaign->country_code)$query->where('country_code',$campaign->country_code);
   $count=(clone $query)->count();
