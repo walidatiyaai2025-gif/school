@@ -117,11 +117,11 @@ jobs:
       - name: Audit Families-safe Flutter source and resolved Google SDK
         working-directory: mobile
         run: |
-          grep -q 'AgeRestrictedTreatment.child' lib/services/ads_service.dart
-          grep -q 'MaxAdContentRating.g' lib/services/ads_service.dart
+          grep -q 'AgeRestrictedTreatment.child' lib/services/families_ad_policy.dart
+          grep -q 'MaxAdContentRating.g' lib/services/families_ad_policy.dart
           grep -q 'nonPersonalizedAds: true' lib/services/ads_service.dart
           grep -q 'tagForUnderAgeOfConsent:' lib/services/ads_service.dart
-          grep -q 'FamiliesAdPolicy.forAgeGroup' lib/services/ads_service.dart
+          grep -q 'FamiliesAdPolicy.forAgeGroup' lib/services/families_ad_policy.dart
           (cd android && ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --console=plain) > /tmp/schoolpdf-deps.txt
           grep -E 'com.google.android.gms:play-services-ads:2[0-9]' /tmp/schoolpdf-deps.txt
           ! grep -Ei 'com.(applovin|unity3d.ads|facebook.android:audience-network|ironsource|mbridge)' /tmp/schoolpdf-deps.txt
