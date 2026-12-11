@@ -147,10 +147,8 @@ class GameRewardedAssist {
     final debugOverride = kDebugMode && _debugAds;
     if (unit == null && !debugOverride) return false;
     try {
-      await MobileAds.instance.updateRequestConfiguration(RequestConfiguration(
-        maxAdContentRating: MaxAdContentRating.g,
-        ageRestrictedTreatment: AgeRestrictedTreatment.unspecified,
-      ));
+      await MobileAds.instance.updateRequestConfiguration(
+          FamiliesAdPolicy.requestConfiguration(ageGroup));
       if (!await SchoolAdPrivacy.privacyEligible(ageGroup) || !canApply()) {
         return false;
       }
