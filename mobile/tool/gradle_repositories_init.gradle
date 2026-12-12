@@ -1,5 +1,8 @@
 // GitHub Actions only: Gradle plugin resolution for Flutter's included build.
-// Use official Gradle Plugin Portal first. The Flutter 3.47.9 composite
+// Prefer Google Cloud's officially documented Maven Central mirror before
+// Maven Central/Plugin Portal to avoid HTTP 429 on shared CI runner IPs.
+// https://docs.cloud.google.com/docs/buildpacks/java
+// The Flutter 3.47.9 composite
 // build applies org.gradle.kotlin.kotlin-dsl:6.4.2; on fresh GH runners,
 // resolving its *plugin marker* has intermittently failed despite its
 // implementation being published. Resolve that one plugin directly to its
@@ -8,9 +11,12 @@
 gradle.beforeSettings { settings ->
     settings.pluginManagement {
         repositories {
+            maven {
+                url "https://maven-central.storage-download.googleapis.com/maven2/"
+            }
+            google()
             gradlePluginPortal()
             mavenCentral()
-            google()
         }
         resolutionStrategy.eachPlugin { details ->
             if (details.requested.id.id == "org.gradle.kotlin.kotlin-dsl" &&
@@ -22,8 +28,11 @@ gradle.beforeSettings { settings ->
 }
 gradle.beforeProject { project ->
     project.buildscript.repositories {
+        maven {
+            url "https://maven-central.storage-download.googleapis.com/maven2/"
+        }
+        google()
         gradlePluginPortal()
         mavenCentral()
-        google()
     }
 }
