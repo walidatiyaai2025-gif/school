@@ -53,8 +53,9 @@ class StudentController {
       'answers'=>json_decode($submission->answers,true)]:null];
  }
  private function submitAnswers(Request $r,int $id,object $s): array {
-  $validated=$r->validate(['answers'=>'required|array','answers.*'=>'required|integer|min:0|max:5']);
+  // Authorize assignment membership before validating even malformed answers.
   $a=$this->assignment($id,$s);
+  $validated=$r->validate(['answers'=>'required|array','answers.*'=>'required|integer|min:0|max:5']);
   abort_if($a->due_at && now()->greaterThan($a->due_at),422,'HOMEWORK_CLOSED');
   $questions=DB::table('homework_items')->where('assignment_id',$id)->get();
   abort_if($questions->isEmpty(),422,'HOMEWORK_EMPTY');
