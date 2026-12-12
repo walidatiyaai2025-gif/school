@@ -1,19 +1,32 @@
-// GitHub Actions only: Gradle plugin resolution for Flutter's included build.
-// Prefer Google Cloud's officially documented Maven Central mirror before
-// Maven Central/Plugin Portal to avoid HTTP 429 on shared CI runner IPs.
-// https://docs.cloud.google.com/docs/buildpacks/java
-// The Flutter 3.47.9 composite
-// build applies org.gradle.kotlin.kotlin-dsl:6.4.2; on fresh GH runners,
-// resolving its *plugin marker* has intermittently failed despite its
-// implementation being published. Resolve that one plugin directly to its
-// official implementation module instead of depending on the marker redirect.
-// Do not change Android's Flutter/Kotlin or production Gradle versions.
+// GitHub CI only: keep dependency requests away from rate-limited Maven
+// Central endpoints on shared runners. This applies to Flutter's INCLUDED
+// Gradle build as well as the app build and settings/plugin lookups.
+// Google's mirror is an officially hosted mirror of Maven Central; original
+// Gradle Plugin Portal and Google Android Maven remain available as fallbacks.
+// Reference: https://docs.cloud.google.com/docs/buildpacks/java
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def centralMirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+
+// Gradle included builds frequently add mavenCentral() AFTER project creation,
+// which bypasses simply adding a preferred repository earlier. Retarget both
+// existing and subsequently added Maven Central repository objects instead.
+def replaceCentral = { repos ->
+    repos.all { repository ->
+        if (repository instanceof MavenArtifactRepository) {
+            def hostname = repository.url?.host?.toLowerCase()
+            if (hostname in ["repo.maven.apache.org", "repo1.maven.org",
+                             "repo.maven.org"]) {
+                repository.setUrl(centralMirror)
+            }
+        }
+    }
+}
+
 gradle.beforeSettings { settings ->
     settings.pluginManagement {
         repositories {
-            maven {
-                url "https://maven-central.storage-download.googleapis.com/maven2/"
-            }
+            maven { url centralMirror }
             google()
             gradlePluginPortal()
             mavenCentral()
@@ -25,14 +38,16 @@ gradle.beforeSettings { settings ->
             }
         }
     }
+    replaceCentral(settings.pluginManagement.repositories)
+    replaceCentral(settings.dependencyResolutionManagement.repositories)
 }
 gradle.beforeProject { project ->
     project.buildscript.repositories {
-        maven {
-            url "https://maven-central.storage-download.googleapis.com/maven2/"
-        }
+        maven { url centralMirror }
         google()
         gradlePluginPortal()
         mavenCentral()
     }
+    replaceCentral(project.buildscript.repositories)
+    replaceCentral(project.repositories)
 }
