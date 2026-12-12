@@ -17,6 +17,7 @@ import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/play_screen.dart';
 import 'screens/homework_screen.dart';
+import 'services/pdf_reading_session.dart';
 import 'services/ads_service.dart';
 import 'widgets/footer_3d_icon.dart';
 import 'services/telemetry_service.dart';
@@ -49,6 +50,31 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   bool _overlayFlowOpen = false;
   StreamSubscription<String>? incomingSubscription;
   String? pendingIncoming;
+  bool _readerResumeChecked = false;
+
+  void _resumePdfReaderIfNeeded() {
+    if (_readerResumeChecked) return;
+    _readerResumeChecked = true;
+    if (!widget.store.settings.ready || pendingIncoming != null) return;
+    PdfReadingSession.active().then((saved) {
+      if (!mounted || saved == null || pendingIncoming != null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || pendingIncoming != null) return;
+        final navigator = navKey.currentState;
+        if (navigator == null) return;
+        final records = widget.store.records
+            .where((record) => record.id == saved.recordId);
+        navigator.push(MaterialPageRoute<void>(builder: (_) =>
+          records.isNotEmpty
+            ? PdfDetailScreen(store: widget.store, recordId: records.first.id)
+            : IncomingDocumentScreen(
+                path: saved.path, english: widget.store.settings.english)));
+      });
+    }).catchError((Object _) {
+      // A corrupted or inaccessible prior file must not block the app.
+    });
+  }
+
   void openIncoming(String path) {
     if (!mounted) return;
     if (!widget.store.settings.ready) { pendingIncoming = path; return; }
@@ -64,8 +90,14 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     widget.store.addListener(_updated);
     incomingSubscription = IncomingDocuments.events.stream.listen(openIncoming);
     IncomingDocuments.initialize().then((path) {
-      if (path != null) openIncoming(path);
-    }).catchError((Object _) {});
+      if (path != null) {
+        openIncoming(path);
+      } else {
+        _resumePdfReaderIfNeeded();
+      }
+    }).catchError((Object _) {
+      _resumePdfReaderIfNeeded();
+    });
     widget.notifications.onTokenRefresh=(_) {TelemetryService.sync(widget.store,widget.notifications);};
     WidgetsBinding.instance.addPostFrameCallback((_) {
       TelemetryService.sync(widget.store, widget.notifications);
