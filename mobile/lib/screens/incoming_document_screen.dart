@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../services/pdf_reading_session.dart';
 import '../widgets/resumable_pdf_reader.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:printing/printing.dart';
 import '../services/incoming_documents.dart';
 import '../services/office_text_reader.dart';
 import '../services/office_conversion_service.dart';
@@ -192,7 +193,29 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
         }
       },
       child: Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(title), actions: [
+        // PdfPreview previously provided sharing by default. Preserve it.
+        if (ext == 'pdf' || convertedPath != null)
+          IconButton(
+            tooltip: S(english).t('مشاركة', 'Share'),
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () async {
+              final pdf = File(convertedPath ?? path);
+              try {
+                await Printing.sharePdf(
+                  bytes: await pdf.readAsBytes(),
+                  filename: pdf.uri.pathSegments.last,
+                );
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(S(english).t('حدث خطأ. جرّب مرة أخرى.',
+                    'Something went wrong. Please retry.')),
+                ));
+              }
+            },
+          ),
+      ]),
       body: FutureBuilder<bool>(
         future: file.exists(),
         builder: (context, snapshot) {
