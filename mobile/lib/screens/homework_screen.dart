@@ -248,10 +248,11 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
               RadioListTile<int>(dense:true,
                 title:Text(questions[i]['options'][j].toString()),
                 value:j,
-                groupValue:submitted is Map
-                  ? previous?[questions[i]['id'].toString()] as int?
+                groupValue: submitted is Map
+                  ? (previous == null ? null :
+                    previous[questions[i]['id'].toString()] as int?)
                   : answers[questions[i]['id'].toString()],
-                onChanged:submitted is Map?null:(value){
+                onChanged: submitted is Map ? null : (int? value) {
                   if(value!=null)setState(()=>
                     answers[questions[i]['id'].toString()]=value);}),
             if(submitted is Map)Text(
