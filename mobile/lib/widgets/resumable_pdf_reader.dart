@@ -10,7 +10,14 @@ import '../services/pdf_reading_session.dart';
 /// Consistent one-based page numbering across the reader, dialog and storage.
 class PdfPageTarget {
   static int? parse(String text, int count) {
-    final page = int.tryParse(text.trim());
+    // Accept Western, Arabic-Indic and Eastern Arabic/Persian numerals.
+    final digits = text.trim().replaceAllMapped(
+      RegExp(r'[٠-٩۰-۹]'), (match) {
+        final code = match.group(0)!.codeUnitAt(0);
+        final value = code >= 0x06F0 ? code - 0x06F0 : code - 0x0660;
+        return value.toString();
+      });
+    final page = int.tryParse(digits);
     if (page == null || page < 1 || count < 1 || page > count) {
       return null;
     }
@@ -143,7 +150,8 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
               controller: field,
               autofocus: true,
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              inputFormatters: [FilteringTextInputFormatter.allow(
+                RegExp(r'[0-9٠-٩۰-۹]'))],
               maxLength: 6,
               decoration: InputDecoration(
                 labelText: _t('رقم الصفحة', 'Page number'),
