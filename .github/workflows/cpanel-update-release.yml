@@ -64,7 +64,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: SchoolPDF-Setup-v1.1.11-VERIFIED
-          run-id: 48307284053
+          run-id: 48341893235
           github-token: ${{ github.token }}
           path: previous
       - uses: shivammathur/setup-php@v2
@@ -85,7 +85,7 @@ jobs:
               assert z.testzip() is None
               j=json.loads(z.read('SETUP_MANIFEST.json'))
               assert j['kind']=='fresh-install' and j['version']=='1.1.11'
-              assert j['git_sha']=='26fbd751571ee985ed8e46c2da178c4130e2b562'
+              assert j['git_sha']=='81862d552aaa1534982889b19fba00e83760e0b5'
               assert j['signed_updates'] is True
               prior_lock=hashlib.sha256(z.read('composer.lock')).hexdigest()
               match=re.search(r'SCHOOLPDF_ED25519_UPDATE_PUBLIC_KEY="([^"]+)"',z.read('.env.example').decode())
@@ -224,7 +224,7 @@ jobs:
       SCHOOLPDF_TEST_RESTORE_DATABASE: schoolpdf_restore_ci
       SCHOOLPDF_TEST_RESTORE_PORT: '3307'
       SCHOOLPDF_PRODUCTION_INSTALL_SMOKE: '1'
-      SCHOOLPDF_EXPECTED_SETUP_SHA: 26fbd751571ee985ed8e46c2da178c4130e2b562
+      SCHOOLPDF_EXPECTED_SETUP_SHA: 81862d552aaa1534982889b19fba00e83760e0b5
       SCHOOLPDF_REAL_UPDATE_TARGET_VERSION: '1.1.12'
       SCHOOLPDF_REQUIRE_KEY_MATCH: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
     steps:
@@ -236,7 +236,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: SchoolPDF-Setup-v1.1.11-VERIFIED
-          run-id: 48307284053
+          run-id: 48341893235
           github-token: ${{ github.token }}
           path: previous
       - uses: shivammathur/setup-php@v2
