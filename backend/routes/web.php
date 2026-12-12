@@ -52,3 +52,33 @@ Route::get('/marketing-media/{token}',[MarketingImageController::class,'uploaded
 Route::get('/sitemap.xml',[MarketingController::class,'sitemap'])->name('marketing.sitemap');
 Route::get('/{locale}',[MarketingController::class,'page'])->where('locale','ar|en|id|hi|pt-BR|es-419|vi|bn|tr|ur|th|fr|de|fil')->name('marketing.home');
 Route::get('/{locale}/{slug}',[MarketingController::class,'page'])->where(['locale'=>'ar|en|id|hi|pt-BR|es-419|vi|bn|tr|ur|th|fr|de|fil','slug'=>'[a-z0-9-]+'])->name('marketing.page');
+
+
+// The teacher/student portal is separate from the super-admin dashboard.
+Route::middleware('installed')->group(function () {
+ Route::get('/teacher/login',[\App\Http\Controllers\Homework\TeacherController::class,'loginPage'])->name('homework.teacher.login');
+ Route::post('/teacher/login',[\App\Http\Controllers\Homework\TeacherController::class,'login'])->middleware('throttle:5,1')->name('homework.teacher.login.post');
+ Route::get('/teacher/signup',[\App\Http\Controllers\Homework\TeacherController::class,'signupPage'])->name('homework.teacher.signup');
+ Route::post('/teacher/signup',[\App\Http\Controllers\Homework\TeacherController::class,'signup'])->middleware('throttle:3,1')->name('homework.teacher.signup.post');
+ Route::prefix('teacher')->middleware('teacher')->group(function(){
+  Route::get('/',[\App\Http\Controllers\Homework\TeacherController::class,'dashboard'])->name('homework.teacher.dashboard');
+  Route::post('/logout',[\App\Http\Controllers\Homework\TeacherController::class,'logout'])->name('homework.teacher.logout');
+  Route::post('/groups',[\App\Http\Controllers\Homework\TeacherController::class,'storeGroup'])->name('homework.groups.create');
+  Route::delete('/groups/{group}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteGroup'])->name('homework.groups.delete');
+  Route::post('/groups/{group}/students',[\App\Http\Controllers\Homework\TeacherController::class,'storeStudent'])->name('homework.students.create');
+  Route::delete('/groups/{group}/students/{student}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteStudent'])->name('homework.students.delete');
+  Route::post('/groups/{group}/students/{student}/password',[\App\Http\Controllers\Homework\TeacherController::class,'resetStudent'])->name('homework.students.password');
+  Route::post('/groups/{group}/students/{student}/logout',[\App\Http\Controllers\Homework\TeacherController::class,'revokeStudent'])->name('homework.students.logout');
+  Route::post('/questions',[\App\Http\Controllers\Homework\TeacherController::class,'storeQuestion'])->name('homework.questions.create');
+  Route::delete('/questions/{question}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteQuestion'])->name('homework.questions.delete');
+  Route::post('/assignments',[\App\Http\Controllers\Homework\TeacherController::class,'storeAssignment'])->name('homework.assignments.create');
+  Route::post('/assignments/{assignment}/publish',[\App\Http\Controllers\Homework\TeacherController::class,'publish'])->name('homework.assignments.publish');
+  Route::delete('/assignments/{assignment}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteAssignment'])->name('homework.assignments.delete');
+ });
+ Route::get('/student/login',[\App\Http\Controllers\Homework\StudentController::class,'loginPage'])->name('homework.student.login');
+ Route::post('/student/login',[\App\Http\Controllers\Homework\StudentController::class,'login'])->middleware('throttle:8,1')->name('homework.student.login.post');
+ Route::get('/student',[\App\Http\Controllers\Homework\StudentController::class,'dashboard'])->name('homework.student.dashboard');
+ Route::get('/student/homework/{assignment}',[\App\Http\Controllers\Homework\StudentController::class,'show'])->name('homework.student.show');
+ Route::post('/student/homework/{assignment}/submit',[\App\Http\Controllers\Homework\StudentController::class,'submit'])->name('homework.student.submit');
+ Route::post('/student/logout',[\App\Http\Controllers\Homework\StudentController::class,'logout'])->name('homework.student.logout');
+});
