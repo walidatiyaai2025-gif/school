@@ -19,6 +19,11 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
  Route::post('login',[AuthController::class,'login'])->middleware('throttle:5,1')->name('login.submit');
  Route::middleware('admin')->group(function(){
   Route::get('/',[DashboardController::class,'index'])->name('dashboard');
+  // Read-only Super Admin oversight, never a teacher impersonation endpoint.
+  Route::get('homework', [\App\Http\Controllers\Admin\HomeworkOversightController::class,'index'])->name('homework.index');
+  Route::get('homework/teachers/{teacher}', [\App\Http\Controllers\Admin\HomeworkOversightController::class,'teacher'])->whereNumber('teacher')->name('homework.teacher');
+  Route::get('homework/groups/{group}', [\App\Http\Controllers\Admin\HomeworkOversightController::class,'group'])->whereNumber('group')->name('homework.group');
+  Route::get('homework/assignments/{assignment}', [\App\Http\Controllers\Admin\HomeworkOversightController::class,'assignment'])->whereNumber('assignment')->name('homework.assignment');
   Route::post('campaigns',[CampaignController::class,'create'])->name('campaign.create');
   Route::post('campaigns/{campaign}/send',[CampaignController::class,'send'])->name('campaign.send');
   Route::post('queue/process',[CampaignController::class,'process'])->name('queue.process');
