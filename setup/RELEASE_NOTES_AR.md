@@ -1,3 +1,34 @@
+# School PDF Web v1.1.13 — Super Admin Homework Oversight
+
+## العربية
+- إضافة قسم **المدرسون والواجبات** إلى لوحة Super Admin الحالية، دون تعديل واجهة التطبيق أو شاشات الطالب والمدرس.
+- قائمة عامة بكل المدرسين مع البحث بالاسم أو البريد وحالة الحساب وعدد المجموعات والطلاب والواجبات.
+- عرض تفاصيل كل مدرس، مجموعاته وبنك الأسئلة بالتصنيفات والتاجات.
+- عرض طلاب كل مجموعة والواجبات ومواعيد التسليم ونسبة الإنجاز.
+- عرض درجات الطلاب والأسئلة والإجابات الصحيحة لكل واجب.
+- صفحات قراءة فقط؛ لا صلاحية لانتحال حساب المدرس أو الطالب، ولا عرض كلمات المرور أو الرموز السرية أو رموز الإشعارات.
+- استخدام صلاحية super_admin الموجودة دون فتح بيانات المدرسين للمستخدمين العاديين.
+- دعم العربية والإنجليزية RTL/LTR، مع صفحات تحتوي على جداول وفلاتر وترقيم صفحات.
+- ملف تحديث ZIP موقّع من الإصدار **1.1.12 إلى 1.1.13**، يحافظ على قاعدة البيانات والإعدادات والملفات.
+
+## English
+- Added **Teachers & Homework** read-only monitoring inside the existing Super Admin dashboard.
+- Global teachers directory, search, teacher/group/student/assignment statistics and teacher question-bank inspection.
+- Group student and homework lists; per-assignment submission status, grades and answer-key review.
+- Role-protected, no impersonation and no student password/session/FCM secrets.
+- Bilingual RTL/LTR admin views. Existing Flutter mobile application is unchanged.
+- The signed dashboard Update ZIP supports **1.1.12 → 1.1.13** only, with previous-version data and recovery testing.
+
+## Release acceptance
+The full Setup ZIP and signed Update ZIP must be built from the same tested SHA;
+pass MariaDB fresh install and real prior Setup ZIP upgrade plus ZIP tamper, backup,
+data-preservation and recovery checks. Never use a fresh Setup ZIP to update a live site.
+All actual cPanel installation and Google Play acceptance remain separate owner gates.
+
+---
+
+## Previous: v1.1.12
+
 # School PDF — Homework System V3 / Web 1.1.12 / Android 1.1.9+14
 
 ## الجديد (AR)

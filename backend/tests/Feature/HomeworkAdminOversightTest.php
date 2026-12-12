@@ -138,7 +138,7 @@ class HomeworkAdminOversightTest extends TestCase
         [$group,, $assignment] = $this->seedTeacher($teacher, 'LANG');
         $this->actingAs($admin)
             ->get('/admin/homework?lang=en')->assertOk()
-            ->assertSee('Teachers &amp; Homework', false)
+            ->assertSee('Teachers & Homework', false)
             ->assertSee('Read-only Super Admin oversight');
         $this->get('/admin/homework/groups/'.$group.'?lang=en')
             ->assertOk()->assertSee('Group students');
