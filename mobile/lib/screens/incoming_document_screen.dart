@@ -2,7 +2,8 @@ import '../core/strings.dart';
 import 'dart:io';
 import '../widgets/clean_3d_dialog.dart';
 import 'package:flutter/material.dart';
-import 'package:printing/printing.dart';
+import '../services/pdf_reading_session.dart';
+import '../widgets/resumable_pdf_reader.dart';
 import 'package:open_filex/open_filex.dart';
 import '../services/incoming_documents.dart';
 import '../services/office_text_reader.dart';
@@ -104,9 +105,9 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
     final title = S(english).t('فتح المستند', 'Open document');
     Widget content;
     if (convertedPath != null) {
-      content = PdfPreview(build: (_) => File(convertedPath!).readAsBytes(), allowPrinting: false);
+      content = ResumablePdfReader(path: convertedPath!, english: english);
     } else if (ext == 'pdf') {
-      content = PdfPreview(build: (_) => file.readAsBytes(), allowPrinting: false);
+      content = ResumablePdfReader(path: path, english: english);
     } else if (const {'jpg','jpeg','png','webp'}.contains(ext)) {
       content = InteractiveViewer(child: Center(child: Image.file(file)));
     } else {
@@ -184,7 +185,13 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
         },
       )]));
     }
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && (ext == 'pdf' || convertedPath != null)) {
+          PdfReadingSession.leave();
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(title)),
       body: FutureBuilder<bool>(
         future: file.exists(),
@@ -198,6 +205,6 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
           return content;
         },
       ),
-    );
+    ));
   }
 }
