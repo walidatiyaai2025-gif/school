@@ -25,7 +25,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Map<String,dynamic>? me,detail;
   List<dynamic> assignments=[],notices=[];
   final Map<String,int> answers={};
-  String t(String ar,String en)=>widget.english?en:ar;
+  String labelText(String ar,String en)=>widget.english?en:ar;
 
   @override void initState(){
     super.initState();WidgetsBinding.instance.addObserver(this);
@@ -75,7 +75,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     token=null;
     if(mounted)setState((){
       me=null;detail=null;assignments=[];notices=[];answers.clear();
-      error=replaced?t('تم تسجيل الدخول من جهاز أو متصفح آخر؛ انتهت جلستك هنا.',
+      error=replaced?labelText('تم تسجيل الدخول من جهاز أو متصفح آخر؛ انتهت جلستك هنا.',
        'A new login on another device ended this session.'):null;
     });
   }
@@ -84,7 +84,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
       token=await secure.read(key:key);
       if(token!=null)await refresh();
     }catch(_){
-      if(mounted)setState(()=>error=t('تعذر الاتصال بالخادم.','Cannot reach server.'));
+      if(mounted)setState(()=>error=labelText('تعذر الاتصال بالخادم.','Cannot reach server.'));
     }finally{if(mounted)setState(()=>loading=false);}
   }
   Future<void> checkSession() async {
@@ -121,7 +121,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
       await secure.write(key:key,value:value);token=value;password.clear();
       await refresh();
     }on SessionReplaced{}
-    catch(_){if(mounted)setState(()=>error=t(
+    catch(_){if(mounted)setState(()=>error=labelText(
       'تحقق من الكود والباسورد والاتصال.', 'Check your code, password and connection.'));}
     finally{if(mounted)setState(()=>busy=false);}
   }
@@ -134,13 +134,13 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     try{final d=await request('/assignments/'+id.toString());
       if(mounted)setState((){detail=d;answers.clear();});}
     on SessionReplaced{}
-    catch(_){if(mounted)setState(()=>error=t('تعذر فتح الواجب.','Failed to open homework.'));}
+    catch(_){if(mounted)setState(()=>error=labelText('تعذر فتح الواجب.','Failed to open homework.'));}
     finally{if(mounted)setState(()=>busy=false);}
   }
   Future<void> submit() async {
     if(detail==null||busy)return;
     final questions=(detail!['questions'] as List?)??[];
-    if(answers.length!=questions.length){setState(()=>error=t(
+    if(answers.length!=questions.length){setState(()=>error=labelText(
       'جاوب على جميع الأسئلة.', 'Answer all the questions.'));return;}
     setState((){busy=true;error=null;});
     try{
@@ -151,7 +151,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
       if(mounted)setState(()=>detail=latest);
       await refresh();
     }on SessionReplaced{}
-    catch(_){if(mounted)setState(()=>error=t(
+    catch(_){if(mounted)setState(()=>error=labelText(
       'فشل التسليم أو تم تسليم الواجب بالفعل.',
       'Submission failed or was already submitted.'));}
     finally{if(mounted)setState(()=>busy=false);}
@@ -159,8 +159,8 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Future<void> enableNotifications() async {
     final granted=await widget.notifications.requestPermission();
     if(granted)await registerNotifications();
-    if(mounted)setState(()=>error=granted?t('الإشعارات مفعلة.','Notifications enabled.'):
-      t('الإشعارات غير مفعلة.','Notifications disabled.'));
+    if(mounted)setState(()=>error=granted?labelText('الإشعارات مفعلة.','Notifications enabled.'):
+      labelText('الإشعارات غير مفعلة.','Notifications disabled.'));
   }
   Widget loginView()=>Center(child:SingleChildScrollView(
     padding:const EdgeInsets.all(16),child:ConstrainedBox(
@@ -168,23 +168,23 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
       child:Card(child:Padding(padding:const EdgeInsets.all(19),
         child:Column(mainAxisSize:MainAxisSize.min,children:[
           const Logo(size:58),const SizedBox(height:12),
-          Text(t('الواجبات','Homework'),style:const TextStyle(
+          Text(labelText('الواجبات','Homework'),style:const TextStyle(
             color:Brand.navy,fontSize:23,fontWeight:FontWeight.w900)),
           const SizedBox(height:10),
-          Text(t('ادخل بكود الطالب والباسورد من المدرس.',
+          Text(labelText('ادخل بكود الطالب والباسورد من المدرس.',
             'Sign in using your teacher-issued code and password.'),
             textAlign:TextAlign.center),
           const SizedBox(height:14),
           TextField(controller:code,decoration:InputDecoration(
-            labelText:t('كود الطالب','Student code'))),
+            labelText:labelText('كود الطالب','Student code'))),
           const SizedBox(height:12),
           TextField(controller:password,obscureText:true,decoration:InputDecoration(
-            labelText:t('كلمة المرور','Password'))),
+            labelText:labelText('كلمة المرور','Password'))),
           const SizedBox(height:16),
           SizedBox(width:double.infinity,child:FilledButton(
-            onPressed:busy?null:signIn,child:Text(t('دخول','Sign in')))),
+            onPressed:busy?null:signIn,child:Text(labelText('دخول','Sign in')))),
           const SizedBox(height:8),
-          Text(t('الدخول الجديد ينهي الجلسة القديمة تلقائيًا.',
+          Text(labelText('الدخول الجديد ينهي الجلسة القديمة تلقائيًا.',
             'A new login automatically signs out the previous device.'),
             textAlign:TextAlign.center,style:const TextStyle(
               fontSize:12,color:Brand.muted))
@@ -192,31 +192,31 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Widget listView()=>RefreshIndicator(onRefresh:refresh,
     child:ListView(padding:const EdgeInsets.all(14),children:[
       Row(children:[
-        Expanded(child:Text(t('واجباتي','My homework'),
+        Expanded(child:Text(labelText('واجباتي','My homework'),
           style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,
             color:Brand.navy))),
-        TextButton(onPressed:signOut,child:Text(t('خروج','Sign out'))),
+        TextButton(onPressed:signOut,child:Text(labelText('خروج','Sign out'))),
       ]),
       Text((me?['name']??'').toString()+' • '+(me?['group']??'').toString(),
         style:const TextStyle(color:Brand.muted)),
       const SizedBox(height:12),
       if(!widget.notifications.permissionGranted)
         Card(child:ListTile(leading:const Icon(Icons.notifications_active_outlined,
-          color:Brand.blue),title:Text(t('إشعارات الواجبات','Homework notifications')),
+          color:Brand.blue),title:Text(labelText('إشعارات الواجبات','Homework notifications')),
           trailing:TextButton(onPressed:enableNotifications,
-            child:Text(t('تفعيل','Enable'))))),
+            child:Text(labelText('تفعيل','Enable'))))),
       for(final item in assignments)
         Card(child:ListTile(leading:const Icon(Icons.assignment_outlined,
           color:Brand.blue),title:Text(item['title'].toString()),
           subtitle:Text(item['submitted']==true
-            ? t('الدرجة: ','Score: ')+item['score'].toString()+' / '+item['total'].toString()
-            : t('موعد التسليم: ','Due: ')+(item['due_at']??'—').toString()),
+            ? labelText('الدرجة: ','Score: ')+item['score'].toString()+' / '+item['total'].toString()
+            : labelText('موعد التسليم: ','Due: ')+(item['due_at']??'—').toString()),
           trailing:const Icon(Icons.chevron_right),
           onTap:()=>openAssignment(item['id'] as int))),
       if(assignments.isEmpty)Padding(padding:const EdgeInsets.all(20),
-        child:Text(t('لا توجد واجبات منشورة.','No published homework yet.'))),
+        child:Text(labelText('لا توجد واجبات منشورة.','No published homework yet.'))),
       const SizedBox(height:15),
-      Text(t('الإشعارات','Notifications'),
+      Text(labelText('الإشعارات','Notifications'),
         style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold,
           color:Brand.navy)),
       for(final notice in notices.take(10))
@@ -237,7 +237,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
             color:Brand.navy)))]),
       if(submitted is Map)Card(child:ListTile(
         leading:const Icon(Icons.check_circle,color:Brand.green),
-        title:Text(t('درجتك','Your grade')),
+        title:Text(labelText('درجتك','Your grade')),
         trailing:Text(submitted['score'].toString()+' / '+submitted['total'].toString()))),
       for(int i=0;i<questions.length;i++)
         Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
@@ -255,12 +255,12 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
                   if(value!=null)setState(()=>
                     answers[questions[i]['id'].toString()]=value);}),
             if(submitted is Map)Text(
-              t('الإجابة الصحيحة: ','Correct answer: ')+
+              labelText('الإجابة الصحيحة: ','Correct answer: ')+
                 questions[i]['options'][questions[i]['correct_index']].toString(),
               style:const TextStyle(color:Brand.green)),
           ]))),
       if(submitted==null)FilledButton(onPressed:busy?null:submit,
-        child:Text(t('تسليم الواجب','Submit homework'))),
+        child:Text(labelText('تسليم الواجب','Submit homework'))),
     ]);
   }
   @override Widget build(BuildContext context)=>Directionality(
@@ -268,7 +268,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     child:Column(children:[
       if(error!=null)MaterialBanner(content:Text(error!),actions:[
         TextButton(onPressed:()=>setState(()=>error=null),
-          child:Text(t('إغلاق','Dismiss')))]),
+          child:Text(labelText('إغلاق','Dismiss')))]),
       Expanded(child:loading?const Center(child:CircularProgressIndicator())
         :token==null?loginView():detail==null?listView():quizView()),
     ]));

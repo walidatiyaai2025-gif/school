@@ -176,7 +176,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
               label:s.devicePdfs),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.assignment_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.assignment_rounded,selected:true),
-              label:s.t('الواجبات','Homework')),
+              label:S.activeLanguageCode == 'ar' ? 'الواجبات' : 'Homework'),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.sports_esports_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.sports_esports_rounded,selected:true),label:s.play),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.settings_outlined),
