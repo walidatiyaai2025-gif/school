@@ -8,6 +8,7 @@ import 'models.dart';
 import '../games/xo_ad_frequency.dart';
 import '../games/game_stages.dart';
 import '../games/achievement_rules.dart';
+import '../services/pdf_reading_session.dart';
 
 class AppStore extends ChangeNotifier {
   AppStore._(this._prefs);
@@ -279,6 +280,7 @@ class AppStore extends ChangeNotifier {
     if (pdfType == FileSystemEntityType.directory) {
       await appPdfDirectory.delete(recursive: true);
     }
+    await PdfReadingSession.clearForProfileDeletion();
     await _prefs.remove('files_v1');
     await _prefs.remove('settings_v1');
     await _prefs.remove(_pendingCaptureKey);
