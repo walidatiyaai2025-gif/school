@@ -280,7 +280,10 @@ class AppStore extends ChangeNotifier {
     if (pdfType == FileSystemEntityType.directory) {
       await appPdfDirectory.delete(recursive: true);
     }
-    await PdfReadingSession.clearForProfileDeletion();
+    // The injected documents directory is also the sandbox for widget tests;
+    // production (null override) still deletes the real private support copy.
+    await PdfReadingSession.clearForProfileDeletion(
+      supportDirectory: documentsDirectory);
     await _prefs.remove('files_v1');
     await _prefs.remove('settings_v1');
     await _prefs.remove(_pendingCaptureKey);
