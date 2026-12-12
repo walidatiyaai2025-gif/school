@@ -129,9 +129,12 @@ class PdfReadingSession {
       targetPath = target.path;
     }
 
+    // A cold restart passes the durable support-storage path, while a fresh
+    // system-picker copy has a different transient source. Never carry a page
+    // number over to an unrelated PDF copied into the same staging filename.
     final sameFile = old != null &&
         (old.sourcePath == sourcePath ||
-         (old.path == targetPath && old.sourcePath == sourcePath));
+         (stable && old.path == sourcePath));
     final position = PdfReadingPosition(
       path: targetPath, sourcePath: sourcePath,
       page: sameFile ? old.page : 1,
