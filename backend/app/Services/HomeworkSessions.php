@@ -18,7 +18,8 @@ class HomeworkSessions {
   return ['student_id'=>$student->id,'token'=>$student->id.'.'.$token];
  }
  public function current(Request $request): ?object {
-  $raw=$request->bearerToken() ?: $request->session()->get('homework_student_token');
+  $raw=$request->bearerToken();
+  if(!$raw && $request->hasSession())$raw=$request->session()->get('homework_student_token');
   if(!is_string($raw) || !preg_match('/^([1-9][0-9]*)\.([a-f0-9]{64})$/D',$raw,$m))return null;
   $student=DB::table('homework_students')->where('id',(int)$m[1])->first();
   if(!$student || !$student->active_token_hash ||
@@ -30,7 +31,7 @@ class HomeworkSessions {
   if($student)DB::table('homework_students')->where('id',$student->id)
    ->where('active_token_hash',$student->active_token_hash)
    ->update(['active_token_hash'=>null,'fcm_token'=>null,'push_opt_in'=>false]);
-  $request->session()->forget(['homework_student_token','homework_student_id']);
+  if($request->hasSession())$request->session()->forget(['homework_student_token','homework_student_id']);
  }
  public function websiteLogin(Request $request,array $credentials): void {
   $request->session()->regenerate();

@@ -60,7 +60,9 @@ class StudentController {
   abort_if($questions->isEmpty(),422,'HOMEWORK_EMPTY');
   $answers=$validated['answers'];
   $expected=$questions->pluck('id')->map(fn($i)=>(string)$i)->sort()->values()->all();
-  $received=array_keys($answers);sort($received,SORT_STRING);sort($expected,SORT_STRING);
+  $received=array_map('intval',array_keys($answers));
+  $expected=array_map('intval',$expected);
+  sort($received,SORT_NUMERIC);sort($expected,SORT_NUMERIC);
   abort_if($received!==$expected,422,'COMPLETE_ALL_QUESTIONS');
   $score=0;$total=0;
   foreach($questions as $q){
