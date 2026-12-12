@@ -68,7 +68,7 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
         await document.close();
         throw const FormatException('PDF contains no pages');
       }
-      final page = position.page.clamp(1, count);
+      final page = position.page.clamp(1, count).toInt();
       final controller = PdfControllerPinch(
         document: Future<PdfDocument>.value(document),
         initialPage: page,
