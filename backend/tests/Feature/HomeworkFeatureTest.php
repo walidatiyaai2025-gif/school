@@ -99,4 +99,47 @@ class HomeworkFeatureTest extends TestCase {
   $this->get('/admin')->assertRedirect('/admin/login');
   $this->get('/api/v1/homework/me')->assertUnauthorized();
  }
+
+ public function test_teacher_tabs_student_web_quiz_and_localized_pages_render(): void {
+  $teacher=$this->teacher();
+  [, $student,$password,, $assignment]=$this->fixture($teacher);
+  foreach(['groups','questions','homework','results'] as $page)
+   $this->actingAs($teacher)->get('/teacher?view='.$page.'&lang=en')
+    ->assertOk()->assertSee('School PDF');
+  $this->actingAs($teacher)->get('/teacher?view=questions&tag=Easy')->assertOk()
+    ->assertSee('Which is a compound?');
+  $this->post('/teacher/logout')->assertRedirect();
+  $this->get('/student/login?lang=en')->assertOk()->assertSee('Student sign in');
+  $this->post('/student/login',['code'=>$student->login_code,'password'=>$password])
+   ->assertRedirect('/student');
+  $this->get('/student')->assertOk()->assertSee('Science Homework');
+  $this->get('/student/homework/'.$assignment->id)->assertOk()
+   ->assertSee('Which is a compound?');
+  $item=DB::table('homework_items')->where('assignment_id',$assignment->id)->first();
+  $this->post('/student/homework/'.$assignment->id.'/submit',[
+   'answers'=>[(string)$item->id=>1]])->assertRedirect();
+  $this->get('/student/homework/'.$assignment->id)->assertOk()
+   ->assertSee('Your grade')->assertSee('Water');
+  $this->post('/student/logout')->assertRedirect('/student/login');
+ }
+
+ public function test_web_session_is_invalid_after_another_device_login(): void {
+  $teacher=$this->teacher();[, $student,$password]=$this->fixture($teacher);
+  $this->post('/student/login',['code'=>$student->login_code,'password'=>$password])
+   ->assertRedirect('/student');
+  $this->get('/student')->assertOk();
+  $this->postJson('/api/v1/homework/login',[
+   'code'=>$student->login_code,'password'=>$password,'platform'=>'android'])->assertOk();
+  $this->get('/student')->assertRedirect('/student/login');
+ }
+
+ public function test_student_answer_is_graded_as_zero_if_wrong_and_not_editable(): void {
+  $teacher=$this->teacher();[, $student,$password,, $assignment]=$this->fixture($teacher);
+  $token=$this->postJson('/api/v1/homework/login',[
+   'code'=>$student->login_code,'password'=>$password,'platform'=>'android'])->json('token');
+  $item=DB::table('homework_items')->where('assignment_id',$assignment->id)->first();
+  $this->withToken($token)->postJson('/api/v1/homework/assignments/'.$assignment->id.'/submit',[
+   'answers'=>[(string)$item->id=>0], 'score'=>1000000
+  ])->assertCreated()->assertJsonPath('score',0)->assertJsonPath('total',2);
+ }
 }
