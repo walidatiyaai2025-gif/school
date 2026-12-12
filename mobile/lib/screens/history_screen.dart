@@ -3,7 +3,8 @@ import 'dart:io';
 import '../widgets/clean_3d_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:printing/printing.dart';
+import '../services/pdf_reading_session.dart';
+import '../widgets/resumable_pdf_reader.dart';
 import '../core/brand.dart';
 import '../core/strings.dart';
 import '../data/app_store.dart';
@@ -155,13 +156,15 @@ class PdfDetailScreen extends StatelessWidget {
       if(results.isEmpty)return Scaffold(appBar:AppBar(),
         body:Center(child:Text(s.t('الملف غير موجود','File not found'))));
       final r=results.first;
-      return Scaffold(appBar:AppBar(title:Text(s.t('معاينة الملف','PDF Preview')),
+      return PopScope(
+        onPopInvokedWithResult:(didPop, _) {
+          if(didPop) PdfReadingSession.leave();
+        },
+        child:Scaffold(appBar:AppBar(title:Text(s.t('معاينة الملف','PDF Preview')),
         actions:[LanguageToggle(store:store)]),
         body:Column(children:[
-          Expanded(child:PdfPreview(
-            build:(_)=>File(r.path).readAsBytes(),
-            allowPrinting:false,allowSharing:false,canChangeOrientation:false,
-            canChangePageFormat:false,pdfFileName:r.filename)),
+          Expanded(child:ResumablePdfReader(
+            path:r.path,english:store.settings.english,recordId:r.id)),
           PdfLocationCard(store:store,record:r),
           WhitePanel(child:Column(children:[
             Text(r.filename,style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w800)),
@@ -180,7 +183,7 @@ class PdfDetailScreen extends StatelessWidget {
                 try {await share.share(r,context);}catch(e){if(context.mounted)feedback(context,e.toString());}
               },icon:const Icon(Icons.share_outlined),label:Text(s.share)),
           ])),
-        ]));
+        ])));
     });
   }
 }
