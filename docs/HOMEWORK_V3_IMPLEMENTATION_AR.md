@@ -79,5 +79,5 @@ on that exact release commit; unsigned AABs are not uploadable.
 9. Exactly one mobile tab is added, with all five pre-existing tabs retained.
 10. Fresh Setup ZIP, signed upgrade ZIP, real ZIP failure recovery, and
     Flutter+Laravel tests must pass on exact final SHA.
-11. Signed Play AAB versionName=1.1.9, versionCode=14;
+11. Signed Play AAB versionName=1.1.9, versionCode=15;
     Android 16KB, AD_ID policy and certificate match must be checked.
