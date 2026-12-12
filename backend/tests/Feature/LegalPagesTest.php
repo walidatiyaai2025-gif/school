@@ -14,12 +14,12 @@ class LegalPagesTest extends TestCase
         }
     }
 
-    public function test_deletion_page_explains_no_consumer_accounts_and_two_deletion_paths(): void
+    public function test_deletion_page_explains_offline_privacy_and_online_homework_account_deletion(): void
     {
         $this->get('/data-deletion')->assertOk()
             ->assertSee('Delete server device record')
             ->assertSee('Delete local profile and PDFs')
-            ->assertSee('No student account is created.')
+            ->assertSee('Delete a homework student account:')
             ->assertSee('mailto:info@50sols.com', false);
     }
 
