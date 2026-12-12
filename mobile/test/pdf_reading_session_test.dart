@@ -11,6 +11,8 @@ void main() {
   test('Go to page accepts only one-based pages inside document', () {
     expect(PdfPageTarget.parse('1', 25), 1);
     expect(PdfPageTarget.parse(' 25 ', 25), 25);
+    expect(PdfPageTarget.parse('٢٥', 25), 25);
+    expect(PdfPageTarget.parse('۲۵', 25), 25);
     expect(PdfPageTarget.parse('0', 25), isNull);
     expect(PdfPageTarget.parse('26', 25), isNull);
     expect(PdfPageTarget.parse('-2', 25), isNull);
