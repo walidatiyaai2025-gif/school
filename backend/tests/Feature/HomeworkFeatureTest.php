@@ -142,4 +142,19 @@ class HomeworkFeatureTest extends TestCase {
    'answers'=>[(string)$item->id=>0], 'score'=>1000000
   ])->assertCreated()->assertJsonPath('score',0)->assertJsonPath('total',2);
  }
+
+ public function test_homework_push_token_is_encrypted_at_rest_and_session_scoped(): void {
+  $teacher=$this->teacher();[, $student,$password]=$this->fixture($teacher);
+  $token=$this->postJson('/api/v1/homework/login',[
+   'code'=>$student->login_code,'password'=>$password,'platform'=>'android'])->json('token');
+  $value='fcm-test-token-not-a-real-device';
+  $this->withToken($token)->postJson('/api/v1/homework/notifications/token',[
+   'opt_in'=>true,'fcm_token'=>$value])->assertOk();
+  $stored=DB::table('homework_students')->find($student->id);
+  $this->assertNotSame($value,$stored->fcm_token);
+  $this->assertSame($value,\Illuminate\Support\Facades\Crypt::decryptString($stored->fcm_token));
+  $this->withToken($token)->postJson('/api/v1/homework/logout',[])->assertOk();
+  $this->assertDatabaseHas('homework_students',[
+   'id'=>$student->id,'fcm_token'=>null,'active_token_hash'=>null,'push_opt_in'=>false]);
+ }
 }

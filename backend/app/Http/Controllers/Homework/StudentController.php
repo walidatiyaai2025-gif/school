@@ -5,6 +5,7 @@ use App\Services\HomeworkSessions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Crypt;
 
 class StudentController {
  private function lang(Request $r): string {
@@ -156,7 +157,7 @@ class StudentController {
   $s=$this->student($r);
   $d=$r->validate(['fcm_token'=>'nullable|string|max:4096','opt_in'=>'required|boolean']);
   DB::table('homework_students')->where('id',$s->id)->update([
-   'fcm_token'=>$d['opt_in']?($d['fcm_token']??null):null,
+   'fcm_token'=>($d['opt_in'] && !empty($d['fcm_token'])) ? Crypt::encryptString($d['fcm_token']) : null,
    'push_opt_in'=>(bool)$d['opt_in'] && !empty($d['fcm_token'])]);
   return response()->json(['ok'=>true]);
  }
