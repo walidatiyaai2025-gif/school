@@ -61,6 +61,16 @@ void main() {
     final resumed = await PdfReadingSession.active();
     expect(resumed?.page, 7);
     expect(await File(resumed!.path).readAsString(), '%PDF-1.4 private data');
+    // Cold start provides the durable path, not the lost picker-cache path.
+    final coldStart = await PdfReadingSession.start(resumed.path,
+      documentsDirectory: docs, supportDirectory: support);
+    expect(coldStart.page, 7);
+    // A different imported PDF must never inherit the previous one's page.
+    final other = File('${cache.path}/another-document.pdf');
+    await other.writeAsString('%PDF-1.4 another fixture');
+    final newDocument = await PdfReadingSession.start(other.path,
+      documentsDirectory: docs, supportDirectory: support);
+    expect(newDocument.page, 1);
     await PdfReadingSession.clearForProfileDeletion(supportDirectory: support);
     expect(await PdfReadingSession.active(), isNull);
     expect(await File(state.path).exists(), isFalse);
