@@ -120,6 +120,7 @@ class HomeworkAdminOversightTest extends TestCase
             '/admin/homework/groups/'.$group,
             '/admin/homework/assignments/'.$assignment,
         ] as $path) {
+            auth()->logout(); // Ensure this request is genuinely anonymous.
             $this->get($path)->assertRedirect('/admin/login');
             $this->actingAs($teacher)->get($path)->assertForbidden();
             $this->actingAs($viewer)->get($path)->assertForbidden();
@@ -138,7 +139,7 @@ class HomeworkAdminOversightTest extends TestCase
         [$group,, $assignment] = $this->seedTeacher($teacher, 'LANG');
         $this->actingAs($admin)
             ->get('/admin/homework?lang=en')->assertOk()
-            ->assertSee('Teachers & Homework', false)
+            ->assertSee('Teachers &amp; Homework', false)
             ->assertSee('Read-only Super Admin oversight');
         $this->get('/admin/homework/groups/'.$group.'?lang=en')
             ->assertOk()->assertSee('Group students');
