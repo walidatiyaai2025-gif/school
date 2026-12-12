@@ -13,3 +13,16 @@ Route::middleware('installed')->prefix('v1')->group(function(){
  Route::post('device/heartbeat',[DeviceController::class,'heartbeat'])->middleware('throttle:30,1');
  Route::delete('device',[DeviceController::class,'delete'])->middleware('throttle:10,1');
 });
+
+
+// Student API: bearer sessions are server-revocable, one active session/student.
+Route::middleware('installed')->prefix('v1/homework')->group(function(){
+ Route::post('/login',[\App\Http\Controllers\Homework\StudentController::class,'apiLogin'])->middleware('throttle:8,1');
+ Route::get('/me',[\App\Http\Controllers\Homework\StudentController::class,'apiMe'])->middleware('throttle:60,1');
+ Route::get('/assignments',[\App\Http\Controllers\Homework\StudentController::class,'apiAssignments'])->middleware('throttle:60,1');
+ Route::get('/assignments/{assignment}',[\App\Http\Controllers\Homework\StudentController::class,'apiShow'])->middleware('throttle:60,1');
+ Route::post('/assignments/{assignment}/submit',[\App\Http\Controllers\Homework\StudentController::class,'apiSubmit'])->middleware('throttle:15,1');
+ Route::get('/notifications',[\App\Http\Controllers\Homework\StudentController::class,'apiNotices'])->middleware('throttle:60,1');
+ Route::post('/notifications/token',[\App\Http\Controllers\Homework\StudentController::class,'apiPushToken'])->middleware('throttle:10,1');
+ Route::post('/logout',[\App\Http\Controllers\Homework\StudentController::class,'apiLogout'])->middleware('throttle:20,1');
+});

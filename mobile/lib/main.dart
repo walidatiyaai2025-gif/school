@@ -16,6 +16,7 @@ import 'screens/onboarding.dart';
 import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/play_screen.dart';
+import 'screens/homework_screen.dart';
 import 'services/ads_service.dart';
 import 'widgets/footer_3d_icon.dart';
 import 'services/telemetry_service.dart';
@@ -145,6 +146,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         }),
       HistoryScreen(store:widget.store),
       DevicePdfBrowserScreen(english: widget.store.settings.english),
+      HomeworkScreen(english: S.activeLanguageCode != 'ar',
+        notifications: widget.notifications, active: tab == 3),
       PlayScreen(store:widget.store,
         onInterstitialVisibilityChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
@@ -171,6 +174,9 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.picture_as_pdf_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.picture_as_pdf_rounded,selected:true),
               label:s.devicePdfs),
+            NavigationDestination(icon:const Footer3DIcon(icon:Icons.assignment_outlined),
+              selectedIcon:const Footer3DIcon(icon:Icons.assignment_rounded,selected:true),
+              label:S.activeLanguageCode == 'ar' ? 'الواجبات' : 'Homework'),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.sports_esports_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.sports_esports_rounded,selected:true),label:s.play),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.settings_outlined),
