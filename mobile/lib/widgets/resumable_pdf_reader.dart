@@ -43,6 +43,7 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
   String? _error;
   int _page = 1;
   int _pageCount = 0;
+  bool _viewerReady = false;
   Future<void> _writes = Future<void>.value();
 
   String _t(String ar, String en) => S(widget.english).t(ar, en);
@@ -112,13 +113,13 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
   }
 
   Future<void> _goTo(int page) async {
-    if (_controller == null || page < 1 || page > _pageCount) return;
+    if (!_viewerReady || _controller == null || page < 1 || page > _pageCount) return;
     _controller!.jumpToPage(page);
     _pageChanged(page);
   }
 
   Future<void> _showPagePicker() async {
-    if (_controller == null || _pageCount < 1) return;
+    if (!_viewerReady || _controller == null || _pageCount < 1) return;
     final field = TextEditingController(text: '$_page');
     String? error;
     final selected = await showDialog<int>(
@@ -197,18 +198,18 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
           IconButton(
             key: const Key('pdf-reader-first-page'),
             tooltip: _t('الصفحة الأولى', 'First page'),
-            onPressed: _page > 1 ? () => _goTo(1) : null,
+            onPressed: _viewerReady && _page > 1 ? () => _goTo(1) : null,
             icon: const Icon(Icons.first_page),
           ),
           IconButton(
             key: const Key('pdf-reader-prev-page'),
             tooltip: _t('الصفحة السابقة', 'Previous page'),
-            onPressed: _page > 1 ? () => _goTo(_page - 1) : null,
+            onPressed: _viewerReady && _page > 1 ? () => _goTo(_page - 1) : null,
             icon: const Icon(Icons.chevron_left),
           ),
           Expanded(child: TextButton.icon(
             key: const Key('pdf-reader-go-to-page'),
-            onPressed: _showPagePicker,
+            onPressed: _viewerReady ? _showPagePicker : null,
             icon: const Icon(Icons.pin_drop_outlined, size: 18),
             label: Text(
               _t('صفحة $_page / $_pageCount', 'Page $_page / $_pageCount'),
@@ -220,14 +221,14 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
           IconButton(
             key: const Key('pdf-reader-next-page'),
             tooltip: _t('الصفحة التالية', 'Next page'),
-            onPressed: _page < _pageCount
+            onPressed: _viewerReady && _page < _pageCount
                 ? () => _goTo(_page + 1) : null,
             icon: const Icon(Icons.chevron_right),
           ),
           IconButton(
             key: const Key('pdf-reader-last-page'),
             tooltip: _t('الصفحة الأخيرة', 'Last page'),
-            onPressed: _page < _pageCount
+            onPressed: _viewerReady && _page < _pageCount
                 ? () => _goTo(_pageCount) : null,
             icon: const Icon(Icons.last_page),
           ),
@@ -236,6 +237,9 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
       Expanded(child: PdfViewPinch(
         key: const Key('pdf-reader-view'),
         controller: _controller!,
+        onDocumentLoaded: (_) {
+          if (mounted) setState(() => _viewerReady = true);
+        },
         onPageChanged: _pageChanged,
         onDocumentError: (_) {
           if (mounted) {
