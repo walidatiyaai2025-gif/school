@@ -126,7 +126,7 @@ class HomeworkAdminOversightTest extends TestCase
             $this->actingAs($viewer)->get($path)->assertForbidden();
             $this->actingAs($admin)->get($path)->assertOk();
         }
-        $this->actingAs($admin)->delete('/admin/homework/groups/'.$group)->assertNotFound();
+        $this->actingAs($admin)->delete('/admin/homework/groups/'.$group)->assertStatus(405);
         $this->assertDatabaseHas('homework_groups',['id'=>$group]);
         $this->actingAs($admin)->post('/admin/homework/assignments/'.$assignment.'/publish')
             ->assertNotFound();
