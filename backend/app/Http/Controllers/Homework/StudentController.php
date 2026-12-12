@@ -18,7 +18,7 @@ class StudentController {
  }
  private function assignment(int $id,object $student): object {
   return DB::table('homework_assignments')
-   ->where('group_id',$student->group_id)->whereNotNull('published_at')->findOrFail($id);
+   ->where('group_id',$student->group_id)->whereNotNull('published_at')->find($id) ?: abort(404);
  }
  private function items(object $a): array {
   return DB::table('homework_items')->where('assignment_id',$a->id)

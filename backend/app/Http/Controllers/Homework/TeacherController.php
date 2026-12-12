@@ -17,14 +17,14 @@ class TeacherController {
   return $r->session()->get('homework_lang','ar');
  }
  private function ownerGroup(int $id): object {
-  return DB::table('homework_groups')->where('teacher_id',Auth::id())->findOrFail($id);
+  return DB::table('homework_groups')->where('teacher_id',Auth::id())->find($id) ?: abort(404);
  }
  private function ownerStudent(int $group,int $student): object {
   $this->ownerGroup($group);
-  return DB::table('homework_students')->where('group_id',$group)->findOrFail($student);
+  return DB::table('homework_students')->where('group_id',$group)->find($student) ?: abort(404);
  }
  private function ownerAssignment(int $id): object {
-  return DB::table('homework_assignments')->where('teacher_id',Auth::id())->findOrFail($id);
+  return DB::table('homework_assignments')->where('teacher_id',Auth::id())->find($id) ?: abort(404);
  }
  public function loginPage(Request $r) {
   if(Auth::check() && Auth::user()->role==='teacher')return redirect()->route('homework.teacher.dashboard');
@@ -138,7 +138,7 @@ class TeacherController {
   return back()->with('ok','Question saved / تم حفظ السؤال');
  }
  public function deleteQuestion(int $question) {
-  $q=DB::table('homework_bank_questions')->where('teacher_id',Auth::id())->findOrFail($question);
+  $q=DB::table('homework_bank_questions')->where('teacher_id',Auth::id())->find($question);
   DB::table('homework_bank_questions')->where('id',$q->id)->delete();
   return back()->with('ok','Question removed; published homework is unchanged / تم حذف السؤال');
  }
