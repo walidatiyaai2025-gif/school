@@ -18,7 +18,7 @@ permissions:
 jobs:
   release-startup-on-emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 95
     env:
       # Keep native Google Mobile Ads application ID identical to Play AAB.
       ADMOB_ANDROID_APP_ID: 'ca-app-pub-3218037275900725~8048418854'
@@ -45,6 +45,9 @@ jobs:
           cp tool/gradle_repositories_init.gradle "$HOME/.gradle/init.d/schoolpdf-repos.gradle"
           flutter create --project-name school_pdf --platforms android --org com.fiftysols .
           python3 tool/patch_platforms.py
+          # The modern Flutter stack supports Android 7.0 (API 24)+. Do not
+          # silently drop old supported phones or claim KitKat compatibility.
+          grep -Eq 'minSdk[[:space:]]*=[[:space:]]*24' android/app/build.gradle.kts
           grep -Fq 'proguardFiles("proguard-rules.pro")' android/app/build.gradle.kts
           grep -Fq -- '-keep class * extends androidx.room.RoomDatabase { <init>(); }' android/app/proguard-rules.pro
           grep -Fq -- '-keep class * extends androidx.work.InputMerger { <init>(); }' android/app/proguard-rules.pro
@@ -178,6 +181,16 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash mobile/tool/ci_release_startup.sh
+      - name: Android 7.0 API 24 compatibility cold-launch regression
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 24
           target: google_apis
           arch: x86_64
           profile: pixel_2
