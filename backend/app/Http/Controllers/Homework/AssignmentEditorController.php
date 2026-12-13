@@ -19,13 +19,11 @@ class AssignmentEditorController {
         $existing=DB::table('homework_items')->where('assignment_id',$assignment)
             ->orderBy('sort_order')->get();
         $questionIds=$existing->pluck('question_id')->filter()->map(fn($v)=>(int)$v)->all();
+        $recentIds=DB::table('homework_bank_questions')->where('teacher_id',$teacher)
+            ->orderByDesc('id')->limit(250)->pluck('id')->all();
         $questions=DB::table('homework_bank_questions')->where('teacher_id',$teacher)
-            ->where(function($q)use($questionIds){
-                $q->whereIn('id',$questionIds)->orWhereIn('id',function($recent)use($teacher){
-                    $recent->select('id')->from('homework_bank_questions')
-                        ->where('teacher_id',$teacher)->orderByDesc('id')->limit(250);
-                });
-            })->orderByDesc('id')->get();
+            ->whereIn('id',array_values(array_unique(array_merge($questionIds,$recentIds))))
+            ->orderByDesc('id')->get();
         $categoryCounts=DB::table('homework_bank_questions')->where('teacher_id',$teacher)
             ->select('category')->selectRaw('COUNT(*) as total')->groupBy('category')->orderBy('category')->get();
         $tagCounts=[];
