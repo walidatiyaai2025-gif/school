@@ -74,6 +74,16 @@ if manifest.exists():
         </receiver>'''
     if 'ScheduledNotificationReceiver' not in x:
         x=x.replace('</application>',f'    {rcv}\n    </application>',1)
+    # Explicit, opt-in student app launch. Website choice never redirects.
+    if 'schoolpdf.student.access' not in x:
+        entry='''<intent-filter android:label="School PDF Homework">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="schoolpdf" android:host="homework" />
+            </intent-filter>
+            <!-- schoolpdf.student.access -->'''
+        x=x.replace('</activity>',entry+'\n        </activity>',1)
     manifest.write_text(x)
 
 # Add the Google Services Gradle plugin to both Kotlin DSL blocks.
@@ -270,6 +280,8 @@ class MainActivity : FlutterActivity() {
     private val channelName = "com.fiftysols.schoolpdf/open_document"
     private var channel: MethodChannel? = null
     private var pending: String? = null
+    private var studentAccessChannel: MethodChannel? = null
+    private var pendingStudentAccess: String? = null
     private var pendingPdfBrowserRequest: MethodChannel.Result? = null
     private var pendingBrowserMode: String? = null
     private val browserChannelName = "com.fiftysols.schoolpdf/pdf_browser"
@@ -315,6 +327,15 @@ class MainActivity : FlutterActivity() {
             if (call.method == "initialDocument") {
                 result.success(pending)
                 pending = null
+            } else result.notImplemented()
+        }
+        // One-use student link is passed only to the local Flutter process.
+        studentAccessChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "com.fiftysols.schoolpdf/student_access")
+        studentAccessChannel?.setMethodCallHandler { call, result ->
+            if (call.method == "initialStudentAccess") {
+                result.success(pendingStudentAccess)
+                pendingStudentAccess = null
             } else result.notImplemented()
         }
         // The system picker grants exactly the user-selected PDF/folder.
@@ -453,14 +474,16 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
-        // Cold-start intent is delivered after Dart requests initialDocument.
+        // Both a cold launch and a warm launch must reach Flutter.
         receive(intent)
+        receiveStudentAccess(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         receive(intent)
+        receiveStudentAccess(intent)
     }
 
     private fun requireApprovedRoot(value: String): Uri {
@@ -564,6 +587,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun receiveStudentAccess(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        if (uri.scheme != "schoolpdf" || uri.host != "homework") return
+        val parts = uri.pathSegments
+        if (parts.size != 2 || parts[0] != "access") return
+        val secret = parts[1]
+        if (!Regex("^[a-f0-9]{64}$").matches(secret)) return
+        pendingStudentAccess = secret
+        studentAccessChannel?.invokeMethod("onStudentAccess", secret)
+    }
+
     private fun receive(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         val uri = intent.data ?: return
@@ -596,6 +631,11 @@ if info.exists():
     with info.open('rb') as f: plist=plistlib.load(f)
     plist['LSSupportsOpeningDocumentsInPlace']=True
     plist['UIFileSharingEnabled']=True
+    url_types=list(plist.get('CFBundleURLTypes',[]))
+    if not any('schoolpdf' in item.get('CFBundleURLSchemes',[]) for item in url_types):
+        url_types.append({'CFBundleURLName':'com.fiftysols.schoolpdf.homework',
+                          'CFBundleURLSchemes':['schoolpdf']})
+    plist['CFBundleURLTypes']=url_types
     plist['CFBundleDocumentTypes']=[{
         'CFBundleTypeName':'School PDF supported documents',
         'CFBundleTypeRole':'Viewer',
@@ -618,6 +658,8 @@ import UIKit
 @objc class AppDelegate: FlutterAppDelegate {
   private var incomingChannel: FlutterMethodChannel?
   private var pendingDocument: String?
+  private var accessChannel: FlutterMethodChannel?
+  private var pendingAccess: String?
 
   override func application(
     _ application: UIApplication,
@@ -635,12 +677,32 @@ import UIKit
         result(FlutterMethodNotImplemented)
       }
     }
+    accessChannel = FlutterMethodChannel(
+      name: "com.fiftysols.schoolpdf/student_access",
+      binaryMessenger: controller.binaryMessenger)
+    accessChannel?.setMethodCallHandler { [weak self] call, result in
+      if call.method == "initialStudentAccess" {
+        result(self?.pendingAccess)
+        self?.pendingAccess = nil
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   override func application(_ app: UIApplication, open url: URL,
                             options: [UIApplication.OpenURLOptionsKey : Any] = [:]) -> Bool {
+    if url.scheme == "schoolpdf" && url.host == "homework" {
+      let parts = url.pathComponents.filter { $0 != "/" }
+      guard parts.count == 2, parts[0] == "access",
+            parts[1].range(of: "^[a-f0-9]{64}$",
+                           options: .regularExpression) != nil else { return false }
+      pendingAccess = parts[1]
+      accessChannel?.invokeMethod("onStudentAccess", arguments: parts[1])
+      return true
+    }
     let allowed = Set(["pdf","doc","docx","xls","xlsx","ppt","pptx",
                        "jpg","jpeg","png","webp"])
     guard allowed.contains(url.pathExtension.lowercased()) else { return false }
