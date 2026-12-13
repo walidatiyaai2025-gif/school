@@ -127,7 +127,7 @@ class HomeworkAdvancedFlowTest extends TestCase {
         $b=$this->question($teacher,'New B','Math',['Unit 2']);
         $assignment=$this->assignment($teacher,$group,[$a]);
         $this->actingAs($teacher)->get('/teacher/assignments/'.$assignment.'/edit')
-            ->assertOk()->assertSee('Edit homework')->assertSee('Original A');
+            ->assertOk()->assertSee('تعديل الواجب')->assertSee('Original A');
         $this->patch('/teacher/assignments/'.$assignment,[
             'title'=>'Revised draft','group_id'=>$otherGroup,'allow_retakes'=>1,
         ])->assertRedirect();
