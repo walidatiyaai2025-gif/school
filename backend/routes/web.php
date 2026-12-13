@@ -74,6 +74,12 @@ Route::middleware('installed')->group(function () {
   Route::delete('/groups/{group}/students/{student}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteStudent'])->name('homework.students.delete');
   Route::post('/groups/{group}/students/{student}/password',[\App\Http\Controllers\Homework\TeacherController::class,'resetStudent'])->name('homework.students.password');
   Route::post('/groups/{group}/students/{student}/logout',[\App\Http\Controllers\Homework\TeacherController::class,'revokeStudent'])->name('homework.students.logout');
+  // Teacher-owned Excel bank upload: get template, preview, and explicitly confirm.
+  Route::get('/questions/import/template',[\App\Http\Controllers\Homework\QuestionBankImportController::class,'template'])->name('homework.questions.import.template');
+  Route::post('/questions/import/preview',[\App\Http\Controllers\Homework\QuestionBankImportController::class,'preview'])->middleware('throttle:10,1')->name('homework.questions.import.preview');
+  Route::get('/questions/import/review',[\App\Http\Controllers\Homework\QuestionBankImportController::class,'review'])->name('homework.questions.import.review');
+  Route::post('/questions/import/confirm',[\App\Http\Controllers\Homework\QuestionBankImportController::class,'confirm'])->middleware('throttle:10,1')->name('homework.questions.import.confirm');
+  Route::post('/questions/import/cancel',[\App\Http\Controllers\Homework\QuestionBankImportController::class,'cancel'])->name('homework.questions.import.cancel');
   Route::post('/questions',[\App\Http\Controllers\Homework\TeacherController::class,'storeQuestion'])->name('homework.questions.create');
   Route::delete('/questions/{question}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteQuestion'])->name('homework.questions.delete');
   Route::post('/assignments',[\App\Http\Controllers\Homework\TeacherController::class,'storeAssignment'])->name('homework.assignments.create');

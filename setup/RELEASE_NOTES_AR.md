@@ -1,3 +1,29 @@
+# School PDF Web v1.1.14 — Teacher Question Bank Excel Import
+
+## العربية
+- **لوحة المدرس → بنك الأسئلة:** زر **تحميل نموذج Excel** مباشرة من حساب المدرس.
+- قالب XLSX جاهز من ثلاث أوراق: Questions (فارغة للاستيراد)، Examples (أمثلة غير مستوردة)، Instructions (التعليمات وبرومبت ChatGPT).
+- يرسل المدرس النموذج وورقة الأسئلة إلى ChatGPT ويعيد رفع ملف XLSX، ثم تظهر شاشة معاينة تعرض الأسئلة والاختيارات والإجابة الصحيحة والدرجة.
+- دعم اختيار من متعدد (2–6 اختيارات) وصح/خطأ (اختياران)، وتصنيفات وتاجات باللغتين العربية والإنجليزية.
+- **لا يتم الحفظ إلا بعد تأكيد المدرس**؛ أي صف به خطأ أو إجابة غير محددة يمنع الاستيراد بالكامل. حد أقصى 200 سؤال/ملف، 3 ميجابايت.
+- عزل بنك كل مدرس عن الآخرين، وتخزين معاينة مؤقتة ومشفرة داخل السيرفر، ومنع الصيغ التنفيذية والروابط الخارجية وملفات Excel غير الآمنة.
+- استيراد الأسئلة لا ينشئ واجبًا ولا ينشره تلقائيًا، ولا يغيّر نتائج الطلاب أو الواجبات المنشورة.
+- تحديث Web ZIP موقّع من **1.1.13 → 1.1.14** مع حفظ قاعدة البيانات والإعدادات والملفات؛ يدعم استضافة cPanel دون أوامر Terminal للمستخدم.
+
+## English
+- Teacher Dashboard → Question Bank offers an **Excel template download** and XLSX upload.
+- ChatGPT-ready template with an empty Questions sheet, separate Examples, and bilingual Instructions.
+- Server-side validation and full preview before an explicit teacher confirmation; no partial imports, no auto-publishing.
+- Teacher-scoped question bank, secure encrypted private staging, spreadsheet/formula validation, all-or-nothing database insert, and duplicate rejection.
+- Verified signed Dashboard Update ZIP supports **1.1.13 → 1.1.14** only.
+
+## Release gates
+Require Laravel feature tests, exact-archive clean install, signed update of the previous verified production Setup, data preservation, ZIP tampering and signature checks, and a consistent final Git SHA. Never install a fresh-setup ZIP over an existing website. Publication to the live cPanel hosting remains an owner action and must be verified separately.
+
+---
+
+## Previous: v1.1.13
+
 # School PDF Web v1.1.13 — Super Admin Homework Oversight
 
 ## العربية
