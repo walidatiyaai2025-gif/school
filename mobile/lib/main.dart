@@ -75,6 +75,25 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     });
   }
 
+  // Files and settings remain fully accessible from the header. Keep them
+  // as push routes so returning preserves the currently selected bottom tab.
+  void _openFiles() {
+    if (!mounted) return;
+    navKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => Scaffold(
+      appBar: AppBar(title: Text(S(widget.store.settings.english).files)),
+      body: HistoryScreen(store: widget.store),
+    )));
+  }
+
+  void _openSettings() {
+    if (!mounted) return;
+    navKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => Scaffold(
+      appBar: AppBar(title: Text(S(widget.store.settings.english).settings)),
+      body: SettingsScreen(
+        store: widget.store, notifications: widget.notifications),
+    )));
+  }
+
   void openIncoming(String path) {
     if (!mounted) return;
     if (!widget.store.settings.ready) { pendingIncoming = path; return; }
@@ -108,12 +127,13 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         widget.notifications.onTap?.call(initialId);
       }
     });
-    widget.notifications.onTap=(id){
-      if(!mounted)return;
-      setState(()=>tab=1);
-      if(id!=null && widget.store.records.any((r)=>r.id==id)) {
-        navKey.currentState?.push(MaterialPageRoute<void>(builder:(_)=>
-          PdfDetailScreen(store:widget.store,recordId:id)));
+    widget.notifications.onTap=(id) {
+      if (!mounted) return;
+      if (id != null && widget.store.records.any((r) => r.id == id)) {
+        navKey.currentState?.push(MaterialPageRoute<void>(builder: (_) =>
+          PdfDetailScreen(store: widget.store, recordId: id)));
+      } else {
+        _openFiles();
       }
     };
   }
@@ -172,25 +192,53 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   Widget _main(S s){
     final screens=<Widget>[
       HomeScreen(store:widget.store,scanner:ScanEngine(),notifications:widget.notifications,
-        onGoFiles:()=>setState(()=>tab=1),
+        onGoFiles:_openFiles,
         onCaptureFlowChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
         }),
-      HistoryScreen(store:widget.store),
       DevicePdfBrowserScreen(english: widget.store.settings.english),
       HomeworkScreen(english: S.activeLanguageCode != 'ar',
-        notifications: widget.notifications, active: tab == 3),
+        notifications: widget.notifications, active: tab == 2),
       PlayScreen(store:widget.store,
         onInterstitialVisibilityChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
         }),
-      SettingsScreen(store:widget.store,notifications:widget.notifications),
     ];
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 48,
         title: const Text('School PDF'),
-        actions: [LanguageToggle(store: widget.store, notifications: widget.notifications)],
+        actions: [
+          LanguageToggle(store: widget.store, notifications: widget.notifications),
+          PopupMenuButton<String>(
+            key: const Key('schoolpdf-header-more-menu'),
+            icon: const Icon(Icons.more_vert_rounded),
+            onSelected: (value) {
+              if (value == 'files') _openFiles();
+              if (value == 'settings') _openSettings();
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem<String>(
+                key: const Key('schoolpdf-header-files-item'),
+                value: 'files',
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.folder_copy_outlined),
+                  const SizedBox(width: 12),
+                  Text(s.files),
+                ]),
+              ),
+              PopupMenuItem<String>(
+                key: const Key('schoolpdf-header-settings-item'),
+                value: 'settings',
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.settings_outlined),
+                  const SizedBox(width: 12),
+                  Text(s.settings),
+                ]),
+              ),
+            ],
+          ),
+        ],
       ),
       body:SafeArea(bottom:false,child:IndexedStack(index:tab,children:screens)),
       bottomNavigationBar:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -201,8 +249,6 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
           destinations:[
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.home_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.home_rounded,selected:true),label:s.home),
-            NavigationDestination(icon:const Footer3DIcon(icon:Icons.folder_copy_outlined),
-              selectedIcon:const Footer3DIcon(icon:Icons.folder_copy,selected:true),label:s.files),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.picture_as_pdf_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.picture_as_pdf_rounded,selected:true),
               label:s.devicePdfs),
@@ -211,8 +257,6 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
               label:S.activeLanguageCode == 'ar' ? 'الواجبات' : 'Homework'),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.sports_esports_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.sports_esports_rounded,selected:true),label:s.play),
-            NavigationDestination(icon:const Footer3DIcon(icon:Icons.settings_outlined),
-              selectedIcon:const Footer3DIcon(icon:Icons.settings,selected:true),label:s.settings),
           ]),
       ]),
     );
