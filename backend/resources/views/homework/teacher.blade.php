@@ -91,7 +91,7 @@
   @error('file')<p class="muted" role="alert" style="color:#b91c1c">{{ $message }}</p>@enderror
   <p><button>{{ $en?'Preview questions — do not save yet':'معاينة الأسئلة قبل الحفظ' }}</button></p>
  </form>
- <p class="muted">{{ $en?'Required headers: category, tags, type, question, option_1 ... option_6, correct_option, points. Correct answer is a 1-based option number. Sample questions are on a separate Examples sheet and are not imported.':'الحقول المطلوبة داخل القالب: التصنيف، الوسوم، النوع، السؤال، الاختيارات، رقم الإجابة الصحيحة، والدرجة. ترقيم الإجابة يبدأ من ١، والأمثلة موجودة في تبويب منفصل ولا يتم استيرادها.' }}</p>
+ <p class="muted">{{ $en?'The Excel sample now supports MCQ, True/False, Matching (left_1–left_8 paired with right_1–right_8), and Ordering (sentence_1–sentence_8 in correct order). Matching/order leave options and correct_option blank. Old 12-column Excel files remain valid for MCQ/TrueFalse. Examples are never imported.':'النموذج الجديد يدعم الاختيار من متعدد، صح/خطأ، وصل العمودين (left_1 إلى left_8 مع right_1 إلى right_8)، وترتيب ٨ جمل (sentence_1 إلى sentence_8 بالترتيب الصحيح). اترك أعمدة الاختيارات والإجابة الرقمية فارغة للوَصل والترتيب. ملفات Excel القديمة تظل مدعومة للاختيار والصح/خطأ، والأمثلة لا تُستورد.' }}</p>
 </div>
 <div class="grid">
 <div class="card"><h2>{{ $en?'Add question':'إضافة سؤال' }}</h2>
