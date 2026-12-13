@@ -212,6 +212,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
           LanguageToggle(store: widget.store, notifications: widget.notifications),
           PopupMenuButton<String>(
             key: const Key('schoolpdf-header-more-menu'),
+            position: PopupMenuPosition.under,
+            offset: const Offset(0, 4),
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (value) {
               if (value == 'files') _openFiles();
