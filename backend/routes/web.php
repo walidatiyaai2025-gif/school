@@ -72,6 +72,8 @@ Route::middleware('installed')->group(function () {
   Route::delete('/groups/{group}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteGroup'])->name('homework.groups.delete');
   Route::post('/groups/{group}/students',[\App\Http\Controllers\Homework\TeacherController::class,'storeStudent'])->name('homework.students.create');
   Route::delete('/groups/{group}/students/{student}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteStudent'])->name('homework.students.delete');
+  Route::post('/groups/{group}/students/{student}/access-link',[\App\Http\Controllers\Homework\StudentAccessController::class,'issue'])->middleware('throttle:12,1')->name('homework.students.access.issue');
+  Route::post('/groups/{group}/students/{student}/access-link/revoke',[\App\Http\Controllers\Homework\StudentAccessController::class,'revoke'])->middleware('throttle:12,1')->name('homework.students.access.revoke');
   Route::post('/groups/{group}/students/{student}/password',[\App\Http\Controllers\Homework\TeacherController::class,'resetStudent'])->name('homework.students.password');
   Route::post('/groups/{group}/students/{student}/logout',[\App\Http\Controllers\Homework\TeacherController::class,'revokeStudent'])->name('homework.students.logout');
   // Teacher-owned Excel bank upload: get template, preview, and explicitly confirm.
@@ -91,6 +93,8 @@ Route::middleware('installed')->group(function () {
   Route::post('/assignments/{assignment}/publish',[\App\Http\Controllers\Homework\TeacherController::class,'publish'])->name('homework.assignments.publish');
   Route::delete('/assignments/{assignment}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteAssignment'])->name('homework.assignments.delete');
  });
+ Route::get('/student/access/{token}',[\App\Http\Controllers\Homework\StudentAccessController::class,'landing'])->where('token','[a-f0-9]{64}')->middleware('throttle:30,1')->name('homework.student.access');
+ Route::post('/student/access/{token}',[\App\Http\Controllers\Homework\StudentAccessController::class,'browserRedeem'])->where('token','[a-f0-9]{64}')->middleware('throttle:10,1')->name('homework.student.access.redeem');
  Route::get('/student/login',[\App\Http\Controllers\Homework\StudentController::class,'loginPage'])->name('homework.student.login');
  Route::post('/student/login',[\App\Http\Controllers\Homework\StudentController::class,'login'])->middleware('throttle:8,1')->name('homework.student.login.post');
  Route::get('/student',[\App\Http\Controllers\Homework\StudentController::class,'dashboard'])->name('homework.student.dashboard');
