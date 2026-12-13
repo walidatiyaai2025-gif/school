@@ -269,7 +269,10 @@ class HomeworkQuestionSpreadsheet {
                 if (!array_filter($cells, fn($v) => $v !== '') && !$extra) continue;
                 $total++;
                 if ($total > self::MAX_QUESTIONS) $this->fail('Maximum 200 questions per upload.');
-                if ($extra) continue;
+                if ($extra) {
+                    $errors[] = ['row' => $rowNo, 'message' => 'Formula or unexpected extra cell(s) in this row.'];
+                    continue;
+                }
                 [$item, $rowErrors] = $this->validateRow($cells);
                 if ($rowErrors) {
                     foreach ($rowErrors as $message) $errors[] = ['row' => $rowNo, 'message' => $message];
