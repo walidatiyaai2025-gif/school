@@ -18,7 +18,7 @@ def run_real_update_smoke(app: Path, env: dict, php: str) -> None:
     target = os.environ["SCHOOLPDF_REAL_UPDATE_TARGET_VERSION"]
     assert archive.is_file(), "exact Update ZIP missing"
     current = json.loads((app / "storage/app/private/install.lock").read_text())["version"]
-    assert current in ("1.1.2", "1.1.3", "1.1.4", "1.1.5", "1.1.6", "1.1.7", "1.1.10", "1.1.11", "1.1.12", "1.1.13"), f"unsupported CI starting version: {current}"
+    assert current in ("1.1.2", "1.1.3", "1.1.4", "1.1.5", "1.1.6", "1.1.7", "1.1.10", "1.1.11", "1.1.12", "1.1.13", "1.1.14"), f"unsupported CI starting version: {current}"
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None
         manifest_raw = z.read("manifest.json")
