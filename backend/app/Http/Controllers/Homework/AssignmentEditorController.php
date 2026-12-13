@@ -27,7 +27,8 @@ class AssignmentEditorController {
         $categoryCounts=DB::table('homework_bank_questions')->where('teacher_id',$teacher)
             ->select('category')->selectRaw('COUNT(*) as total')->groupBy('category')->orderBy('category')->get();
         $tagCounts=[];
-        foreach(DB::table('homework_bank_questions')->where('teacher_id',$teacher)->pluck('tags') as $raw) {
+        foreach(DB::table('homework_bank_questions')->where('teacher_id',$teacher)->select('tags')->cursor() as $row) {
+            $raw=$row->tags;
             foreach(json_decode($raw,true)?:[] as $tag) {
                 $tag=(string)$tag;
                 if($tag!=='')$tagCounts[$tag]=($tagCounts[$tag]??0)+1;
