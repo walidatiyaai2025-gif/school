@@ -25,6 +25,19 @@
  <a class="btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text={{ rawurlencode($msg) }}">{{ $en?'Share privately on WhatsApp':'إرسال البيانات بالواتساب بشكل خاص' }}</a>
  </div>
 @endif
+@if(session('student_magic_link'))
+@php $magic=session('student_magic_link'); $shareMagic=($en?'School PDF — personal homework access for ':'رابط الدخول المباشر لواجبات School PDF للطالب: ').$magic['name']."\n".$magic['url']."\n".($en?'Single-use, valid for 72 hours. Keep private.':'رابط لمرة واحدة صالح لمدة ٧٢ ساعة، لا تشاركه إلا مع الطالب.'); @endphp
+<div class="card" style="border:2px solid #12A86B">
+ <h2>{{ $en?'Student personal login link — share now':'رابط الدخول المباشر للطالب — شاركه الآن' }}</h2>
+ <p><strong>{{ $magic['name'] }}</strong> · {{ $en?'Expires':'تنتهي صلاحيته' }}: {{ $magic['expires_at'] }}</p>
+ <input id="student-one-tap-url" value="{{ $magic['url'] }}" readonly onclick="this.select()" style="direction:ltr">
+ <div class="row" style="margin-top:12px">
+  <a class="btn" href="https://wa.me/?text={{ rawurlencode($shareMagic) }}" target="_blank" rel="noopener noreferrer">{{ $en?'Share link on WhatsApp':'مشاركة رابط الدخول عبر واتساب' }}</a>
+  <button type="button" class="secondary" onclick="navigator.clipboard?.writeText(document.getElementById('student-one-tap-url').value)">{{ $en?'Copy link':'نسخ الرابط' }}</button>
+ </div>
+ <p class="muted">{{ $en?'This link contains no password. It works once, for up to 72 hours, and signs out the previous phone/browser. Generate a new link if it expires or is used.':'الرابط لا يحتوي الباسورد، صالح لمرة واحدة خلال ٧٢ ساعة، وبيعمل خروج للجهاز السابق. اعمل رابط جديد لو انتهت صلاحيته أو استُخدم.' }}</p>
+</div>
+@endif
 @if($tab==='groups')
 <div class="grid">
  <div class="card"><h2>{{ $en?'Create group':'إنشاء مجموعة' }}</h2>
@@ -51,7 +64,11 @@
  <tr><td>{{ $student->name }}</td><td><code>{{ $student->login_code }}</code></td>
  <td>{{ $student->active_token_hash?($student->active_platform??'active'):($en?'Signed out':'غير متصل') }}</td>
  <td><div class="mini">
- <form method="post" action="{{ route('homework.students.password',[$group->id,$student->id]) }}" onsubmit="return confirm(@json($en?'Reset password and end active session?':'تغيير كلمة المرور وإنهاء الجلسة الحالية؟'))">@csrf<button class="secondary sm">{{ $en?'Reset password':'تغيير الباسورد' }}</button></form>
+ <form method="post" action="{{ route('homework.students.access.issue',[$group->id,$student->id]) }}">@csrf
+<button class="sm" title="{{ $en?'Secure one-time login to homework':'رابط دخول مباشر آمن للواجبات' }}">{{ $en?'Personal login link':'رابط دخول مباشر' }}</button></form>
+<form method="post" action="{{ route('homework.students.access.revoke',[$group->id,$student->id]) }}">@csrf
+<button class="secondary sm" title="{{ $en?'Cancel all unused links':'إلغاء كل الروابط غير المستخدمة' }}">{{ $en?'Revoke links':'إلغاء الروابط' }}</button></form>
+<form method="post" action="{{ route('homework.students.password',[$group->id,$student->id]) }}" onsubmit="return confirm(@json($en?'Reset password and end active session?':'تغيير كلمة المرور وإنهاء الجلسة الحالية؟'))">@csrf<button class="secondary sm">{{ $en?'Reset password':'تغيير الباسورد' }}</button></form>
  <form method="post" action="{{ route('homework.students.logout',[$group->id,$student->id]) }}">@csrf<button class="secondary sm">{{ $en?'Sign out device':'خروج الجهاز' }}</button></form>
  <form method="post" action="{{ route('homework.students.delete',[$group->id,$student->id]) }}" onsubmit="return confirm(@json($en?'Delete student and answers permanently?':'حذف الطالب وإجاباته نهائيًا؟'))">@csrf @method('DELETE')<button class="danger sm">{{ $en?'Delete':'حذف' }}</button></form>
  </div></td></tr>
