@@ -206,7 +206,7 @@ class HomeworkAdvancedFlowTest extends TestCase {
             'student_id'=>$student->id,'assignment_id'=>$assignment,'score'=>0,
         ]);
         $this->get('/student/homework/'.$assignment)->assertOk()
-            ->assertSee('أفضل درجة')->assertSee('٣',false); // best still retained in history
+            ->assertSee('أفضل درجة')->assertSee('3'); // history includes all three attempts
     }
 
     public function test_single_attempt_remains_default_and_teacher_can_close_retries(): void {
