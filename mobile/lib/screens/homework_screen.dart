@@ -5,11 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../core/brand.dart';
 import '../services/notifications_service.dart';
+import '../services/student_access_links.dart';
 
 /// Isolated homework experience. Does not change existing PDF tools or games.
 class HomeworkScreen extends StatefulWidget {
-  const HomeworkScreen({super.key,required this.english,required this.notifications,required this.active});
+  const HomeworkScreen({super.key,required this.english,required this.notifications,
+    required this.active,this.accessToken,this.onAccessTokenHandled});
   final bool english,active;
+  final String? accessToken;
+  final VoidCallback? onAccessTokenHandled;
   final NotificationService notifications;
   @override State<HomeworkScreen> createState()=>_HomeworkScreenState();
 }
@@ -22,6 +26,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Timer? timer;
   String? token,error;
   bool busy=false,loading=true;
+  int _loginGeneration=0;
   Map<String,dynamic>? me,detail;
   List<dynamic> assignments=[],notices=[];
   final Map<String,int> answers={};
@@ -29,14 +34,22 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
 
   @override void initState(){
     super.initState();WidgetsBinding.instance.addObserver(this);
-    restore();
+    if(widget.accessToken!=null) {
+      redeemStudentLink(widget.accessToken!);
+    } else {
+      restore();
+    }
     timer=Timer.periodic(const Duration(seconds:20),(_){
       if(widget.active&&token!=null&&!busy)checkSession();
     });
   }
   @override void didUpdateWidget(covariant HomeworkScreen old){
     super.didUpdateWidget(old);
-    if(widget.active&&!old.active&&token!=null)checkSession();
+    if(widget.accessToken!=null && widget.accessToken!=old.accessToken){
+      redeemStudentLink(widget.accessToken!);
+    } else if(widget.active&&!old.active&&token!=null){
+      checkSession();
+    }
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed&&widget.active&&token!=null)checkSession();
@@ -80,12 +93,44 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     });
   }
   Future<void> restore() async {
+    final generation=_loginGeneration;
     try{
-      token=await secure.read(key:key);
+      final saved=await secure.read(key:key);
+      if(generation!=_loginGeneration)return;
+      token=saved;
       if(token!=null)await refresh();
     }catch(_){
       if(mounted)setState(()=>error=labelText('تعذر الاتصال بالخادم.','Cannot reach server.'));
     }finally{if(mounted)setState(()=>loading=false);}
+  }
+  Future<void> redeemStudentLink(String secret) async {
+    if(!StudentAccessLinks.isValidToken(secret))return;
+    widget.onAccessTokenHandled?.call();
+    final generation=++_loginGeneration;
+    if(mounted)setState((){busy=true;loading=true;error=null;});
+    try {
+      final data=await request('/access',authenticated:false,method:'POST',
+        payload:{'token':secret,'platform':Platform.isAndroid?'android':'ios'});
+      final newToken=data['token']?.toString();
+      if(newToken==null || newToken.isEmpty)throw const FormatException('Missing student session');
+      if(generation!=_loginGeneration)return;
+      await secure.write(key:key,value:newToken);
+      token=newToken;
+      answers.clear();
+      detail=null;
+      await refresh();
+    }on SessionReplaced {
+      // An independent login invalidated the short-lived session.
+    }catch(_){
+      if(generation!=_loginGeneration)return;
+      if(mounted)setState(()=>error=labelText(
+        'الرابط غير صالح أو انتهت صلاحيته أو اتستخدم قبل كده. اطلب رابطًا جديدًا من المدرس.',
+        'This link expired, was revoked or has already been used. Ask your teacher for a new one.'));
+      // Keep any previous valid session; a broken invitation must not erase it.
+      await restore();
+    }finally {
+      if(mounted&&generation==_loginGeneration)setState((){busy=false;loading=false;});
+    }
   }
   Future<void> checkSession() async {
     try{await request('/me');}
