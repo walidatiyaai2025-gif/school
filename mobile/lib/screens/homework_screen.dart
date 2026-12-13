@@ -67,6 +67,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
       final req=await client.openUrl(method,uri).timeout(const Duration(seconds:9));
       req.headers.set(HttpHeaders.acceptHeader,'application/json');
       req.headers.set(HttpHeaders.contentTypeHeader,'application/json');
+      req.headers.set('X-SchoolPDF-Question-Types','2');
       if(authenticated&&token!=null)req.headers.set(
         HttpHeaders.authorizationHeader,'Bearer '+token!);
       if(payload!=null)req.write(jsonEncode(payload));
