@@ -141,6 +141,7 @@ class AssignmentEditorController {
                 DB::table('homework_items')->insert([
                     'assignment_id'=>$assignment,'question_id'=>$question->id,
                     'body'=>$question->body,'options'=>$question->options,
+                    'type'=>$question->type,'answer_key'=>$question->answer_key,
                     'correct_index'=>$question->correct_index,'points'=>$question->points,
                     'sort_order'=>$i++,
                 ]);
