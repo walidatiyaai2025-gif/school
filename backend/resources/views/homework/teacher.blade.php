@@ -7,7 +7,7 @@
 <div class="stats" style="margin-bottom:16px">
  <div class="stat"><strong>{{ $groups->count() }}</strong>{{ $en?'Groups':'المجموعات' }}</div>
  <div class="stat"><strong>{{ $students->count() }}</strong>{{ $en?'Students':'الطلاب' }}</div>
- <div class="stat"><strong>{{ $questions->count() }}</strong>{{ $en?'Questions':'الأسئلة' }}</div>
+ <div class="stat"><strong>{{ $questionCount }}</strong>{{ $en?'Questions':'الأسئلة' }}</div>
  <div class="stat"><strong>{{ $assignments->count() }}</strong>{{ $en?'Homework':'الواجبات' }}</div>
 </div>
 <nav style="background:white;padding:10px;border-radius:15px;margin-bottom:18px">
@@ -104,20 +104,55 @@ let rows=[...document.querySelectorAll('[id^="opt_"] input[name="options[]"]')];
 if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].value=''}
 });
 </script></div>
-<div class="card"><h2>{{ $en?'Search question bank':'البحث في بنك الأسئلة' }}</h2>
+<div class="card"><h2>{{ $en?'Advanced question-bank search':'البحث المتقدم في بنك الأسئلة' }}</h2>
+<p class="muted">{{ $en?'Search across your entire bank, not just the latest 250 questions. Results are paginated (20 per page).':'ابحث في كل بنك أسئلتك مهما كان كبيرًا، مش بس آخر ٢٥٠ سؤال. النتائج مقسمة صفحات (٢٠ سؤال في الصفحة).' }}</p>
 <form method="get"><input type="hidden" name="view" value="questions">
-<label>{{ $en?'Search text':'نص السؤال' }}</label><input name="search" value="{{ $search }}">
-<label>{{ $en?'Category':'التصنيف' }}</label><input name="category" value="{{ $category }}">
-<label>{{ $en?'Tag':'الوسم' }}</label><input name="tag" value="{{ $tag }}">
-<p><button>{{ $en?'Filter':'بحث' }}</button></p></form>
-<p class="muted">{{ $filtered->count() }} {{ $en?'questions shown':'سؤال ظاهر' }}</p></div>
+<label>{{ $en?'Question text or question ID':'نص السؤال أو رقم السؤال (ID)' }}</label>
+<input name="search" value="{{ $search }}" maxlength="160" placeholder="{{ $en?'Search words or e.g. 123':'اكتب كلمة أو رقم السؤال مثل 123' }}">
+<label>{{ $en?'Category':'التصنيف' }}</label>
+<select name="category"><option value="">{{ $en?'All categories':'كل التصنيفات' }}</option>
+@foreach($categoryCounts as $entry)
+<option value="{{ $entry->category }}" {{ $category===$entry->category?'selected':'' }}>{{ $entry->category }} ({{ $entry->total }})</option>
+@endforeach</select>
+<label>{{ $en?'Tag':'التاج' }}</label>
+<select name="tag"><option value="">{{ $en?'All tags':'كل التاجات' }}</option>
+@foreach($tagCounts as $tagName=>$tagTotal)
+<option value="{{ $tagName }}" {{ $tag===$tagName?'selected':'' }}>{{ $tagName }} ({{ $tagTotal }})</option>
+@endforeach</select>
+<label>{{ $en?'Question type':'نوع السؤال' }}</label>
+<select name="type">
+<option value="">{{ $en?'All types':'كل الأنواع' }}</option>
+<option value="mcq" {{ $questionType==='mcq'?'selected':'' }}>{{ $en?'Multiple choice':'اختيار من متعدد' }}</option>
+<option value="true_false" {{ $questionType==='true_false'?'selected':'' }}>{{ $en?'True/False':'صح أو خطأ' }}</option>
+</select>
+<div class="row">
+ <div class="grow"><label>{{ $en?'Minimum points':'أقل درجة' }}</label><input name="min_points" type="number" min="1" max="100" value="{{ $minPoints }}"></div>
+ <div class="grow"><label>{{ $en?'Maximum points':'أعلى درجة' }}</label><input name="max_points" type="number" min="1" max="100" value="{{ $maxPoints }}"></div>
+</div>
+<label>{{ $en?'Sort results':'ترتيب النتائج' }}</label>
+<select name="sort">
+@foreach(['newest'=>($en?'Newest':'الأحدث'),'oldest'=>($en?'Oldest':'الأقدم'),'category'=>($en?'Category':'التصنيف'),'points_high'=>($en?'Highest points':'الأعلى درجة'),'points_low'=>($en?'Lowest points':'الأقل درجة')] as $value=>$text)
+<option value="{{ $value }}" {{ $sort===$value?'selected':'' }}>{{ $text }}</option>
+@endforeach
+</select>
+<p class="row"><button>{{ $en?'Apply filters':'تطبيق الفلاتر' }}</button>
+<a class="btn secondary" href="{{ route('homework.teacher.dashboard',['view'=>'questions']) }}">{{ $en?'Clear filters':'مسح الفلاتر' }}</a></p></form>
+<p class="muted">{{ $filtered->total() }} {{ $en?'matching questions out of':'سؤال مطابق من أصل' }} {{ $questionCount }}</p></div>
 </div>
 <div class="card"><h2>{{ $en?'Questions':'الأسئلة' }}</h2><div class="wide"><table>
 <tr><th>{{ $en?'Question':'السؤال' }}</th><th>{{ $en?'Category / Tags':'التصنيف والتاجات' }}</th><th>{{ $en?'Type':'النوع' }}</th><th></th></tr>
 @forelse($filtered as $q)<tr><td>{{ $q->body }}</td>
 <td>{{ $q->category }}<br>@foreach(json_decode($q->tags,true)??[] as $tagName)<span class="tag">{{ $tagName }}</span> @endforeach</td>
-<td>{{ $q->type }} ({{ $q->points }})</td><td><form method="post" action="{{ route('homework.questions.delete',$q->id) }}" onsubmit="return confirm(@json($en?'Delete bank question? Published homework stays unchanged.':'حذف السؤال من البنك؟ الواجبات المنشورة لن تتغير.'))">@csrf @method('DELETE')<button class="danger sm">{{ $en?'Delete':'حذف' }}</button></form></td></tr>
-@empty<tr><td colspan="4">{{ $en?'No questions':'لا توجد أسئلة' }}</td></tr>@endforelse</table></div></div>
+<td>{{ $q->type }} ({{ $q->points }})</td><td><a class="btn sm secondary" href="{{ route('homework.questions.edit',$q->id) }}">{{ $en?'Edit':'تعديل' }}</a> <form style="display:inline-block" method="post" action="{{ route('homework.questions.delete',$q->id) }}" onsubmit="return confirm(@json($en?'Delete bank question? Published homework stays unchanged.':'حذف السؤال من البنك؟ الواجبات المنشورة لن تتغير.'))">@csrf @method('DELETE')<button class="danger sm">{{ $en?'Delete':'حذف' }}</button></form></td></tr>
+@empty<tr><td colspan="4">{{ $en?'No matching questions':'لا توجد أسئلة مطابقة' }}</td></tr>@endforelse</table></div>
+@if($filtered->hasPages())
+ <nav aria-label="{{ $en?'Question-bank pages':'صفحات بنك الأسئلة' }}" class="row" style="justify-content:center;margin:14px 0">
+ @if($filtered->previousPageUrl())<a class="btn secondary sm" href="{{ $filtered->previousPageUrl() }}">{{ $en?'Previous':'السابق' }}</a>@endif
+ <span class="muted">{{ $en?'Page':'صفحة' }} {{ $filtered->currentPage() }} / {{ $filtered->lastPage() }}</span>
+ @if($filtered->nextPageUrl())<a class="btn secondary sm" href="{{ $filtered->nextPageUrl() }}">{{ $en?'Next':'التالي' }}</a>@endif
+ </nav>
+@endif
+</div>
 @elseif($tab==='homework')
 <div class="card"><h2>{{ $en?'Create homework draft':'إنشاء مسودة واجب' }}</h2>
 <form method="post" action="{{ route('homework.assignments.create') }}">@csrf
@@ -126,6 +161,11 @@ if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].
 <div><label>{{ $en?'Group':'المجموعة' }}</label><select name="group_id" required>@foreach($groups as $g)<option value="{{ $g->id }}">{{ $g->name }}</option>@endforeach</select></div>
 <div><label>{{ $en?'Due date (optional)':'موعد التسليم (اختياري)' }}</label><input type="datetime-local" name="due_at"></div>
 </div>
+<label class="option" style="margin-top:12px">
+ <input type="checkbox" name="allow_retakes" value="1" class="small-checkbox" {{ old('allow_retakes')?'checked':'' }}>
+ <span><strong>{{ $en?'Allow students to submit multiple attempts':'السماح للطالب بتسليم الواجب أكثر من مرة' }}</strong>
+ <small class="muted" style="display:block">{{ $en?'Keep every attempt and grade; students see latest and best scores.':'كل محاولة ودرجتها محفوظة، والطالب يشوف آخر وأفضل درجة.' }}</small></span>
+</label>
 <h3 style="margin-top:18px">{{ $en?'Choose questions from your bank':'اختيار الأسئلة من بنكك' }}</h3>
 <p class="muted">{{ $en?'Select whole categories, whole tags, or a combination. All matching questions from YOUR bank are added together automatically, with no duplicates — even beyond the recent questions shown below. Maximum 50 questions per homework.':'اختار تصنيف كامل أو تاج كامل أو أكثر من تصنيف وتاج. كل الأسئلة المطابقة من بنكك هتتضاف مرة واحدة بدون تكرار، حتى لو مش ظاهرة في قائمة الأسئلة الأخيرة بالأسفل. الحد الأقصى ٥٠ سؤال للواجب.' }}</p>
 <div class="grid" id="homework-bulk-picker">
@@ -175,7 +215,8 @@ if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].
 <div class="wide"><table><tr><th>{{ $en?'Title':'العنوان' }}</th><th>{{ $en?'Group':'المجموعة' }}</th><th>{{ $en?'Questions':'الأسئلة' }}</th><th>{{ $en?'Status / Share':'الحالة / المشاركة' }}</th></tr>
 @forelse($assignments as $a)
 <tr><td>{{ $a->title }}</td><td>{{ $groups->firstWhere('id',$a->group_id)?->name }}</td>
-<td>{{ $items->where('assignment_id',$a->id)->count() }}</td><td><div class="mini">
+<td>{{ $items->where('assignment_id',$a->id)->count() }}<br><small class="muted">{{ $a->allow_retakes?($en?'Retries allowed':'إعادة التسليم متاحة'):($en?'One attempt':'محاولة واحدة') }}</small></td><td><div class="mini">
+<a class="btn sm secondary" href="{{ route('homework.assignments.edit',$a->id) }}">{{ $en?'Edit':'تعديل' }}</a>
 @if(!$a->published_at)
 <form method="post" action="{{ route('homework.assignments.publish',$a->id) }}">@csrf<button class="sm">{{ $en?'Publish':'نشر' }}</button></form>
 @else
@@ -194,7 +235,11 @@ if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].
 <div class="wide"><table><tr><th>{{ $en?'Student':'الطالب' }}</th><th>{{ $en?'Status':'الحالة' }}</th><th>{{ $en?'Score':'الدرجة' }}</th></tr>
 @foreach($students->where('group_id',$a->group_id) as $s)
 @php $sub=$submissions->where('assignment_id',$a->id)->firstWhere('student_id',$s->id); @endphp
-<tr><td>{{ $s->name }}</td><td>{{ $sub?($en?'Submitted':'تم التسليم'):($en?'Pending':'لم يسلّم') }}</td><td>{{ $sub?$sub->score.' / '.$sub->total:'—' }}</td></tr>
+@php $attempt=$attemptSummary->get($a->id.':'.$s->id); @endphp
+<tr><td>{{ $s->name }}</td><td>{{ $sub?($en?'Submitted':'تم التسليم'):($en?'Pending':'لم يسلّم') }}</td>
+<td>{{ $sub?$sub->score.' / '.$sub->total:'—' }}
+@if($attempt)<br><small class="muted">{{ $en?'Attempts':'المحاولات' }}: {{ $attempt->attempts_count }} · {{ $en?'Best':'أفضل' }}: {{ $attempt->best_score }}</small>@endif
+</td></tr>
 @endforeach</table></div></div>
 @endforeach
 @endif
