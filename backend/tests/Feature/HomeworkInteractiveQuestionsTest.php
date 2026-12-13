@@ -223,6 +223,9 @@ class HomeworkInteractiveQuestionsTest extends TestCase {
         ])->assertOk();
         $token=$login->json('token');
         $detail='/api/v1/homework/assignments/'.$assignment->id;
+        $this->withToken($token)->getJson($detail)->assertStatus(426)
+            ->assertJsonPath('message','APP_UPDATE_REQUIRED_FOR_INTERACTIVE_HOMEWORK');
+        $this->withHeader('X-SchoolPDF-Question-Types','2');
         $pre=$this->withToken($token)->getJson($detail)->assertOk()->json();
         foreach($pre['questions'] as $q){
             $this->assertArrayNotHasKey('answer_key',$q);
