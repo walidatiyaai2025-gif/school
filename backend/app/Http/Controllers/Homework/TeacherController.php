@@ -61,32 +61,61 @@ class TeacherController {
   $groups=DB::table('homework_groups')->where('teacher_id',$teacher)->orderByDesc('id')->get();
   $students=DB::table('homework_students')->whereIn('group_id',$groups->pluck('id'))->orderBy('name')->get();
   $ownQuestionBank=DB::table('homework_bank_questions')->where('teacher_id',$teacher);
+  // Homework draft builder remains capped at 250 recent questions for
+  // manual selection. Advanced question-bank search queries the ENTIRE bank.
   $questions=(clone $ownQuestionBank)->orderByDesc('id')->limit(250)->get();
-  // Bulk selectors cover the ENTIRE bank, not only the 250 most recent
-  // questions shown below. Never aggregate another teacher's questions.
+  $questionCount=(clone $ownQuestionBank)->count();
   $categoryCounts=(clone $ownQuestionBank)->select('category')
    ->selectRaw('COUNT(*) as total')->groupBy('category')->orderBy('category')->get();
   $tagCounts=[];
   foreach ((clone $ownQuestionBank)->pluck('tags') as $rawTags) {
-   foreach (json_decode($rawTags,true) ?: [] as $tag) {
-    $tag=(string)$tag;
-    if($tag!=='') $tagCounts[$tag]=($tagCounts[$tag]??0)+1;
+   foreach (json_decode($rawTags,true) ?: [] as $tagValue) {
+    $tagValue=(string)$tagValue;
+    if($tagValue!=='')$tagCounts[$tagValue]=($tagCounts[$tagValue]??0)+1;
    }
   }
   uksort($tagCounts,'strnatcasecmp');
-  $search=mb_strtolower(trim((string)$r->query('search','')));
+  $search=trim((string)$r->query('search',''));
   $category=trim((string)$r->query('category',''));
-  $tag=mb_strtolower(trim((string)$r->query('tag','')));
-  $filtered=$questions->filter(function($q) use($search,$category,$tag){
-   $tags=json_decode($q->tags,true) ?: [];
-   return ($search==='' || str_contains(mb_strtolower($q->body),$search)) &&
-    ($category==='' || $q->category===$category) &&
-    ($tag==='' || collect($tags)->contains(fn($v)=>mb_strtolower((string)$v)===$tag));
-  });
+  $tag=trim((string)$r->query('tag',''));
+  $questionType=trim((string)$r->query('type',''));
+  $sort=trim((string)$r->query('sort','newest'));
+  $minPoints=trim((string)$r->query('min_points',''));
+  $maxPoints=trim((string)$r->query('max_points',''));
+  abort_if(mb_strlen($search)>160||mb_strlen($category)>120||mb_strlen($tag)>45||
+   !in_array($questionType,['','mcq','true_false'],true)||
+   !in_array($sort,['newest','oldest','category','points_high','points_low'],true)||
+   ($minPoints!=='' && (!ctype_digit($minPoints)||intval($minPoints)<1||intval($minPoints)>100))||
+   ($maxPoints!=='' && (!ctype_digit($maxPoints)||intval($maxPoints)<1||intval($maxPoints)>100)),422);
+  $filteredQuery=(clone $ownQuestionBank);
+  if($search!==''){
+   $filteredQuery->where(function($q)use($search){
+    $q->where('body','like','%'.$search.'%');
+    if(ctype_digit($search))$q->orWhere('id',(int)$search);
+   });
+  }
+  if($category!=='')$filteredQuery->where('category',$category);
+  if($tag!=='')$filteredQuery->whereJsonContains('tags',$tag);
+  if($questionType!=='')$filteredQuery->where('type',$questionType);
+  if($minPoints!=='')$filteredQuery->where('points','>=',(int)$minPoints);
+  if($maxPoints!=='')$filteredQuery->where('points','<=',(int)$maxPoints);
+  $filtered=match($sort){
+   'oldest'=>$filteredQuery->orderBy('id'),
+   'category'=>$filteredQuery->orderBy('category')->orderByDesc('id'),
+   'points_high'=>$filteredQuery->orderByDesc('points')->orderByDesc('id'),
+   'points_low'=>$filteredQuery->orderBy('points')->orderByDesc('id'),
+   default=>$filteredQuery->orderByDesc('id')
+  };
+  $filtered=$filtered->paginate(20,['*'],'questions_page')->withQueryString();
+  $attemptSummary=DB::table('homework_submission_attempts')
+   ->whereIn('assignment_id',DB::table('homework_assignments')->where('teacher_id',$teacher)->select('id'))
+   ->select('assignment_id','student_id')->selectRaw('COUNT(*) as attempts_count')
+   ->selectRaw('MAX(score) as best_score')
+   ->groupBy('assignment_id','student_id')->get()->keyBy(fn($v)=>$v->assignment_id.':'.$v->student_id);
   $assignments=DB::table('homework_assignments')->where('teacher_id',$teacher)->orderByDesc('id')->limit(150)->get();
   $items=DB::table('homework_items')->whereIn('assignment_id',$assignments->pluck('id'))->get();
   $submissions=DB::table('homework_submissions')->whereIn('assignment_id',$assignments->pluck('id'))->get();
-  return view('homework.teacher',compact('lang','groups','students','questions','filtered','assignments','items','submissions','category','tag','search','categoryCounts','tagCounts'));
+  return view('homework.teacher',compact('lang','groups','students','questions','filtered','assignments','items','submissions','category','tag','search','categoryCounts','tagCounts','questionCount','questionType','sort','minPoints','maxPoints','attemptSummary'));
  }
  public function storeGroup(Request $r) {
   $d=$r->validate(['name'=>'required|string|min:2|max:120']);
@@ -169,6 +198,7 @@ class TeacherController {
    'selected_tags.*'=>'required|string|max:45|distinct',
    'exclude_question_ids'=>'sometimes|array|max:250',
    'exclude_question_ids.*'=>'integer|distinct',
+   'allow_retakes'=>'sometimes|boolean',
   ]);
   $this->ownerGroup((int)$d['group_id']);
   $manualIds=array_map('intval',$d['question_ids']??[]);
@@ -213,7 +243,7 @@ class TeacherController {
   DB::transaction(function()use($d,$ids,$questions) {
    $id=DB::table('homework_assignments')->insertGetId([
     'teacher_id'=>Auth::id(),'group_id'=>$d['group_id'],'title'=>$d['title'],
-    'due_at'=>$d['due_at']??null,'created_at'=>now(),'updated_at'=>now()]);
+    'due_at'=>$d['due_at']??null,'allow_retakes'=>(bool)($d['allow_retakes']??false),'created_at'=>now(),'updated_at'=>now()]);
    foreach($ids as $i=>$qid){$q=$questions[$qid];
     DB::table('homework_items')->insert([
      'assignment_id'=>$id,'question_id'=>$qid,'body'=>$q->body,'options'=>$q->options,
