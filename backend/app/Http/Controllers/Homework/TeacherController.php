@@ -68,7 +68,8 @@ class TeacherController {
   $categoryCounts=(clone $ownQuestionBank)->select('category')
    ->selectRaw('COUNT(*) as total')->groupBy('category')->orderBy('category')->get();
   $tagCounts=[];
-  foreach ((clone $ownQuestionBank)->pluck('tags') as $rawTags) {
+  foreach ((clone $ownQuestionBank)->select('tags')->cursor() as $row) {
+   $rawTags=$row->tags;
    foreach (json_decode($rawTags,true) ?: [] as $tagValue) {
     $tagValue=(string)$tagValue;
     if($tagValue!=='')$tagCounts[$tagValue]=($tagCounts[$tagValue]??0)+1;
