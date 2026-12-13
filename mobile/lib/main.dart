@@ -99,6 +99,9 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
 
   void openStudentAccess(String secret) {
     if (!mounted || !StudentAccessLinks.isValidToken(secret)) return;
+    // Bring the application shell back to the foreground even when a PDF
+    // reader/settings page was pushed over the four-tab footer.
+    navKey.currentState?.popUntil((route) => route.isFirst);
     // The Homework tab is index 2; do not modify the other three tabs.
     setState(() { pendingStudentAccess=secret; tab=2; });
   }
