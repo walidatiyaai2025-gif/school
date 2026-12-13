@@ -1,3 +1,28 @@
+# School PDF Web v1.1.15 — اختيار أسئلة الواجب بالكامل حسب التصنيف أو التاج
+
+## العربية
+- في **لوحة المدرس → الواجبات → إنشاء واجب**، أصبح ممكن اختيار **كل أسئلة تصنيف (Category)** أو **كل أسئلة وسم (Tag)** بضغطة واحدة.
+- اختيار أكثر من تصنيف وأكثر من تاج في نفس الواجب يجمع النتائج **بدون أي تكرار**، مع الاحتفاظ بإضافة سؤال فردي أو استبعاد سؤال معين.
+- الاختيار يشمل **بنك أسئلة المدرس كاملًا** حتى لو واجهة القائمة تعرض آخر 250 سؤال فقط؛ ولا يختار أبدًا أسئلة مدرس آخر.
+- الحد الأعلى 50 سؤالًا لكل واجب، ولا تُنشأ مسودة لو لم توجد أسئلة أو تجاوز الاختيار العدد المسموح به.
+- كل واجب يحتفظ بنسخة مستقلة من نص السؤال وخياراته وإجابته الصحيحة ودرجاته؛ الواجبات المنشورة ونتائج الطلاب السابقة لا تتغير.
+- واجهة عربية/إنجليزية مع عدد الأسئلة لكل تصنيف أو تاج، وإمكانية اختيار مجموعات متعددة من الأسئلة.
+- **تحديث ويب موقّع من 1.1.14 إلى 1.1.15**؛ لا يحتاج المدرس ولا صاحب الاستضافة إلى Terminal أو Composer عند التحديث من لوحة الإدارة.
+
+## English
+- Teacher Homework creation: choose entire categories or tags from your own question bank.
+- Supports combining several categories/tags with manual inclusions and per-question exclusions; duplicate questions are included once.
+- Full-bank selection, even when only 250 latest questions are rendered in the UI; server enforces teacher ownership and 50-question maximum.
+- Preserves the existing question snapshots and published homework; no migrations or mobile AAB changes.
+- Signed cPanel Admin Update ZIP supports **1.1.14 → 1.1.15** after exact archive upgrade and backup/recovery checks.
+
+## Deployment acceptance
+Publish Setup and signed Update ZIP from one tested SHA only after passing Laravel tests, actual 1.1.14 verified Setup → 1.1.15 Update upgrade, clean install, tamper/replay verification, backup/data preservation and recovery. Fresh Setup ZIP is **not** for upgrading installed sites.
+
+---
+
+## Previous: v1.1.14
+
 # School PDF Web v1.1.14 — Teacher Question Bank Excel Import
 
 ## العربية

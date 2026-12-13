@@ -126,13 +126,50 @@ if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].
 <div><label>{{ $en?'Group':'المجموعة' }}</label><select name="group_id" required>@foreach($groups as $g)<option value="{{ $g->id }}">{{ $g->name }}</option>@endforeach</select></div>
 <div><label>{{ $en?'Due date (optional)':'موعد التسليم (اختياري)' }}</label><input type="datetime-local" name="due_at"></div>
 </div>
-<h3 style="margin-top:18px">{{ $en?'Choose questions':'اختر الأسئلة من البنك' }}</h3>
-<p class="muted">{{ $en?'Published questions use a permanent snapshot of the correct answers and points.':'الواجب المنشور يحتفظ بنسخة ثابتة من الأسئلة والإجابات والدرجات.' }}</p>
-@forelse($questions as $q)
-<label class="option"><input type="checkbox" name="question_ids[]" value="{{ $q->id }}" class="small-checkbox">
-<span>{{ $q->body }} <small class="muted"> — {{ $q->category }} ({{ $q->points }})</small></span></label>
-@empty<p>{{ $en?'Add questions in the question bank first.':'أضف أسئلة إلى بنك الأسئلة أولاً.' }}</p>@endforelse
-<p><button>{{ $en?'Save draft':'حفظ مسودة' }}</button></p>
+<h3 style="margin-top:18px">{{ $en?'Choose questions from your bank':'اختيار الأسئلة من بنكك' }}</h3>
+<p class="muted">{{ $en?'Select whole categories, whole tags, or a combination. All matching questions from YOUR bank are added together automatically, with no duplicates — even beyond the recent questions shown below. Maximum 50 questions per homework.':'اختار تصنيف كامل أو تاج كامل أو أكثر من تصنيف وتاج. كل الأسئلة المطابقة من بنكك هتتضاف مرة واحدة بدون تكرار، حتى لو مش ظاهرة في قائمة الأسئلة الأخيرة بالأسفل. الحد الأقصى ٥٠ سؤال للواجب.' }}</p>
+<div class="grid" id="homework-bulk-picker">
+ <div class="card">
+  <h3>{{ $en?'Select all by category':'إضافة كل أسئلة التصنيف (Category)' }}</h3>
+  <p class="muted">{{ $en?'Mark one or more categories to add every question in them.':'علّم على تصنيف أو أكثر لإضافة كل أسئلته بضغطة.' }}</p>
+  <div style="max-height:210px;overflow:auto">
+   @forelse($categoryCounts as $entry)
+   <label class="option"><input type="checkbox" class="small-checkbox" name="selected_categories[]" value="{{ $entry->category }}" {{ in_array($entry->category,old('selected_categories',[]),true)?'checked':'' }}>
+    <span>{{ $entry->category }} <small class="muted">({{ $entry->total }} {{ $en?'questions':'سؤال' }})</small></span>
+   </label>
+   @empty<p class="muted">{{ $en?'No categories yet.':'مفيش تصنيفات لسه.' }}</p>
+   @endforelse
+  </div>
+ </div>
+ <div class="card">
+  <h3>{{ $en?'Select all by tag':'إضافة كل أسئلة التاج (Tag)' }}</h3>
+  <p class="muted">{{ $en?'Mark one or more tags to add all tagged questions.':'علّم على تاج أو أكثر لإضافة كل الأسئلة المرتبطة بيه.' }}</p>
+  <div style="max-height:210px;overflow:auto">
+   @forelse($tagCounts as $tagName=>$total)
+   <label class="option"><input type="checkbox" class="small-checkbox" name="selected_tags[]" value="{{ $tagName }}" {{ in_array($tagName,old('selected_tags',[]),true)?'checked':'' }}>
+    <span>{{ $tagName }} <small class="muted">({{ $total }} {{ $en?'questions':'سؤال' }})</small></span>
+   </label>
+   @empty<p class="muted">{{ $en?'No tags yet.':'مفيش تاجات لسه.' }}</p>
+   @endforelse
+  </div>
+ </div>
+</div>
+<details style="margin-top:15px" {{ old('question_ids')||old('exclude_question_ids')?'open':'' }}>
+ <summary style="cursor:pointer;font-weight:600">{{ $en?'Individual questions — add or exclude particular items':'أسئلة فردية — إضافة أو استبعاد أسئلة معينة (اختياري)' }}</summary>
+ <p class="muted">{{ $en?'Use Add for extra individual questions. Use Exclude to remove any item, even if its category/tag is selected above. The list shows the latest 250 questions; whole category/tag selection still searches your entire bank.':'لو عايز تزود سؤال بعينه استخدم «إضافة»، ولو عايز تشيل سؤال من التصنيف أو التاج اختار «استبعاد». القائمة تعرض آخر ٢٥٠ سؤال، لكن الاختيار الجماعي يشمل بنكك كله.' }}</p>
+ <div style="max-height:340px;overflow:auto">
+ @forelse($questions as $q)
+ <div class="option" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+  <label style="display:flex;align-items:center;gap:5px;flex-shrink:0"><input type="checkbox" name="question_ids[]" value="{{ $q->id }}" class="small-checkbox" {{ in_array($q->id,old('question_ids',[]))?'checked':'' }}> {{ $en?'Add':'إضافة' }}</label>
+  <label style="display:flex;align-items:center;gap:5px;flex-shrink:0"><input type="checkbox" name="exclude_question_ids[]" value="{{ $q->id }}" class="small-checkbox" {{ in_array($q->id,old('exclude_question_ids',[]))?'checked':'' }}> {{ $en?'Exclude':'استبعاد' }}</label>
+  <span class="grow">{{ $q->body }} <small class="muted">— {{ $q->category }} ({{ $q->points }})</small></span>
+ </div>
+ @empty<p>{{ $en?'Add questions in the question bank first.':'أضف أسئلة إلى بنك الأسئلة أولاً.' }}</p>@endforelse
+ </div>
+</details>
+<p class="muted">{{ $en?'All selected questions are copied into the homework draft with their answer keys and scores. Existing published homework remains unchanged.':'الأسئلة المختارة تتنسخ لمسودة الواجب بالإجابات والدرجات. الواجبات المنشورة مش هتتغير.' }}</p>
+@error('question_ids')<p role="alert" style="color:#b91c1c">{{ $message }}</p>@enderror
+<p><button>{{ $en?'Save homework draft with selected questions':'حفظ مسودة الواجب بالأسئلة المختارة' }}</button></p>
 </form></div>
 <div class="card"><h2>{{ $en?'Homework list':'قائمة الواجبات' }}</h2>
 <div class="wide"><table><tr><th>{{ $en?'Title':'العنوان' }}</th><th>{{ $en?'Group':'المجموعة' }}</th><th>{{ $en?'Questions':'الأسئلة' }}</th><th>{{ $en?'Status / Share':'الحالة / المشاركة' }}</th></tr>
