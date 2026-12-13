@@ -157,26 +157,11 @@ class TeacherController {
    'active_token_hash'=>null,'fcm_token'=>null,'push_opt_in'=>false,'updated_at'=>now()]);
   return back()->with('ok','Session ended / تم إنهاء الجلسة');
  }
- public function storeQuestion(Request $r) {
-  $d=$r->validate([
-   'category'=>'required|string|max:120','tags'=>'nullable|string|max:300',
-   'type'=>['required',Rule::in(['mcq','true_false'])],
-   'body'=>'required|string|max:2000','options'=>'required|array|min:2|max:6',
-   'options.*'=>'required|string|max:400',
-   'correct_index'=>'required|integer|min:0|max:5','points'=>'required|integer|min:1|max:100',
+ public function storeQuestion(Request $r, \App\Services\HomeworkQuestionFields $fields) {
+  $question=$fields->validate($r);
+  DB::table('homework_bank_questions')->insert($question+[
+   'teacher_id'=>Auth::id(),'created_at'=>now(),'updated_at'=>now()
   ]);
-  if($d['type']==='true_false' && count($d['options'])!==2)
-   return back()->withErrors(['options'=>'True/False must have two answers']);
-  if($d['correct_index']>=count($d['options']))
-   return back()->withErrors(['correct_index'=>'Correct answer is outside options']);
-  $tags=array_values(array_unique(array_filter(array_map('trim',explode(',',$d['tags']??'')))));
-  if(count($tags)>8 || collect($tags)->contains(fn($v)=>mb_strlen($v)>45))
-   return back()->withErrors(['tags'=>'Up to 8 tags, each 45 characters']);
-  DB::table('homework_bank_questions')->insert([
-   'teacher_id'=>Auth::id(),'category'=>$d['category'],'tags'=>json_encode($tags,JSON_UNESCAPED_UNICODE),
-   'type'=>$d['type'],'body'=>$d['body'],'options'=>json_encode(array_values($d['options']),JSON_UNESCAPED_UNICODE),
-   'correct_index'=>$d['correct_index'],'points'=>$d['points'],
-   'created_at'=>now(),'updated_at'=>now()]);
   return back()->with('ok','Question saved / تم حفظ السؤال');
  }
  public function deleteQuestion(int $question) {
