@@ -55,9 +55,27 @@
  <details style="margin-top:12px">
   <summary style="cursor:pointer">{{ $en?'Review latest answers':'مراجعة إجابات آخر محاولة' }}</summary>
   @foreach($assignment['questions'] as $index=>$q)
+  @php $given=$assignment['submitted']['answers'][$q['id']]??null; @endphp
   <div class="card"><b>{{ $index+1 }}. {{ $q['body'] }}</b>
-  <p class="muted">{{ $en?'Your answer':'إجابتك' }}: {{ $q['options'][$assignment['submitted']['answers'][$q['id']]]??'—' }}</p>
-  <p style="color:#168651">{{ $en?'Correct answer':'الإجابة الصحيحة' }}: {{ $q['options'][$q['correct_index']] }}</p></div>
+  @if(($q['type']??'mcq')==='matching')
+    @foreach($q['options']['left'] as $i=>$left)
+      <p class="muted">{{ $left }} — {{ isset($given[$i]) ? ($q['options']['right'][$given[$i]]??'—') : '—' }}
+      <span style="color:#168651">({{ $en?'Correct':'الصحيح' }}: {{ $q['options']['right'][$q['answer_key'][$i]] }})</span></p>
+    @endforeach
+  @elseif(($q['type']??'mcq')==='ordering')
+    <p class="muted">{{ $en?'Your order':'ترتيبك' }}:</p>
+    @foreach(is_array($given)?$given:[] as $position)
+      <div>{{ $loop->iteration }}. {{ $q['options'][$position]??'—' }}</div>
+    @endforeach
+    <p style="color:#168651">{{ $en?'Correct order':'الترتيب الصحيح' }}:</p>
+    @foreach($q['answer_key'] as $position)
+      <div>{{ $loop->iteration }}. {{ $q['options'][$position] }}</div>
+    @endforeach
+  @else
+    <p class="muted">{{ $en?'Your answer':'إجابتك' }}: {{ $q['options'][$given]??'—' }}</p>
+    <p style="color:#168651">{{ $en?'Correct answer':'الإجابة الصحيحة' }}: {{ $q['options'][$q['correct_index']] }}</p>
+  @endif
+  </div>
   @endforeach
  </details>
 </div>
@@ -71,9 +89,33 @@
  <form method="post" action="{{ route('homework.student.submit',$assignment['id']) }}">@csrf
  @foreach($assignment['questions'] as $index=>$q)
  <div class="card"><h3>{{ $index+1 }}. {{ $q['body'] }} <span class="tag">{{ $q['points'] }} {{ $en?'points':'درجات' }}</span></h3>
- @foreach($q['options'] as $i=>$option)
- <label class="option"><input class="small-checkbox" type="radio" required name="answers[{{ $q['id'] }}]" value="{{ $i }}"><span>{{ $option }}</span></label>
- @endforeach
+ @if(($q['type']??'mcq')==='matching')
+  <p class="muted">{{ $en?'For every item in the first column, choose its matching answer from the second column. Use each answer once.':'لكل عنصر في العمود الأول، اختار الإجابة المقابلة من العمود الثاني. استخدم كل إجابة مرة واحدة.' }}</p>
+  <div class="wide"><table><tr><th>{{ $en?'First column':'العمود الأول' }}</th><th>{{ $en?'Second column — choose match':'العمود الثاني — اختر المقابل' }}</th></tr>
+  @foreach($q['options']['left'] as $i=>$left)
+   <tr><td>{{ $left }}</td><td><select required name="answers[{{ $q['id'] }}][]">
+   <option value="">{{ $en?'Choose a match':'اختر المقابل' }}</option>
+   @foreach($q['options']['right'] as $j=>$right)<option value="{{ $j }}">{{ $right }}</option>@endforeach
+   </select></td></tr>
+  @endforeach
+  </table></div>
+ @elseif(($q['type']??'mcq')==='ordering')
+  <p class="muted">{{ $en?'Move each sentence up/down until the order is correct.':'حرّك كل جملة لفوق أو لتحت لحد ما الجمل تبقى بالترتيب الصحيح.' }}</p>
+  <div class="schoolpdf-order-list" id="order-{{ $q['id'] }}">
+   @foreach($q['options'] as $j=>$sentence)
+   <div class="option schoolpdf-order-row" style="display:flex;gap:10px;align-items:center" data-order="{{ $j }}">
+    <input type="hidden" name="answers[{{ $q['id'] }}][]" value="{{ $j }}">
+    <span class="grow">{{ $sentence }}</span>
+    <button type="button" class="secondary sm" data-move="-1" aria-label="{{ $en?'Move sentence up':'حرّك الجملة لأعلى' }}">↑</button>
+    <button type="button" class="secondary sm" data-move="1" aria-label="{{ $en?'Move sentence down':'حرّك الجملة لأسفل' }}">↓</button>
+   </div>
+   @endforeach
+  </div>
+ @else
+  @foreach($q['options'] as $i=>$option)
+  <label class="option"><input class="small-checkbox" type="radio" required name="answers[{{ $q['id'] }}]" value="{{ $i }}"><span>{{ $option }}</span></label>
+  @endforeach
+ @endif
  </div>
  @endforeach
  <p><button style="width:100%" onclick="return confirm(@json($en?'Submit this attempt now?':'تسليم المحاولة دي الآن؟'))">{{ $assignment['submitted']?($en?'Submit new attempt':'تسليم محاولة جديدة'):($en?'Submit homework':'تسليم الواجب') }}</button></p>
@@ -83,5 +125,17 @@
 <p class="muted">{{ $assignment['submitted']?($en?'No more attempts are permitted.':'لا يُسمح بمحاولات إضافية.'):($en?'The submission deadline has passed.':'انتهى وقت التسليم.') }}</p>
 @endif
 
+<script>
+document.querySelectorAll('.schoolpdf-order-list').forEach(function(list){
+  list.addEventListener('click',function(e){
+    const button=e.target.closest('button[data-move]');
+    if(!button)return;
+    const row=button.closest('.schoolpdf-order-row');
+    const direction=Number(button.dataset.move);
+    if(direction===-1&&row.previousElementSibling)list.insertBefore(row,row.previousElementSibling);
+    else if(direction===1&&row.nextElementSibling)list.insertBefore(row.nextElementSibling,row);
+  });
+});
+</script>
 @endif
 </x-homework-layout>
