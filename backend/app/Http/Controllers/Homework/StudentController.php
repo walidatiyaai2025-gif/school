@@ -202,11 +202,26 @@ class StudentController {
  public function apiAssignments(Request $r) {
   return response()->json(['assignments'=>$this->listing($this->student($r))]);
  }
+ private function appVersionGate(Request $r,int $assignment,object $student): ?\Illuminate\Http\JsonResponse {
+  $this->assignment($assignment,$student);
+  // Old app builds assumed every question had a List of MCQ options. Do not
+  // send matching Map/options to those builds: request an app upgrade instead.
+  if($r->is('api/*') && $r->header('X-SchoolPDF-Question-Types')!=='2' &&
+   DB::table('homework_items')->where('assignment_id',$assignment)
+    ->whereIn('type',['matching','ordering'])->exists()) {
+   return response()->json(['message'=>'APP_UPDATE_REQUIRED_FOR_INTERACTIVE_HOMEWORK'],426);
+  }
+  return null;
+ }
  public function apiShow(Request $r,int $assignment) {
-  return response()->json($this->detail($assignment,$this->student($r)));
+  $student=$this->student($r);
+  if($gate=$this->appVersionGate($r,$assignment,$student))return $gate;
+  return response()->json($this->detail($assignment,$student));
  }
  public function apiSubmit(Request $r,int $assignment) {
-  return response()->json($this->submitAnswers($r,$assignment,$this->student($r)),201);
+  $student=$this->student($r);
+  if($gate=$this->appVersionGate($r,$assignment,$student))return $gate;
+  return response()->json($this->submitAnswers($r,$assignment,$student),201);
  }
  public function apiNotices(Request $r) {
   $s=$this->student($r);
