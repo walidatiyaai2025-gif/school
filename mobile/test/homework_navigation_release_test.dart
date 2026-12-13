@@ -78,7 +78,11 @@ void main() {
         // System Back is locale-neutral; widget_tester.pageBack looks for
         // English/Cupertino back controls that may differ under Arabic RTL.
         await tester.binding.handlePopRoute();
+        // Reverse route transition is scheduled on the next frame; wait until
+        // the root header is back onscreen before tapping its menu again.
+        await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump();
         expect(tester.widget<NavigationBar>(navFinder).selectedIndex, 2,
           reason: 'Returning from PDF files must preserve the selected tab');
 
@@ -96,7 +100,11 @@ void main() {
         // System Back is locale-neutral; widget_tester.pageBack looks for
         // English/Cupertino back controls that may differ under Arabic RTL.
         await tester.binding.handlePopRoute();
+        // Reverse route transition is scheduled on the next frame; wait until
+        // the root header is back onscreen before tapping its menu again.
+        await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump();
         expect(tester.widget<NavigationBar>(navFinder).selectedIndex, 2);
         expect(tester.takeException(), isNull);
 
