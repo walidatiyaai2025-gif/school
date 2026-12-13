@@ -41,7 +41,7 @@
 <a class="btn secondary" href="{{ route('homework.student.dashboard') }}">{{ $en?'Back':'رجوع' }}</a></div>
 @if($assignment['submitted'])
 <div class="card">
- <h2>{{ $en?'Your latest grade':'آخر درجة لك' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</h2>
+ <h2>{{ $en?'Your grade (latest)':'درجتك (آخر محاولة)' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</h2>
  <p>
   <span class="tag">{{ $en?'Best grade':'أفضل درجة' }}: {{ $assignment['best_score'] }} / {{ $assignment['submitted']['total'] }}</span>
   <span class="tag">{{ $en?'Attempts':'المحاولات' }}: {{ $assignment['attempts_count'] }}</span>
