@@ -60,7 +60,20 @@ class TeacherController {
   $lang=$this->language($r);$teacher=Auth::id();
   $groups=DB::table('homework_groups')->where('teacher_id',$teacher)->orderByDesc('id')->get();
   $students=DB::table('homework_students')->whereIn('group_id',$groups->pluck('id'))->orderBy('name')->get();
-  $questions=DB::table('homework_bank_questions')->where('teacher_id',$teacher)->orderByDesc('id')->limit(250)->get();
+  $ownQuestionBank=DB::table('homework_bank_questions')->where('teacher_id',$teacher);
+  $questions=(clone $ownQuestionBank)->orderByDesc('id')->limit(250)->get();
+  // Bulk selectors cover the ENTIRE bank, not only the 250 most recent
+  // questions shown below. Never aggregate another teacher's questions.
+  $categoryCounts=(clone $ownQuestionBank)->select('category')
+   ->selectRaw('COUNT(*) as total')->groupBy('category')->orderBy('category')->get();
+  $tagCounts=[];
+  foreach ((clone $ownQuestionBank)->pluck('tags') as $rawTags) {
+   foreach (json_decode($rawTags,true) ?: [] as $tag) {
+    $tag=(string)$tag;
+    if($tag!=='') $tagCounts[$tag]=($tagCounts[$tag]??0)+1;
+   }
+  }
+  uksort($tagCounts,'strnatcasecmp');
   $search=mb_strtolower(trim((string)$r->query('search','')));
   $category=trim((string)$r->query('category',''));
   $tag=mb_strtolower(trim((string)$r->query('tag','')));
@@ -73,7 +86,7 @@ class TeacherController {
   $assignments=DB::table('homework_assignments')->where('teacher_id',$teacher)->orderByDesc('id')->limit(150)->get();
   $items=DB::table('homework_items')->whereIn('assignment_id',$assignments->pluck('id'))->get();
   $submissions=DB::table('homework_submissions')->whereIn('assignment_id',$assignments->pluck('id'))->get();
-  return view('homework.teacher',compact('lang','groups','students','questions','filtered','assignments','items','submissions','category','tag','search'));
+  return view('homework.teacher',compact('lang','groups','students','questions','filtered','assignments','items','submissions','category','tag','search','categoryCounts','tagCounts'));
  }
  public function storeGroup(Request $r) {
   $d=$r->validate(['name'=>'required|string|min:2|max:120']);
@@ -143,14 +156,60 @@ class TeacherController {
   return back()->with('ok','Question removed; published homework is unchanged / تم حذف السؤال');
  }
  public function storeAssignment(Request $r) {
-  $d=$r->validate(['group_id'=>'required|integer','title'=>'required|string|max:160',
-   'due_at'=>'nullable|date|after:now','question_ids'=>'required|array|min:1|max:50',
-   'question_ids.*'=>'integer|distinct']);
+  // The teacher may use explicit questions, whole categories, whole tags,
+  // or their union. Removal always wins over bulk selection.
+  $d=$r->validate([
+   'group_id'=>'required|integer','title'=>'required|string|max:160',
+   'due_at'=>'nullable|date|after:now',
+   'question_ids'=>'sometimes|array|max:50',
+   'question_ids.*'=>'integer|distinct',
+   'selected_categories'=>'sometimes|array|max:30',
+   'selected_categories.*'=>'required|string|max:120|distinct',
+   'selected_tags'=>'sometimes|array|max:30',
+   'selected_tags.*'=>'required|string|max:45|distinct',
+   'exclude_question_ids'=>'sometimes|array|max:250',
+   'exclude_question_ids.*'=>'integer|distinct',
+  ]);
   $this->ownerGroup((int)$d['group_id']);
-  $ids=array_map('intval',$d['question_ids']);
-  $questions=DB::table('homework_bank_questions')->where('teacher_id',Auth::id())
-   ->whereIn('id',$ids)->get()->keyBy('id');
-  if(count($ids)!==$questions->count())return back()->withErrors(['question_ids'=>'Invalid question selection']);
+  $manualIds=array_map('intval',$d['question_ids']??[]);
+  $categories=$d['selected_categories']??[];
+  $tags=$d['selected_tags']??[];
+  $excluded=array_flip(array_map('intval',$d['exclude_question_ids']??[]));
+  if(!$manualIds && !$categories && !$tags)
+   return back()->withErrors(['question_ids'=>'Choose questions, a whole category or a whole tag / اختر أسئلة أو تصنيفاً أو وسماً كاملاً'])->withInput();
+
+  // Explicit IDs must belong to the teacher even when bulk filters are used.
+  $manual=collect();
+  if($manualIds) {
+   $manual=DB::table('homework_bank_questions')->where('teacher_id',Auth::id())
+    ->whereIn('id',$manualIds)->get()->keyBy('id');
+   if($manual->count()!==count($manualIds))
+    return back()->withErrors(['question_ids'=>'Invalid question selection'])->withInput();
+  }
+  $selected=[];
+  foreach($manualIds as $id) {
+   if(!isset($excluded[$id]))$selected[$id]=$manual[$id];
+  }
+  if($categories || $tags) {
+   $query=DB::table('homework_bank_questions')->where('teacher_id',Auth::id());
+   $query->where(function($builder)use($categories,$tags) {
+    if($categories)$builder->whereIn('category',$categories);
+    foreach($tags as $value) {
+     $builder->orWhereJsonContains('tags',$value);
+    }
+   });
+   if($excluded)$query->whereNotIn('id',array_keys($excluded));
+   // An entire category may contain hundreds of questions: reject safely
+   // rather than silently truncating the assignment at 50.
+   $bulk=$query->orderBy('id')->limit(51)->get();
+   foreach($bulk as $q)$selected[$q->id]=$q;
+  }
+  if(!$selected)
+   return back()->withErrors(['question_ids'=>'No matching questions found / لا توجد أسئلة مطابقة'])->withInput();
+  if(count($selected)>50)
+   return back()->withErrors(['question_ids'=>'Maximum 50 questions per homework / الحد الأقصى ٥٠ سؤالاً للواجب. قلل التصنيفات أو استبعد بعض الأسئلة.'])->withInput();
+  $questions=collect($selected);
+  $ids=array_keys($selected);
   DB::transaction(function()use($d,$ids,$questions) {
    $id=DB::table('homework_assignments')->insertGetId([
     'teacher_id'=>Auth::id(),'group_id'=>$d['group_id'],'title'=>$d['title'],
