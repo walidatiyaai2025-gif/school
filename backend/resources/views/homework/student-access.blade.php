@@ -1,7 +1,12 @@
 <x-homework-layout :lang="$lang" title="School PDF — Choose Homework Access">
 @php
  $en=$lang==='en';
- $appUrl='schoolpdf://homework/access/'.$token;
+ // Use a Chrome Intent bound to our app's package to avoid token interception.
+ // Failed launches return to the same page without redeeming the bearer token.
+ $fallbackUrl=route('homework.student.access',['token'=>$token]).'?app=unsupported';
+ $appUrl=$androidDevice
+    ? 'intent://homework/access/'.$token.'#Intent;scheme=schoolpdf;package=com.fiftysols.schoolpdf;S.browser_fallback_url='.rawurlencode($fallbackUrl).';end'
+    : 'schoolpdf://homework/access/'.$token;
 @endphp
 <div class="card" style="max-width:570px;margin:40px auto;text-align:center">
  <h1>{{ $en?'How would you like to open your homework?':'تحب تفتح واجباتك إزاي؟' }}</h1>
@@ -21,6 +26,9 @@
    <h2>{{ $en?'Open in the Mobile App':'فتح في تطبيق الموبايل' }}</h2>
    <p class="muted">{{ $en?'Open the School PDF app and jump directly to your Homework tab. The app must be installed.':'يفتح تطبيق School PDF على تبويب الواجبات مباشرة؛ لازم التطبيق يكون متثبت.' }}</p>
    <a class="btn" style="width:100%" href="{{ $appUrl }}">{{ $en?'Continue in School PDF App':'الدخول من التطبيق' }}</a>
+   @if($appLaunchFailed)
+    <p role="alert" style="margin-top:14px;color:#9a3412;font-weight:600">{{ $en?'School PDF could not open. Install or update it from Google Play, then try again. You can still use the Web option above.':'تعذر فتح تطبيق School PDF. ثبّت التطبيق أو حدّثه من Google Play ثم جرّب تاني، أو اختار الدخول من الويب فوق.' }}</p>
+   @endif
   </div>
  </div>
  <p class="muted" style="margin-top:17px">{{ $en?'One-time personal link, valid for 72 hours. Signing in on one device signs out the previous device automatically. If the app is not installed, choose Web.':'رابط خاص لمرة واحدة صالح ٧٢ ساعة. الدخول على جهاز جديد ينهي جلسة الجهاز القديم تلقائيًا. لو التطبيق مش متثبت، اختار الويب.' }}</p>
