@@ -60,6 +60,22 @@
 </div>
 @endforeach
 @elseif($tab==='questions')
+<div class="card">
+ <h2>{{ $en?'Excel import to my question bank':'استيراد Excel إلى بنك أسئلتي' }}</h2>
+ <p class="muted">{{ $en?'1. Download the sample template. 2. Give it to ChatGPT with your question paper. 3. Upload the returned XLSX, review all questions, and confirm.':'١. حمّل قالب Excel. ٢. ارفعه إلى ChatGPT مع ورقة الأسئلة. ٣. ارفع ملف XLSX الناتج هنا، وراجع الأسئلة قبل التأكيد.' }}</p>
+ <div class="row" style="align-items:center;flex-wrap:wrap;gap:12px">
+  <a class="btn secondary" href="{{ route('homework.questions.import.template') }}">{{ $en?'Download Excel sample (.xlsx)':'تحميل نموذج Excel (.xlsx)' }}</a>
+  <span class="muted">{{ $en?'Up to 200 questions / upload; only your own bank is updated.':'حتى ٢٠٠ سؤال في الملف؛ يتم التعديل على بنكك فقط.' }}</span>
+ </div>
+ <form method="post" action="{{ route('homework.questions.import.preview') }}" enctype="multipart/form-data" style="margin-top:12px">
+  @csrf
+  <label for="teacher-question-excel">{{ $en?'Choose completed Excel file':'اختر ملف Excel بعد تعبئته' }}</label>
+  <input id="teacher-question-excel" type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+  @error('file')<p class="muted" role="alert" style="color:#b91c1c">{{ $message }}</p>@enderror
+  <p><button>{{ $en?'Preview questions — do not save yet':'معاينة الأسئلة قبل الحفظ' }}</button></p>
+ </form>
+ <p class="muted">{{ $en?'Required headers: category, tags, type, question, option_1 ... option_6, correct_option, points. Correct answer is a 1-based option number. Sample questions are on a separate Examples sheet and are not imported.':'الحقول المطلوبة داخل القالب: التصنيف، الوسوم، النوع، السؤال، الاختيارات، رقم الإجابة الصحيحة، والدرجة. ترقيم الإجابة يبدأ من ١، والأمثلة موجودة في تبويب منفصل ولا يتم استيرادها.' }}</p>
+</div>
 <div class="grid">
 <div class="card"><h2>{{ $en?'Add question':'إضافة سؤال' }}</h2>
 <form method="post" action="{{ route('homework.questions.create') }}" id="questionForm">@csrf
