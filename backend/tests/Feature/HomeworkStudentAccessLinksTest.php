@@ -61,6 +61,25 @@ class HomeworkStudentAccessLinksTest extends TestCase {
             ->where('student_id',$student)->value('used_at'));
     }
 
+    public function test_android_app_button_uses_explicit_chrome_intent_and_safe_web_fallback(): void {
+        $teacher=$this->teacher();[$group,$student]=$this->makeStudent($teacher);
+        [$token,$path]=$this->issue($teacher,$group,$student);
+        $fallback=route('homework.student.access',['token'=>$token]).'?app=unsupported';
+        $intent='intent://homework/access/'.$token
+            .'#Intent;scheme=schoolpdf;package=com.fiftysols.schoolpdf;S.browser_fallback_url='
+            .rawurlencode($fallback).';end';
+        $this->withHeader('User-Agent','Mozilla/5.0 (Linux; Android 15; Pixel 8) Chrome/130.0 Mobile')
+            ->get($path)->assertOk()->assertSee($intent,false)
+            ->assertDontSee('schoolpdf://homework/access/'.$token);
+        $this->get($path.'?app=unsupported')->assertOk()
+            ->assertSee('تعذر فتح تطبيق School PDF')
+            ->assertSee('الدخول من الويب');
+        $this->assertNull(DB::table('homework_student_access_links')
+            ->where('token_hash',hash('sha256',$token))->value('used_at'));
+        $this->withHeader('User-Agent','Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')
+            ->get($path)->assertOk()->assertSee('schoolpdf://homework/access/'.$token);
+    }
+
     public function test_web_choice_signs_in_once_and_opens_student_homework(): void {
         $teacher=$this->teacher();[$group,$student]=$this->makeStudent($teacher);
         [$token,$path]=$this->issue($teacher,$group,$student);
