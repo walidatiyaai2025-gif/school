@@ -1,3 +1,29 @@
+# School PDF Web v1.1.16 — Advanced Question Bank Search, Editing and Multiple Homework Attempts
+
+## العربية
+- **لوحة المدرس → بنك الأسئلة:** بحث متقدم على بنك المدرس بالكامل (مش آخر 250 سؤال فقط) بنص السؤال أو ID، التصنيف، التاج، نوع السؤال، مدى الدرجات، والترتيب؛ مع تقسيم النتائج إلى صفحات من 20 سؤالًا.
+- **تعديل الأسئلة:** إمكانية تعديل نص السؤال، التصنيف والتاجات، الاختيارات، الإجابة الصحيحة والدرجة من حساب صاحب السؤال فقط. الواجبات السابقة تحتفظ بنسخ مستقلة ولا تتغير درجات الطلاب بأثر رجعي.
+- **تعديل الواجب:** المدرس يقدر يغيّر العنوان والموعد والمجموعة للمسودة، ويستبدل أسئلة المسودة باختيار يدوي أو تصنيف/تاج كامل. بعد نشر الواجب، الأسئلة والمجموعة مقفولة لحماية التصحيح؛ يمكن تعديل العنوان والموعد وخيار المحاولات.
+- **السماح بأكثر من محاولة:** Checkbox مستقل في إنشاء الواجب وفي تعديل إعداداته. الوضع الافتراضي = محاولة واحدة مثل السابق. عند تفعيله، يمكن للطالب إعادة التسليم قبل الموعد النهائي؛ لا يتم حذف المحاولات أو درجاتها السابقة.
+- **نتائج الطالب:** سجل رقم كل محاولة ودرجتها وتاريخها وأفضل درجة وآخر درجة، على الويب وداخل تطبيق Android/iOS Build 18، مع استمرار جلسة الطالب الواحدة.
+- **نتائج المدرس:** آخر نتيجة للطالب وعدد محاولاته وأفضل درجة من لوحة النتائج.
+- ترحيل تاريخي آمن إلى جدول محاولات مستقل، مع الاحتفاظ بالنتيجة الأخيرة في الجدول القديم لتوافق العملاء السابقين. الترقيات لا تحذف ملف البيئة أو ملفات المستخدمين أو قاعدة بيانات الواجبات.
+- تحديث ويب موقّع من **1.1.15 إلى 1.1.16**؛ يتم رفعه من صفحة System Updates بدون إعادة تثبيت أو تشغيل Composer/Terminal على استضافة الإنتاج.
+
+## English
+- Teacher question-bank search now queries the full teacher-owned database with pagination, filters for body/ID, category, tag, question type, point range, and sorting.
+- Safe teacher-only question editor and editable homework settings. Draft question sets are editable; published question keys/order and group remain immutable.
+- Opt-in multiple submissions per assignment (single-attempt default), transactionally retained attempt history, latest/best grades, and student progress on web + mobile Build18.
+- Legacy single-submission data is backfilled into an attempt history without changing old grades. Existing published homework snapshots stay intact.
+- Verified signed update ZIP supports **1.1.15 → 1.1.16**, from the same tested SHA as the Setup ZIP.
+
+## Production acceptance
+Require Laravel tests, mobile AR/EN navigation/Flutter analysis, exact signed Setup installation, actual signed upgrade from verified 1.1.15 Setup, historical database retention/migration tests, backup recovery, manifest SHA-256/Ed25519 checks and successful final-commit CI. Do not use Setup ZIP on an installed site; keep a tested backup before upgrading.
+
+---
+
+## Previous: v1.1.15
+
 # School PDF Web v1.1.15 — اختيار أسئلة الواجب بالكامل حسب التصنيف أو التاج
 
 ## العربية
