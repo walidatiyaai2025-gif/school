@@ -13,10 +13,19 @@ use ZipArchive;
  * Only the named Questions sheet is imported; Examples and Instructions are ignored.
  */
 class HomeworkQuestionSpreadsheet {
+    public const LEGACY_HEADERS = [
+        'category', 'tags', 'type', 'question',
+        'option_1', 'option_2', 'option_3', 'option_4', 'option_5', 'option_6',
+        'correct_option', 'points',
+    ];
     public const HEADERS = [
         'category', 'tags', 'type', 'question',
         'option_1', 'option_2', 'option_3', 'option_4', 'option_5', 'option_6',
         'correct_option', 'points',
+        'left_1', 'left_2', 'left_3', 'left_4', 'left_5', 'left_6', 'left_7', 'left_8',
+        'right_1', 'right_2', 'right_3', 'right_4', 'right_5', 'right_6', 'right_7', 'right_8',
+        'sentence_1', 'sentence_2', 'sentence_3', 'sentence_4',
+        'sentence_5', 'sentence_6', 'sentence_7', 'sentence_8',
     ];
     public const MAX_QUESTIONS = 200;
     private const MAX_XML_BYTES = 6_000_000;
@@ -44,6 +53,18 @@ class HomeworkQuestionSpreadsheet {
             $this->fail('Cannot create Excel template.');
         }
 
+        $match = array_fill(0, count(self::HEADERS), '');
+        $match[0] = 'Science'; $match[1] = 'Grade 7, Vocabulary';
+        $match[2] = 'matching'; $match[3] = 'Match each formula with its compound';
+        $match[11] = 4;
+        $match[12] = 'H2O'; $match[13] = 'CO2'; $match[14] = 'NaCl';
+        $match[20] = 'Water'; $match[21] = 'Carbon dioxide'; $match[22] = 'Sodium chloride';
+        $order = array_fill(0, count(self::HEADERS), '');
+        $order[0] = 'English'; $order[1] = 'Grade 7, Sequence';
+        $order[2] = 'ordering'; $order[3] = 'Arrange the story in the correct order';
+        $order[11] = 5;
+        $order[28] = 'I woke up.'; $order[29] = 'I had breakfast.';
+        $order[30] = 'I went to school.'; $order[31] = 'I returned home.';
         $sheets = [
             'Questions' => [self::HEADERS],
             'Examples' => [
@@ -52,26 +73,36 @@ class HomeworkQuestionSpreadsheet {
                  'Which of these is a compound?', 'Oxygen', 'Water', 'Iron', 'Hydrogen', '', '', 2, 2],
                 ['العلوم', 'الصف السابع, الوحدة الثانية', 'true_false',
                  'الماء مادة نقية.', 'صح', 'خطأ', '', '', '', '', 1, 1],
+                $match,
+                $order,
             ],
             'Instructions' => [
-                ['School PDF — Question Bank Excel Import'],
-                ['1. Enter your questions in the Questions sheet ONLY. Row 1 is fixed.'],
-                ['2. Examples on the Examples sheet are NOT imported.'],
-                ['3. type = mcq (2-6 options) or true_false (exactly 2 options).'],
-                ['4. correct_option is the number 1-6, not the answer text; numbering begins at 1.'],
-                ['5. points = integer 1-100. category and question are required.'],
-                ['6. tags are optional and separated by commas (up to 8, max 45 characters each).'],
-                ['7. Never put formulas, macros or links in question cells. Save as .xlsx.'],
-                ['8. Upload in Teacher Dashboard > Question bank, inspect preview, then Confirm.'],
-                ['9. Import affects the logged-in teacher ONLY and never publishes homework.'],
-                ['ChatGPT prompt / برومبت شات جي بي تي:'],
-                ['Read my attached question paper. Return an XLSX file using this exact template.'],
-                ['Fill only the Questions sheet. Keep column headers in the same order.'],
-                ['Copy each question and all available choices accurately; do not invent missing answers.'],
-                ['Use mcq or true_false; set correct_option to the 1-based option number.'],
-                ['If the correct answer is unclear, ask me or leave the field empty for review.'],
-                ['Preserve the question language (Arabic/English). Keep Examples/Instructions unchanged.'],
-                ['الأسئلة تُرفع لحساب المدرس المفتوح فقط، ولا تتحول إلى واجب منشور تلقائيًا.'],
+                ['School PDF — ChatGPT-ready question bank sample (4 supported types)'],
+                ['Enter questions in the Questions sheet ONLY. Keep row 1 unchanged. The Examples sheet is NEVER imported.'],
+                ['type = mcq / true_false / matching / ordering (exact spelling, lowercase).'],
+                ['MCQ: fill option_1...option_6 (2–6 consecutive choices). correct_option is the NUMBER 1–6.'],
+                ['True/False: fill exactly option_1 and option_2, correct_option is 1 or 2.'],
+                ['Matching (وصل عمودين): fill left_1...left_8 AND right_1...right_8.'],
+                ['Each left_N must match right_N in the SAME row. Supply 2–8 pairs, without empty gaps.'],
+                ['For matching, leave option_1...option_6 and correct_option blank. The app shuffles the right column automatically.'],
+                ['Ordering (ترتيب الجمل): fill sentence_1...sentence_8 in the CORRECT order.'],
+                ['Provide 2–8 sentences, without empty gaps. Leave options and correct_option blank.'],
+                ['The app shuffles the sentences; the student must restore the teacher-entered correct sequence.'],
+                ['category, type, question, points are required. points = whole number 1–100.'],
+                ['tags are optional, comma-separated, max 8 tags of max 45 characters.'],
+                ['Question scores: matching/ordering give ALL points if the entire match/order is right.'],
+                ['No Excel formulas, macros, external links, duplicate items or invented answers.'],
+                ['Teacher Dashboard > Question Bank > Upload > Preview > Confirm.'],
+                ['Old 12-column templates still import MCQ/TrueFalse. Use THIS latest file for new question types.'],
+                ['ChatGPT prompt / برومبت جاهز لشات جي بي تي:'],
+                ['Using my attached worksheet and SchoolPDF-QuestionBank-Template.xlsx, fill ONLY the Questions worksheet.'],
+                ['Preserve every column name and its position exactly; keep Examples and Instructions unchanged.'],
+                ['For matching, put every correct left/right pair in corresponding left_N and right_N cells.'],
+                ['For ordering, list 2–8 complete sentences in their correct sequence in sentence_1..sentence_8.'],
+                ['For MCQ/TrueFalse enter options and the 1-based correct_option. Leave unrelated columns blank.'],
+                ['Do NOT invent missing answers. Ask for clarification if any key or sequence is unclear.'],
+                ['Preserve Arabic/English content from my source, output a valid .xlsx, no formulas or macros.'],
+                ['الأسئلة تُرفع لحساب المدرس الحالي فقط، ولا تُنشر للطلاب تلقائيًا.'],
             ],
         ];
 
@@ -109,20 +140,30 @@ class HomeworkQuestionSpreadsheet {
     private function xml(string $text): string {
         return htmlspecialchars($text, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
+    private function columnName(int $zeroBased): string {
+        $n = $zeroBased + 1; $name = '';
+        while ($n > 0) {
+            $n--;
+            $name = chr(65 + $n % 26).$name;
+            $n = intdiv($n, 26);
+        }
+        return $name;
+    }
+
     private function sheetXml(array $rows): string {
         $output = [];
         foreach ($rows as $ri => $cells) {
             $contents = [];
             foreach ($cells as $ci => $value) {
                 if ($value === null || $value === '') continue;
-                $ref = chr(65 + $ci).($ri + 1);
+                $ref = $this->columnName($ci).($ri + 1);
                 $style = $ri === 0 ? ' s="1"' : '';
                 // Inline strings prevent Excel formula evaluation in examples.
                 $contents[] = '<c r="'.$ref.'" t="inlineStr"'.$style.'><is><t xml:space="preserve">'.$this->xml((string) $value).'</t></is></c>';
             }
             $output[] = '<row r="'.($ri + 1).'"'.($ri === 0 ? ' ht="28" customHeight="1"' : '').'>'.implode('', $contents).'</row>';
         }
-        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="'.self::NS.'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="3" width="22" customWidth="1"/><col min="4" max="4" width="65" customWidth="1"/><col min="5" max="10" width="29" customWidth="1"/><col min="11" max="12" width="19" customWidth="1"/></cols><sheetData>'.implode('', $output).'</sheetData></worksheet>';
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="'.self::NS.'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="3" width="22" customWidth="1"/><col min="4" max="4" width="65" customWidth="1"/><col min="5" max="10" width="29" customWidth="1"/><col min="11" max="12" width="19" customWidth="1"/><col min="13" max="36" width="29" customWidth="1"/></cols><sheetData>'.implode('', $output).'</sheetData></worksheet>';
     }
 
     private function xmlDocument(string $data): DOMDocument {
@@ -261,7 +302,9 @@ class HomeworkQuestionSpreadsheet {
                 }
                 if ($rowNo === 1) {
                     $header = array_map(fn($v) => strtolower(trim(ltrim($v, "\xEF\xBB\xBF"))), $cells);
-                    if ($header !== self::HEADERS || $extra) {
+                    if (($header !== self::HEADERS && $header !== array_merge(
+                        self::LEGACY_HEADERS, array_fill(0, count(self::HEADERS)-count(self::LEGACY_HEADERS), '')
+                    )) || $extra) {
                         $this->fail('Column headers differ from the template. Download the sample again.');
                     }
                     continue;
@@ -301,12 +344,58 @@ class HomeworkQuestionSpreadsheet {
         $type = strtolower(trim($v[2]));
         if ($category === '' || mb_strlen($category) > 120) $errors[] = 'category is required (max 120 chars).';
         if ($body === '' || mb_strlen($body) > 2000) $errors[] = 'question is required (max 2000 chars).';
-        if (!in_array($type, ['mcq', 'true_false'], true)) $errors[] = 'type must be mcq or true_false.';
+        if (!in_array($type, HomeworkInteractiveQuestions::TYPES, true)) {
+            $errors[] = 'type must be mcq, true_false, matching or ordering.';
+        }
         if (mb_strlen($v[1]) > 300) $errors[] = 'tags must be at most 300 chars.';
         $tags = array_values(array_unique(array_filter(array_map('trim',
-            explode(',', str_replace('،', ',', $v[1]))), fn($v) => $v !== '')));
+            explode(',', str_replace('،', ',', $v[1]))), fn($tag) => $tag !== '')));
         if (count($tags) > 8 || collect($tags)->contains(fn($tag) => mb_strlen($tag) > 45)) {
             $errors[] = 'Use up to 8 tags, each at most 45 chars.';
+        }
+        $points = filter_var($v[11], FILTER_VALIDATE_INT);
+        if ($points === false || $points < 1 || $points > 100) {
+            $errors[] = 'points must be a whole number from 1 to 100.';
+        }
+        if ($errors) return [null, $errors];
+        $item = [
+            'category' => $category, 'tags' => $tags, 'type' => $type,
+            'body' => $body, 'points' => $points, 'answer_key' => null,
+        ];
+
+        if (in_array($type, ['matching', 'ordering'], true)) {
+            if (count(array_filter(array_slice($v, 4, 7), fn($x) => $x !== '')) > 0) {
+                $errors[] = 'For matching/ordering, leave option_1..option_6 and correct_option blank.';
+            }
+            $left = array_slice($v, 12, 8);
+            $right = array_slice($v, 20, 8);
+            $ordered = array_slice($v, 28, 8);
+            if ($type === 'matching' && array_filter($ordered, fn($x) => $x !== '')) {
+                $errors[] = 'For matching, leave all sentence_N columns blank.';
+            }
+            if ($type === 'ordering' && (array_filter($left, fn($x) => $x !== '') ||
+                array_filter($right, fn($x) => $x !== ''))) {
+                $errors[] = 'For ordering, leave all left_N and right_N columns blank.';
+            }
+            if ($errors) return [null, $errors];
+            try {
+                $q = HomeworkInteractiveQuestions::compose($type, [
+                    'left_items' => $left,
+                    'right_items' => $right,
+                    'order_items' => $ordered,
+                ]);
+            } catch (ValidationException $exception) {
+                return [null, array_values($exception->errors())[0] ?? ['Invalid interactive question.']];
+            }
+            return [$item + [
+                'options' => json_decode($q['options'], true),
+                'answer_key' => json_decode($q['answer_key'], true),
+                'correct_index' => $q['correct_index'],
+            ], []];
+        }
+
+        if (array_filter(array_slice($v, 12), fn($x) => $x !== '')) {
+            $errors[] = 'MCQ/TrueFalse must leave matching and ordering columns blank.';
         }
         $options = [];
         $foundBlank = false;
@@ -319,7 +408,7 @@ class HomeworkQuestionSpreadsheet {
                 $options[] = $value;
             }
         }
-        if (count($options) < 2 || count($options) > 6) $errors[] = 'Provide 2-6 options.';
+        if (count($options) < 2 || count($options) > 6) $errors[] = 'Provide 2–6 options.';
         if ($type === 'true_false' && count($options) !== 2) {
             $errors[] = 'true_false must have exactly 2 options.';
         }
@@ -327,15 +416,10 @@ class HomeworkQuestionSpreadsheet {
         if ($correct === false || $correct < 1 || $correct > count($options)) {
             $errors[] = 'correct_option must be 1 through the number of filled options.';
         }
-        $points = filter_var($v[11], FILTER_VALIDATE_INT);
-        if ($points === false || $points < 1 || $points > 100) {
-            $errors[] = 'points must be a whole number from 1 to 100.';
-        }
         if ($errors) return [null, $errors];
-        return [[
-            'category' => $category, 'tags' => $tags, 'type' => $type,
-            'body' => $body, 'options' => $options,
-            'correct_index' => $correct - 1, 'points' => $points,
+        return [$item + [
+            'options' => $options,
+            'correct_index' => $correct - 1,
         ], []];
     }
 }
