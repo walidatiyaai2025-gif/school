@@ -195,6 +195,8 @@ class HomeworkAdvancedFlowTest extends TestCase {
         $this->post('/student/login',[
             'code'=>$student->login_code,'password'=>$password,
         ])->assertRedirect('/student');
+        // API bearer from this synthetic test is not sent by a real browser.
+        $this->withHeader('Authorization','');
         $this->get('/student/homework/'.$assignment)->assertOk()
             ->assertSee('سجل محاولاتك السابقة')
             ->assertSee('تسليم محاولة جديدة');
