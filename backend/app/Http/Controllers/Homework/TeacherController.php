@@ -84,7 +84,7 @@ class TeacherController {
   $minPoints=trim((string)$r->query('min_points',''));
   $maxPoints=trim((string)$r->query('max_points',''));
   abort_if(mb_strlen($search)>160||mb_strlen($category)>120||mb_strlen($tag)>45||
-   !in_array($questionType,['','mcq','true_false'],true)||
+   !in_array($questionType,['','mcq','true_false','matching','ordering'],true)||
    !in_array($sort,['newest','oldest','category','points_high','points_low'],true)||
    ($minPoints!=='' && (!ctype_digit($minPoints)||intval($minPoints)<1||intval($minPoints)>100))||
    ($maxPoints!=='' && (!ctype_digit($maxPoints)||intval($maxPoints)<1||intval($maxPoints)>100)),422);
