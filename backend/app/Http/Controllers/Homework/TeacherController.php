@@ -144,16 +144,18 @@ class TeacherController {
   DB::table('homework_students')->where('id',$student)->delete();
   return back()->with('ok','Student deleted / تم حذف الطالب');
  }
- public function resetStudent(int $group,int $student) {
+ public function resetStudent(int $group,int $student,\App\Services\HomeworkStudentAccessLinks $links) {
   $s=$this->ownerStudent($group,$student);
+  $links->revokeStudent($student);
   $password=Str::password(12,letters:true,numbers:true,symbols:false,spaces:false);
   DB::table('homework_students')->where('id',$student)->update(['password'=>Hash::make($password),
    'active_token_hash'=>null,'fcm_token'=>null,'push_opt_in'=>false,'updated_at'=>now()]);
   return back()->with('ok','Password reset / تم تغيير كلمة المرور')
    ->with('issued_credentials',['name'=>$s->name,'code'=>$s->login_code,'password'=>$password]);
  }
- public function revokeStudent(int $group,int $student) {
+ public function revokeStudent(int $group,int $student,\App\Services\HomeworkStudentAccessLinks $links) {
   $this->ownerStudent($group,$student);
+  $links->revokeStudent($student);
   DB::table('homework_students')->where('id',$student)->update([
    'active_token_hash'=>null,'fcm_token'=>null,'push_opt_in'=>false,'updated_at'=>now()]);
   return back()->with('ok','Session ended / تم إنهاء الجلسة');
