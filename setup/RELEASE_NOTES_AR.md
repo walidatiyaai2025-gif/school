@@ -1,4 +1,13 @@
-# School PDF Web v1.1.16 — Advanced Question Bank Search, Editing and Multiple Homework Attempts
+# School PDF Web v1.1.16 — Advanced Search, Editable Homework, Matching & Ordering
+
+## Two new interactive question formats
+- **وصل العمودين / Matching:** the teacher enters 2–8 correct left/right pairs; students match shuffled right-column choices on the Web and in the mobile app.
+- **ترتيب الجمل / Ordering:** the teacher enters 2–8 sentences in the correct order, and the student reorders the shuffled presentation with up/down controls.
+- Both formats are graded automatically with all-or-nothing per-question points. Question keys are not returned to the student before submission.
+- **Excel sample upgrade:** Questions sheet now includes left_1..left_8, right_1..right_8, sentence_1..sentence_8. Examples and bilingual ChatGPT instructions explain both types; the old 12-column Excel import remains accepted for MCQ/TrueFalse.
+- This feature uses additive, snapshot-safe fields for question type and answer key; previously assigned homework and attempt history are not rewritten.
+
+
 
 ## العربية
 - **لوحة المدرس → بنك الأسئلة:** بحث متقدم على بنك المدرس بالكامل (مش آخر 250 سؤال فقط) بنص السؤال أو ID، التصنيف، التاج، نوع السؤال، مدى الدرجات، والترتيب؛ مع تقسيم النتائج إلى صفحات من 20 سؤالًا.
