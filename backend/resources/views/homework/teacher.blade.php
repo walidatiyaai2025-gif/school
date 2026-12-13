@@ -100,26 +100,67 @@
 <label>{{ $en?'Tags (comma separated)':'الوسوم / التاجات (مفصولة بفواصل)' }}</label>
 <input name="tags" maxlength="300" placeholder="Grade 7, Unit 2, Easy">
 <label>{{ $en?'Question type':'نوع السؤال' }}</label>
-<select name="type" id="qtype"><option value="mcq">{{ $en?'Multiple choice':'اختيار من متعدد' }}</option>
-<option value="true_false">{{ $en?'True / False':'صح أو خطأ' }}</option></select>
-<label>{{ $en?'Question':'السؤال' }}</label><textarea name="body" required maxlength="2000"></textarea>
-<label>{{ $en?'Options — choose the correct answer':'الاختيارات — حدد الإجابة الصحيحة' }}</label>
-@for($i=0;$i<4;$i++)
-<div class="row" id="opt_{{ $i }}" style="margin:6px 0">
- <input type="radio" name="correct_index" value="{{ $i }}" class="small-checkbox" {{ $i===0?'checked':'' }}>
- <input name="options[]" maxlength="400" class="grow" placeholder="{{ $en?'Option ':'الاختيار ' }}{{ $i+1 }}" {{ $i<2?'required':'' }}>
+<select name="type" id="qtype">
+<option value="mcq">{{ $en?'Multiple choice':'اختيار من متعدد' }}</option>
+<option value="true_false">{{ $en?'True / False':'صح أو خطأ' }}</option>
+<option value="matching">{{ $en?'Match two columns':'وصل عمودين' }}</option>
+<option value="ordering">{{ $en?'Put sentences in order':'رتب الجمل' }}</option>
+</select>
+<label>{{ $en?'Question / instruction':'نص السؤال أو التعليمات' }}</label>
+<textarea name="body" required maxlength="2000" placeholder="{{ $en?'Match each word with its meaning / Put these sentences in the correct order':'وصل كل كلمة بمعناها / رتب الجمل ترتيبًا صحيحًا' }}"></textarea>
+<div id="question-options-normal">
+ <label>{{ $en?'Choices — mark the correct answer':'الاختيارات — حدد الإجابة الصحيحة' }}</label>
+ @for($i=0;$i<6;$i++)
+ <div class="row" id="opt_{{ $i }}" style="margin:6px 0">
+  <input type="radio" name="correct_index" value="{{ $i }}" class="small-checkbox" {{ $i===0?'checked':'' }}>
+  <input name="options[]" maxlength="400" class="grow" placeholder="{{ $en?'Option ':'الاختيار ' }}{{ $i+1 }}" {{ $i<2?'required':'' }}>
+ </div>
+ @endfor
 </div>
-@endfor
+<div id="question-options-matching" hidden>
+ <h3>{{ $en?'Matching — write correct pairs on each row':'وصل العمودين — اكتب الزوج الصحيح في كل صف' }}</h3>
+ <p class="muted">{{ $en?'Fill 2–8 correct left/right pairs. Students see the right column shuffled automatically.':'اكتب من زوجين إلى ٨ أزواج صحيحة. العمود التاني هيتلخبط تلقائيًا عند عرض السؤال للطالب.' }}</p>
+ <div class="wide"><table>
+ <tr><th>{{ $en?'Column A (first)':'العمود الأول' }}</th><th>{{ $en?'Column B (matching answer)':'العمود الثاني (الإجابة الصحيحة)' }}</th></tr>
+ @for($i=0;$i<8;$i++)
+ <tr><td><input name="left_items[]" maxlength="400" placeholder="{{ $en?'First column ':'العمود الأول ' }}{{ $i+1 }}"></td>
+ <td><input name="right_items[]" maxlength="400" placeholder="{{ $en?'Matching answer ':'الإجابة المقابلة ' }}{{ $i+1 }}"></td></tr>
+ @endfor
+ </table></div>
+</div>
+<div id="question-options-ordering" hidden>
+ <h3>{{ $en?'Ordering — write the sentences in CORRECT order':'ترتيب — اكتب الجمل بالترتيب الصحيح' }}</h3>
+ <p class="muted">{{ $en?'Fill 2–8 sentences in the correct order. Students see them shuffled and must reorder them.':'اكتب من جملتين إلى ٨ جمل بالترتيب الصحيح. الطالب هتظهر له الجمل ملخبطة ويعيد ترتيبها.' }}</p>
+ @for($i=0;$i<8;$i++)
+ <div class="row" style="margin:6px 0"><span>{{ $i+1 }}.</span>
+ <input class="grow" name="order_items[]" maxlength="400" placeholder="{{ $en?'Correct sentence ':'الجملة الصحيحة ' }}{{ $i+1 }}"></div>
+ @endfor
+</div>
+<p class="muted">{{ $en?'Matching and ordering are graded automatically: the whole question gets its points only if every pair/position is correct.':'الوصل والترتيب بيتصححوا تلقائيًا: السؤال بياخد الدرجة كاملة فقط لو كل الأزواج أو الترتيب صحيح.' }}</p>
 <label>{{ $en?'Points':'الدرجة' }}</label><input type="number" name="points" min="1" max="100" value="1" required>
 <p><button>{{ $en?'Save question':'حفظ السؤال' }}</button></p></form>
 <script>
-document.getElementById('qtype').addEventListener('change',function(){
-let tf=this.value==='true_false';
-for(let i=2;i<4;i++){let el=document.getElementById('opt_'+i);
-el.hidden=tf;el.querySelector('input[type="text"]').disabled=tf;el.querySelector('input[type="radio"]').disabled=tf}
-let rows=[...document.querySelectorAll('[id^="opt_"] input[name="options[]"]')];
-if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].value=''}
-});
+(function(){
+ const select=document.getElementById('qtype');
+ const normal=document.getElementById('question-options-normal');
+ const matching=document.getElementById('question-options-matching');
+ const ordering=document.getElementById('question-options-ordering');
+ function sync(){
+  const type=select.value, traditional=type==='mcq'||type==='true_false';
+  for(const [el,visible] of [[normal,traditional],[matching,type==='matching'],[ordering,type==='ordering']]){
+   el.hidden=!visible;
+   el.querySelectorAll('input').forEach(input=>input.disabled=!visible);
+  }
+  for(let i=2;i<6;i++){
+   const row=document.getElementById('opt_'+i);
+   row.hidden=type==='true_false';
+   row.querySelectorAll('input').forEach(input=>input.disabled=!traditional||type==='true_false');
+  }
+  const first=normal.querySelectorAll('input[name="options[]"]');
+  if(type==='true_false' && first.length>1){first[0].value='True';first[1].value='False';}
+ }
+ select.addEventListener('change',sync);sync();
+})();
 </script></div>
 <div class="card"><h2>{{ $en?'Advanced question-bank search':'البحث المتقدم في بنك الأسئلة' }}</h2>
 <p class="muted">{{ $en?'Search across your entire bank, not just the latest 250 questions. Results are paginated (20 per page).':'ابحث في كل بنك أسئلتك مهما كان كبيرًا، مش بس آخر ٢٥٠ سؤال. النتائج مقسمة صفحات (٢٠ سؤال في الصفحة).' }}</p>
@@ -141,6 +182,8 @@ if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].
 <option value="">{{ $en?'All types':'كل الأنواع' }}</option>
 <option value="mcq" {{ $questionType==='mcq'?'selected':'' }}>{{ $en?'Multiple choice':'اختيار من متعدد' }}</option>
 <option value="true_false" {{ $questionType==='true_false'?'selected':'' }}>{{ $en?'True/False':'صح أو خطأ' }}</option>
+<option value="matching" {{ $questionType==='matching'?'selected':'' }}>{{ $en?'Match two columns':'وصل عمودين' }}</option>
+<option value="ordering" {{ $questionType==='ordering'?'selected':'' }}>{{ $en?'Order sentences':'رتب الجمل' }}</option>
 </select>
 <div class="row">
  <div class="grow"><label>{{ $en?'Minimum points':'أقل درجة' }}</label><input name="min_points" type="number" min="1" max="100" value="{{ $minPoints }}"></div>
