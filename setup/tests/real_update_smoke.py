@@ -18,7 +18,17 @@ def run_real_update_smoke(app: Path, env: dict, php: str) -> None:
     target = os.environ["SCHOOLPDF_REAL_UPDATE_TARGET_VERSION"]
     assert archive.is_file(), "exact Update ZIP missing"
     current = json.loads((app / "storage/app/private/install.lock").read_text())["version"]
-    assert current in ("1.1.2", "1.1.3", "1.1.4", "1.1.5", "1.1.6", "1.1.7", "1.1.10", "1.1.11", "1.1.12", "1.1.13", "1.1.14", "1.1.15"), f"unsupported CI starting version: {current}"
+    # The verified prior Setup archive and the signed manifest determine the
+    # supported base version; a stale hard-coded list must not block new releases.
+    # The exact version match with the signed manifest is asserted below.
+    def semver(value: str) -> tuple[int, int, int]:
+        parts = value.split(".")
+        assert len(parts) == 3 and all(part.isdigit() and
+            (part == "0" or not part.startswith("0")) for part in parts), (
+            f"invalid semantic version in real ZIP upgrade: {value}")
+        return tuple(int(part) for part in parts)
+    assert semver(current) < semver(target), (
+        f"real ZIP upgrade must increase the installed version: {current} -> {target}")
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None
         manifest_raw = z.read("manifest.json")
