@@ -387,11 +387,11 @@ class HomeworkQuestionSpreadsheet {
             } catch (ValidationException $exception) {
                 return [null, array_values($exception->errors())[0] ?? ['Invalid interactive question.']];
             }
-            return [$item + [
+            return [array_merge($item, [
                 'options' => json_decode($q['options'], true),
                 'answer_key' => json_decode($q['answer_key'], true),
                 'correct_index' => $q['correct_index'],
-            ], []];
+            ]), []];
         }
 
         if (array_filter(array_slice($v, 12), fn($x) => $x !== '')) {

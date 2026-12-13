@@ -44,7 +44,8 @@ class StudentAccessController {
         // and falls back to a manual button when JS is disabled.
         abort_unless(preg_match('/^[a-f0-9]{64}$/D',$token),404);
         return response()->view('homework.student-access',[
-            'lang'=>$request->session()->get('homework_lang','ar'),
+            'lang'=>in_array($request->query('lang'), ['ar', 'en'], true)
+                ? $request->query('lang') : $request->session()->get('homework_lang','ar'),
             'token'=>$token,
         ])->header('Cache-Control','private, no-store, max-age=0')
           ->header('Referrer-Policy','no-referrer')
