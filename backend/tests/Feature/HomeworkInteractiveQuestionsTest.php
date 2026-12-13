@@ -118,7 +118,7 @@ class HomeworkInteractiveQuestionsTest extends TestCase {
         $this->assertStringContainsString('r="AJ1"',$sheet);
         $this->assertStringContainsString('matching',$examples);
         $this->assertStringContainsString('ordering',$examples);
-        $this->assertStringContainsString('correct order',$instructions);
+        $this->assertStringContainsString('CORRECT order',$instructions);
         $zip->close();
     }
 
