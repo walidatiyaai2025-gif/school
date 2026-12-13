@@ -1,3 +1,25 @@
+# School PDF Web v1.1.17 — إصلاح زر فتح واجبات الطالب في التطبيق
+
+## العربية
+- إصلاح زر **الدخول من التطبيق** في صفحة رابط الطالب الشخصي على متصفح Chrome في أندرويد باستخدام Android Intent موجّه صراحةً إلى حزمة School PDF الرسمية `com.fiftysols.schoolpdf`.
+- لو الجهاز لا يستطيع تشغيل التطبيق أو كانت النسخة قديمة، يرجع الطالب إلى صفحة الاختيار مع رسالة واضحة تطلب تثبيت/تحديث School PDF أو اختيار الدخول من الويب.
+- الرجوع للويب لا يستهلك رابط الدخول الشخصي. يظل الرابط صالحًا لمرة واحدة ولمدة 72 ساعة، ولا تُرسل بيانات الدخول إلى Google Play أو جهات خارجية.
+- دعم iPhone واختيار الدخول من المتصفح وباقي بيانات الطلاب والواجبات يظل كما هو.
+- إصدار ويب جديد **1.1.17** بملف Setup ZIP للتثبيت الجديد وملف Update ZIP موقّع للترقية المدعومة من **1.1.16 إلى 1.1.17**، بعد اختبار الحزمتين من نفس Commit.
+- يلزم توفر نسخة School PDF للهاتف التي تدعم استقبال روابط الواجبات؛ تحديث الموقع وحده لا يضيف هذه الإمكانية إلى نسخة قديمة من التطبيق.
+
+## English
+- Android Chrome student access button now uses an explicit package-scoped `intent://` deep link, with a secure same-site fallback and actionable error text.
+- A failed app launch never consumes the one-time student invite or discloses it to the app store. Web login and iOS behavior are unchanged.
+- Signed cPanel update path: **1.1.16 → 1.1.17**. The app installed on the phone must already support student homework deep links.
+
+## Production gates
+Require Laravel regressions, trusted Ed25519 signer, SHA-256, exact verified **1.1.16 Setup → 1.1.17 Update** preservation/rollback tests, fresh install tests, and same-final-commit CI. A GitHub build alone does not establish successful deployment to live cPanel or installation of the compatible Android app. Never use Setup ZIP over an installed site.
+
+---
+
+## Previous: v1.1.16
+
 # School PDF Web v1.1.16 — Advanced Search, Editable Homework, Matching & Ordering
 
 ## Two new interactive question formats

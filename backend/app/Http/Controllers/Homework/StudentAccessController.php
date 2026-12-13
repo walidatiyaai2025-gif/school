@@ -47,6 +47,8 @@ class StudentAccessController {
             'lang'=>in_array($request->query('lang'), ['ar', 'en'], true)
                 ? $request->query('lang') : $request->session()->get('homework_lang','ar'),
             'token'=>$token,
+            'androidDevice'=>str_contains(strtolower($request->userAgent() ?? ''),'android'),
+            'appLaunchFailed'=>$request->query('app')==='unsupported',
         ])->header('Cache-Control','private, no-store, max-age=0')
           ->header('Referrer-Policy','no-referrer')
           ->header('X-Robots-Tag','noindex, nofollow, noarchive')
