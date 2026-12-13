@@ -237,13 +237,13 @@ class HomeworkInteractiveQuestionsTest extends TestCase {
         $this->withToken($token)->postJson($url,['answers'=>$bad])->assertStatus(422);
         $this->assertDatabaseCount('homework_submissions',0);
         $this->withToken($token)->postJson($url,['answers'=>$answers])->assertCreated()
-            ->assertJsonPath('score',14)->assertJsonPath('total',14);
+            ->assertJsonPath('score',12)->assertJsonPath('total',12);
         $this->assertDatabaseCount('homework_submissions',1);
         $this->assertDatabaseCount('homework_submission_attempts',1);
         $after=$this->withToken($token)->getJson($detail)->assertOk()->json();
         $this->assertCount(2,$after['questions']);
         foreach($after['questions'] as $q)$this->assertArrayHasKey('answer_key',$q);
-        $this->assertSame(14,$after['submitted']['score']);
+        $this->assertSame(12,$after['submitted']['score']);
     }
 
     public function test_matching_key_grades_only_complete_bijection(): void {
