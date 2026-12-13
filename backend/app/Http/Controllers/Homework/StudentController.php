@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Homework;
 
 use App\Services\HomeworkSessions;
+use App\Services\HomeworkInteractiveQuestions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -25,7 +26,7 @@ class StudentController {
   return DB::table('homework_items')->where('assignment_id',$a->id)
    ->orderBy('sort_order')->get()->map(fn($q)=>[
     'id'=>$q->id,'body'=>$q->body,'options'=>json_decode($q->options,true),
-    'points'=>$q->points
+    'type'=>$q->type??'mcq','points'=>$q->points
    ])->all();
  }
  private function listing(object $s): array {
@@ -66,8 +67,14 @@ class StudentController {
   if($submission){
    // Preserve current released API contract: old Android builds use
    // correct_index for submitted homework review.
-   $keys=DB::table('homework_items')->where('assignment_id',$id)->pluck('correct_index','id');
-   foreach($rows as &$row)$row['correct_index']=$keys[$row['id']];
+   $keys=DB::table('homework_items')->where('assignment_id',$id)->get()
+    ->keyBy('id');
+   foreach($rows as &$row){
+    $item=$keys[$row['id']];
+    if(in_array($row['type'],['matching','ordering'],true)){
+     $row['answer_key']=json_decode($item->answer_key,true);
+    }else $row['correct_index']=$item->correct_index;
+   }
    unset($row);
   }
   return [
@@ -86,7 +93,7 @@ class StudentController {
  private function submitAnswers(Request $r,int $id,object $s): array {
   // Authorize membership before interpreting an answer payload.
   $a=$this->assignment($id,$s);
-  $validated=$r->validate(['answers'=>'required|array','answers.*'=>'required|integer|min:0|max:5']);
+  $validated=$r->validate(['answers'=>'required|array','answers.*'=>'required']);
   abort_if($a->due_at && now()->greaterThan($a->due_at),422,'HOMEWORK_CLOSED');
   $questions=DB::table('homework_items')->where('assignment_id',$id)->get();
   abort_if($questions->isEmpty(),422,'HOMEWORK_EMPTY');
@@ -97,10 +104,8 @@ class StudentController {
   abort_if($received!==$expected,422,'COMPLETE_ALL_QUESTIONS');
   $score=0;$total=0;
   foreach($questions as $q){
-   $choice=(int)$answers[$q->id];
-   abort_if($choice>=count(json_decode($q->options,true)),422,'INVALID_OPTION');
-   $total+=$q->points;
-   if($choice===$q->correct_index)$score+=$q->points;
+   $total+=(int)$q->points;
+   $score+=HomeworkInteractiveQuestions::awarded($q,$answers[$q->id]);
   }
   // Lock the student row to serialize attempts, including two simultaneous
   // first submissions. The attempt history and current result commit together.
