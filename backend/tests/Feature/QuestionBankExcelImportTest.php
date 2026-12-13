@@ -90,6 +90,22 @@ class QuestionBankExcelImportTest extends TestCase {
         $this->actingAs($admin)->get('/teacher/questions/import/template')->assertForbidden();
     }
 
+    public function test_question_bank_tab_has_download_sample_and_upload_buttons_for_teacher(): void {
+        $teacher = $this->teacher();
+        $this->actingAs($teacher)->get('/teacher?view=questions&lang=en')
+            ->assertOk()
+            ->assertSee('Download Excel sample (.xlsx)')
+            ->assertSee(route('homework.questions.import.template'))
+            ->assertSee(route('homework.questions.import.preview'))
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('type="file" name="file"', false)
+            ->assertSee('Preview questions');
+        $this->actingAs($teacher)->get('/teacher?view=questions&lang=ar')
+            ->assertOk()
+            ->assertSee('تحميل نموذج Excel (.xlsx)')
+            ->assertSee('معاينة الأسئلة قبل الحفظ');
+    }
+
     public function test_teacher_previews_then_atomically_imports_mcq_and_true_false_from_excel(): void {
         $teacher = $this->teacher();
         $this->actingAs($teacher)->post('/teacher/questions/import/preview',
