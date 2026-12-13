@@ -10,12 +10,16 @@ class HomeworkSessions {
  public function login(string $code,string $password,string $platform): ?array {
   $student=DB::table('homework_students')->where('login_code',strtoupper(trim($code)))->first();
   if(!$student || !Hash::check($password,$student->password)) return null;
+  return $this->issueForStudent((int)$student->id,$platform);
+ }
+ public function issueForStudent(int $studentId,string $platform): array {
+  if(!in_array($platform,['android','ios','web'],true))throw new \InvalidArgumentException('Invalid student session platform');
   $token=bin2hex(random_bytes(32));
-  DB::table('homework_students')->where('id',$student->id)->update([
-   'active_token_hash'=>hash('sha256',$token),'active_platform'=>substr($platform,0,24),
+  DB::table('homework_students')->where('id',$studentId)->update([
+   'active_token_hash'=>hash('sha256',$token),'active_platform'=>$platform,
    'last_login_at'=>now(),'fcm_token'=>null,'push_opt_in'=>false,
   ]);
-  return ['student_id'=>$student->id,'token'=>$student->id.'.'.$token];
+  return ['student_id'=>$studentId,'token'=>$studentId.'.'.$token];
  }
  public function current(Request $request): ?object {
   $raw=$request->bearerToken();
