@@ -49,6 +49,9 @@ jobs:
           cp tool/gradle_repositories_init.gradle "$HOME/.gradle/init.d/schoolpdf-repos.gradle"
           flutter create --project-name school_pdf --platforms android --org com.fiftysols .
           python3 tool/patch_platforms.py
+          # Flutter 3.47 supports Android API 24+; guard Android 7 and ARM32
+          # against accidentally raising the minimum while shipping new builds.
+          grep -Eq 'minSdk[[:space:]]*=[[:space:]]*24' android/app/build.gradle.kts
           grep -Fq 'proguardFiles("proguard-rules.pro")' android/app/build.gradle.kts
           grep -Fq -- '-keep class * extends androidx.room.RoomDatabase { <init>(); }' android/app/proguard-rules.pro
           grep -Fq -- '-keep class * extends androidx.work.InputMerger { <init>(); }' android/app/proguard-rules.pro
@@ -137,6 +140,10 @@ jobs:
             assert z.testzip() is None
             assert 'base/manifest/AndroidManifest.xml' in z.namelist()
             assert any(n.startswith('base/lib/') and n.endswith('.so') for n in z.namelist())
+            # Older Android 7 phones often use 32-bit ARM hardware.
+            # This is NOT compatibility with Android 4.x Galaxy Note II.
+            assert 'base/lib/armeabi-v7a/libflutter.so' in z.namelist(), 'Missing 32-bit ARM Flutter engine'
+            assert 'base/lib/armeabi-v7a/libapp.so' in z.namelist(), 'Missing 32-bit ARM application code'
             assert b'com.google.android.gms.permission.AD_ID' not in z.read('base/manifest/AndroidManifest.xml'), 'Advertising ID permission present in Play AAB'
             for permission in (
                 b'android.permission.READ_MEDIA_IMAGES',
