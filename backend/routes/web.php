@@ -81,6 +81,11 @@ Route::middleware('installed')->group(function () {
   Route::post('/questions/import/confirm',[\App\Http\Controllers\Homework\QuestionBankImportController::class,'confirm'])->middleware('throttle:10,1')->name('homework.questions.import.confirm');
   Route::post('/questions/import/cancel',[\App\Http\Controllers\Homework\QuestionBankImportController::class,'cancel'])->name('homework.questions.import.cancel');
   Route::post('/questions',[\App\Http\Controllers\Homework\TeacherController::class,'storeQuestion'])->name('homework.questions.create');
+  Route::get('/questions/{question}/edit',[\App\Http\Controllers\Homework\QuestionEditorController::class,'edit'])->whereNumber('question')->name('homework.questions.edit');
+  Route::patch('/questions/{question}',[\App\Http\Controllers\Homework\QuestionEditorController::class,'update'])->whereNumber('question')->name('homework.questions.update');
+  Route::get('/assignments/{assignment}/edit',[\App\Http\Controllers\Homework\AssignmentEditorController::class,'edit'])->whereNumber('assignment')->name('homework.assignments.edit');
+  Route::patch('/assignments/{assignment}',[\App\Http\Controllers\Homework\AssignmentEditorController::class,'update'])->whereNumber('assignment')->name('homework.assignments.update');
+  Route::patch('/assignments/{assignment}/questions',[\App\Http\Controllers\Homework\AssignmentEditorController::class,'replaceQuestions'])->whereNumber('assignment')->name('homework.assignments.update.questions');
   Route::delete('/questions/{question}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteQuestion'])->name('homework.questions.delete');
   Route::post('/assignments',[\App\Http\Controllers\Homework\TeacherController::class,'storeAssignment'])->name('homework.assignments.create');
   Route::post('/assignments/{assignment}/publish',[\App\Http\Controllers\Homework\TeacherController::class,'publish'])->name('homework.assignments.publish');
