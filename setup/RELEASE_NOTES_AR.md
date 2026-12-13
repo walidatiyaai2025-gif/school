@@ -7,6 +7,9 @@
 - **السماح بأكثر من محاولة:** Checkbox مستقل في إنشاء الواجب وفي تعديل إعداداته. الوضع الافتراضي = محاولة واحدة مثل السابق. عند تفعيله، يمكن للطالب إعادة التسليم قبل الموعد النهائي؛ لا يتم حذف المحاولات أو درجاتها السابقة.
 - **نتائج الطالب:** سجل رقم كل محاولة ودرجتها وتاريخها وأفضل درجة وآخر درجة، على الويب وداخل تطبيق Android/iOS Build 18، مع استمرار جلسة الطالب الواحدة.
 - **نتائج المدرس:** آخر نتيجة للطالب وعدد محاولاته وأفضل درجة من لوحة النتائج.
+- **رابط الطالب الشخصي:** المعلم يولّد رابط دخول من لوحة المجموعة ويشاركه عبر واتساب. الرابط يعرض **خيارين للطالب: فتح الواجبات من الويب أو فتح تطبيق School PDF**؛ الدخول مباشرة بدون إدخال كلمة المرور، والاختيار من التطبيق يفتح تبويب Homework.
+- كل رابط يُستخدم مرة واحدة خلال 72 ساعة، ويحفظ السيرفر بصمة الرابط لا السر الأصلي؛ يمكن للمدرس إلغاء الروابط أو تجديدها، وعند الدخول يُغلق الجهاز السابق تلقائيًا. معاينة واتساب أو تحميل صفحة الاختيار لا تستهلك الرابط.
+
 - ترحيل تاريخي آمن إلى جدول محاولات مستقل، مع الاحتفاظ بالنتيجة الأخيرة في الجدول القديم لتوافق العملاء السابقين. الترقيات لا تحذف ملف البيئة أو ملفات المستخدمين أو قاعدة بيانات الواجبات.
 - تحديث ويب موقّع من **1.1.15 إلى 1.1.16**؛ يتم رفعه من صفحة System Updates بدون إعادة تثبيت أو تشغيل Composer/Terminal على استضافة الإنتاج.
 
@@ -15,6 +18,8 @@
 - Safe teacher-only question editor and editable homework settings. Draft question sets are editable; published question keys/order and group remain immutable.
 - Opt-in multiple submissions per assignment (single-attempt default), transactionally retained attempt history, latest/best grades, and student progress on web + mobile Build18.
 - Legacy single-submission data is backfilled into an attempt history without changing old grades. Existing published homework snapshots stay intact.
+- Teacher-generated single-use student login links offer an explicit **Web** or **Mobile App** choice. A consumed link signs into homework immediately, expires after 72 hours if unused, can be revoked, and invalidates earlier device sessions. Link previews are never redeemed.
+
 - Verified signed update ZIP supports **1.1.15 → 1.1.16**, from the same tested SHA as the Setup ZIP.
 
 ## Production acceptance
