@@ -29,7 +29,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   int _loginGeneration=0;
   Map<String,dynamic>? me,detail;
   List<dynamic> assignments=[],notices=[];
-  final Map<String,int> answers={};
+  final Map<String,dynamic> answers={};
   String labelText(String ar,String en)=>widget.english?en:ar;
 
   @override void initState(){
@@ -182,11 +182,55 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     catch(_){if(mounted)setState(()=>error=labelText('تعذر فتح الواجب.','Failed to open homework.'));}
     finally{if(mounted)setState(()=>busy=false);}
   }
+  bool _completeAnswer(dynamic question) {
+    final id=question['id'].toString();
+    final type=(question['type']??'mcq').toString();
+    final answer=answers[id];
+    if(type=='matching'||type=='ordering'){
+      final count=type=='matching'?(question['options']['left'] as List).length:
+        (question['options'] as List).length;
+      if(answer is! List || answer.length!=count ||
+          answer.any((value)=>value is! int))return false;
+      return answer.toSet().length==count;
+    }
+    return answer is int;
+  }
+
+  String _reviewAnswer(dynamic question,dynamic answer,{required bool correct}) {
+    final type=(question['type']??'mcq').toString();
+    final options=question['options'];
+    if(type=='matching'){
+      if(options is! Map)return '—';
+      final left=(options['left'] as List?)??[];
+      final right=(options['right'] as List?)??[];
+      final order=correct?question['answer_key']:answer;
+      if(order is! List)return '—';
+      return List.generate(left.length,(i){
+        final index=i<order.length ? order[i] : null;
+        return left[i].toString()+' → '+
+          (index is int && index>=0 && index<right.length ? right[index].toString() : '—');
+      }).join('  |  ');
+    }
+    if(type=='ordering'){
+      if(options is! List)return '—';
+      final order=correct?question['answer_key']:answer;
+      if(order is! List)return '—';
+      return order.map((index)=>index is int && index>=0 && index<options.length
+        ? options[index].toString() : '—').join(' → ');
+    }
+    if(options is! List)return '—';
+    final choice=correct?question['correct_index']:answer;
+    return choice is int && choice>=0 && choice<options.length
+      ? options[choice].toString() : '—';
+  }
+
   Future<void> submit() async {
     if(detail==null||busy)return;
     final questions=(detail!['questions'] as List?)??[];
-    if(answers.length!=questions.length){setState(()=>error=labelText(
-      'جاوب على جميع الأسئلة.', 'Answer all the questions.'));return;}
+    if(answers.length!=questions.length||
+        questions.any((q)=>!_completeAnswer(q))){setState(()=>error=labelText(
+      'جاوب على جميع الأسئلة من غير تكرار في الوصل والترتيب.',
+      'Complete all answers; do not repeat matching/order positions.'));return;}
     setState((){busy=true;error=null;});
     try{
       final id=detail!['id'] as int;
@@ -318,11 +362,10 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
                 title:Text(questions[i]['body'].toString()),
                 subtitle:Text(
                   labelText('إجابتك: ','Your answer: ')+
-                  ((previous == null ? null : previous[questions[i]['id'].toString()]) is int
-                    ? questions[i]['options'][previous![questions[i]['id'].toString()] as int].toString()
-                    : '—')+
-                  labelText(' · الصحيحة: ',' · Correct: ')+
-                  questions[i]['options'][questions[i]['correct_index']].toString()),
+                  _reviewAnswer(questions[i],
+                    previous?[questions[i]['id'].toString()], correct:false)+
+                  labelText('\nالصحيح: ','\nCorrect: ')+
+                  _reviewAnswer(questions[i],null,correct:true)),
               ),
             ]),
         ]))),
@@ -337,18 +380,93 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
           crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text((i+1).toString()+'. '+questions[i]['body'].toString(),
               style:const TextStyle(fontWeight:FontWeight.bold)),
-            for(int j=0;j<(questions[i]['options'] as List).length;j++)
-              RadioListTile<int>(dense:true,
-                title:Text(questions[i]['options'][j].toString()),
-                value:j,
-                groupValue:canSubmit ? answers[questions[i]['id'].toString()]
-                    : (previous == null ? null :
-                      previous[questions[i]['id'].toString()] as int?),
-                onChanged:canSubmit ? (int? value) {
-                  if(value!=null)setState(()=>
-                    answers[questions[i]['id'].toString()]=value);
-                } : null,
-              ),
+            if(questions[i]['type']=='matching') ...[
+              Text(labelText('اختار الإجابة المقابلة لكل عنصر؛ كل إجابة مرة واحدة.',
+                'Match every left item; use each answer only once.'),
+                style:const TextStyle(color:Brand.muted)),
+              for(int j=0;j<(questions[i]['options']['left'] as List).length;j++)
+                Padding(padding:const EdgeInsets.symmetric(vertical:5),child:
+                  Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Text(questions[i]['options']['left'][j].toString(),
+                      style:const TextStyle(fontWeight:FontWeight.w700)),
+                    DropdownButtonFormField<int>(
+                      value:answers[questions[i]['id'].toString()] is List &&
+                            (answers[questions[i]['id'].toString()] as List).length>j
+                        ? (answers[questions[i]['id'].toString()] as List)[j] as int?
+                        : null,
+                      hint:Text(labelText('اختر المقابل','Choose match')),
+                      items:[
+                        for(int k=0;k<(questions[i]['options']['right'] as List).length;k++)
+                          DropdownMenuItem<int>(value:k,
+                            child:Text(questions[i]['options']['right'][k].toString())),
+                      ],
+                      onChanged:canSubmit ? (int? value){
+                        final id=questions[i]['id'].toString();
+                        final count=(questions[i]['options']['left'] as List).length;
+                        final chosen=answers[id] is List
+                          ? List<dynamic>.from(answers[id] as List)
+                          : List<dynamic>.filled(count,null);
+                        chosen[j]=value;
+                        setState(()=>answers[id]=chosen);
+                      } : null,
+                    ),
+                  ])),
+            ] else if(questions[i]['type']=='ordering') ...[
+              Text(labelText('رتب الجمل بالسهم لفوق أو لتحت.',
+                'Move sentences up/down to arrange the correct order.'),
+                style:const TextStyle(color:Brand.muted)),
+              for(int slot=0;slot<(questions[i]['options'] as List).length;slot++)
+                Builder(builder:(context){
+                  final id=questions[i]['id'].toString();
+                  final opts=(questions[i]['options'] as List);
+                  final current=answers[id] is List
+                    ? List<int>.from(answers[id] as List)
+                    : List<int>.generate(opts.length,(n)=>n);
+                  return Row(children:[
+                    Text('${slot+1}. '),
+                    Expanded(child:Text(opts[current[slot]].toString())),
+                    IconButton(
+                      tooltip:labelText('رفع الجملة','Move up'),
+                      onPressed:canSubmit&&slot>0 ? (){
+                        final updated=List<int>.from(current);
+                        final temp=updated[slot-1];
+                        updated[slot-1]=updated[slot];updated[slot]=temp;
+                        setState(()=>answers[id]=updated);
+                      } : null,
+                      icon:const Icon(Icons.arrow_upward)),
+                    IconButton(
+                      tooltip:labelText('تنزيل الجملة','Move down'),
+                      onPressed:canSubmit&&slot<current.length-1 ? (){
+                        final updated=List<int>.from(current);
+                        final temp=updated[slot+1];
+                        updated[slot+1]=updated[slot];updated[slot]=temp;
+                        setState(()=>answers[id]=updated);
+                      } : null,
+                      icon:const Icon(Icons.arrow_downward)),
+                  ]);
+                }),
+              if(canSubmit)TextButton(
+                onPressed:(){
+                  final id=questions[i]['id'].toString();
+                  final opts=questions[i]['options'] as List;
+                  setState(()=>answers[id]=answers[id] is List
+                    ? List<int>.from(answers[id] as List)
+                    : List<int>.generate(opts.length,(n)=>n));
+                },
+                child:Text(labelText('تأكيد الترتيب الحالي','Confirm current order'))),
+            ] else
+              for(int j=0;j<(questions[i]['options'] as List).length;j++)
+                RadioListTile<int>(dense:true,
+                  title:Text(questions[i]['options'][j].toString()),
+                  value:j,
+                  groupValue:canSubmit ? answers[questions[i]['id'].toString()] as int?
+                      : (previous == null ? null :
+                        previous[questions[i]['id'].toString()] as int?),
+                  onChanged:canSubmit ? (int? value) {
+                    if(value!=null)setState(()=>
+                      answers[questions[i]['id'].toString()]=value);
+                  } : null,
+                ),
           ]))),
       if(canSubmit)FilledButton(onPressed:busy?null:submit,
         child:Text(submitted is Map ?
