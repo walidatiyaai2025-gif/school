@@ -90,10 +90,10 @@ class TeacherController {
    ($maxPoints!=='' && (!ctype_digit($maxPoints)||intval($maxPoints)<1||intval($maxPoints)>100)),422);
   $filteredQuery=(clone $ownQuestionBank);
   if($search!==''){
-   $filteredQuery->where(function($q)use($search){
-    $q->where('body','like','%'.$search.'%');
-    if(ctype_digit($search))$q->orWhere('id',(int)$search);
-   });
+   // Numeric input is an exact bank ID lookup, not a broad text search
+   // matching thousands of question numbers.
+   if(ctype_digit($search))$filteredQuery->where('id',(int)$search);
+   else $filteredQuery->where('body','like','%'.$search.'%');
   }
   if($category!=='')$filteredQuery->where('category',$category);
   if($tag!=='')$filteredQuery->whereJsonContains('tags',$tag);
