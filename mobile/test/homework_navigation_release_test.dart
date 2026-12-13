@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:school_pdf/core/language_catalog.dart';
 import 'package:school_pdf/data/app_store.dart';
 import 'package:school_pdf/main.dart';
+import 'package:school_pdf/screens/history_screen.dart';
+import 'package:school_pdf/screens/settings_screen.dart';
 import 'package:school_pdf/screens/homework_screen.dart';
 import 'package:school_pdf/services/notifications_service.dart';
 
@@ -16,7 +18,7 @@ void main() {
 
   for (final language in <String>['en', 'ar']) {
     testWidgets(
-      'Play release exposes all six destinations and Homework in $language',
+      'Play release: four footer tabs and working header files/settings in $language',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         final store = await AppStore.load();
@@ -29,24 +31,59 @@ void main() {
           ..languageCode = language;
 
         await tester.pumpWidget(SchoolPdfApp(
-          store: store,
-          notifications: NotificationService(),
-        ));
+          store: store, notifications: NotificationService()));
         await tester.pump();
 
         final navFinder = find.byType(NavigationBar);
         expect(navFinder, findsOneWidget);
         final nav = tester.widget<NavigationBar>(navFinder);
         final destinations = nav.destinations.cast<NavigationDestination>();
-        expect(destinations, hasLength(6),
-          reason: 'Five legacy tabs plus one Homework tab are required');
-        expect(destinations[3].label, language == 'ar' ? 'الواجبات' : 'Homework');
+        expect(destinations, hasLength(4),
+          reason: 'Footer must contain Home, PDF Reader, Homework and Games');
+        expect(destinations[0].label, isNotEmpty);
+        expect(destinations[1].label, isNotEmpty);
+        expect(destinations[2].label,
+          language == 'ar' ? 'الواجبات' : 'Homework');
+        expect(destinations[3].label, isNotEmpty);
         expect(nav.selectedIndex, 0);
 
-        await tester.tap(find.byType(NavigationDestination).at(3));
+        // PDF Reader remains the second footer tab.
+        await tester.tap(find.byType(NavigationDestination).at(1));
         await tester.pump();
-        expect(tester.widget<NavigationBar>(navFinder).selectedIndex, 3);
+        expect(tester.widget<NavigationBar>(navFinder).selectedIndex, 1);
+
+        // Homework is prominently shown as the third footer tab.
+        await tester.tap(find.byType(NavigationDestination).at(2));
+        await tester.pump();
+        expect(tester.widget<NavigationBar>(navFinder).selectedIndex, 2);
         expect(find.byType(HomeworkScreen), findsOneWidget);
+
+        // Existing PDF file records are available via the header overflow.
+        final menu = find.byKey(const Key('schoolpdf-header-more-menu'));
+        expect(menu, findsOneWidget);
+        await tester.tap(menu);
+        await tester.pump(const Duration(milliseconds: 300));
+        final filesItem = find.byKey(const Key('schoolpdf-header-files-item'));
+        final settingsItem = find.byKey(const Key('schoolpdf-header-settings-item'));
+        expect(filesItem, findsOneWidget);
+        expect(settingsItem, findsOneWidget);
+        await tester.tap(filesItem);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(HistoryScreen), findsOneWidget);
+        await tester.pageBack();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tester.widget<NavigationBar>(navFinder).selectedIndex, 2,
+          reason: 'Returning from PDF files must preserve the selected tab');
+
+        // Settings are reachable too, with the same shared store.
+        await tester.tap(menu);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.byKey(const Key('schoolpdf-header-settings-item')));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        await tester.pageBack();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tester.widget<NavigationBar>(navFinder).selectedIndex, 2);
         expect(tester.takeException(), isNull);
 
         await tester.pumpWidget(const SizedBox.shrink());
