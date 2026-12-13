@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Homework;
 
 use App\Services\HomeworkSessions;
+use App\Services\HomeworkInteractiveQuestions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -25,71 +26,131 @@ class StudentController {
   return DB::table('homework_items')->where('assignment_id',$a->id)
    ->orderBy('sort_order')->get()->map(fn($q)=>[
     'id'=>$q->id,'body'=>$q->body,'options'=>json_decode($q->options,true),
-    'points'=>$q->points
+    'type'=>$q->type??'mcq','points'=>$q->points
    ])->all();
  }
  private function listing(object $s): array {
   $assignments=DB::table('homework_assignments')->where('group_id',$s->group_id)
    ->whereNotNull('published_at')->orderByDesc('published_at')->get();
+  $ids=$assignments->pluck('id');
   $subs=DB::table('homework_submissions')->where('student_id',$s->id)
-   ->whereIn('assignment_id',$assignments->pluck('id'))->get()->keyBy('assignment_id');
-  return $assignments->map(fn($a)=>[
-   'id'=>$a->id,'title'=>$a->title,'due_at'=>$a->due_at,
-   'published_at'=>$a->published_at,'submitted'=>isset($subs[$a->id]),
-   'score'=>$subs[$a->id]->score??null,'total'=>$subs[$a->id]->total??null,
-  ])->all();
+   ->whereIn('assignment_id',$ids)->get()->keyBy('assignment_id');
+  $attempts=DB::table('homework_submission_attempts')->where('student_id',$s->id)
+   ->whereIn('assignment_id',$ids)->select('assignment_id')
+   ->selectRaw('COUNT(*) as attempts_count')->selectRaw('MAX(score) as best_score')
+   ->groupBy('assignment_id')->get()->keyBy('assignment_id');
+  return $assignments->map(function($a)use($subs,$attempts){
+   $submitted=$subs[$a->id]??null;
+   $canSubmit=(!$submitted || (bool)$a->allow_retakes) &&
+    (!$a->due_at || now()->lessThanOrEqualTo($a->due_at));
+   return [
+    'id'=>$a->id,'title'=>$a->title,'due_at'=>$a->due_at,
+    'published_at'=>$a->published_at,'allow_retakes'=>(bool)$a->allow_retakes,
+    'can_submit'=>$canSubmit,'can_retry'=>(bool)$submitted&&$canSubmit,
+    'submitted'=>(bool)$submitted,
+    'score'=>$submitted->score??null,'total'=>$submitted->total??null,
+    'attempts_count'=>(int)($attempts[$a->id]->attempts_count??0),
+    'best_score'=>$attempts[$a->id]->best_score??null,
+   ];
+  })->all();
  }
  private function detail(int $id,object $s): array {
   $a=$this->assignment($id,$s);
   $submission=DB::table('homework_submissions')->where('assignment_id',$id)
    ->where('student_id',$s->id)->first();
+  $attempts=DB::table('homework_submission_attempts')
+   ->where('assignment_id',$id)->where('student_id',$s->id)
+   ->orderBy('attempt_number')->get(['attempt_number','score','total','submitted_at']);
+  $canSubmit=(!$submission||(bool)$a->allow_retakes) &&
+   (!$a->due_at || now()->lessThanOrEqualTo($a->due_at));
   $rows=$this->items($a);
   if($submission){
-   $keys=DB::table('homework_items')->where('assignment_id',$id)->pluck('correct_index','id');
-   foreach($rows as &$row)$row['correct_index']=$keys[$row['id']];
+   // Preserve current released API contract: old Android builds use
+   // correct_index for submitted homework review.
+   $keys=DB::table('homework_items')->where('assignment_id',$id)->get()
+    ->keyBy('id');
+   foreach($rows as &$row){
+    $item=$keys[$row['id']];
+    if(in_array($row['type'],['matching','ordering'],true)){
+     $row['answer_key']=json_decode($item->answer_key,true);
+    }else $row['correct_index']=$item->correct_index;
+   }
    unset($row);
   }
-  return ['id'=>$a->id,'title'=>$a->title,'due_at'=>$a->due_at,'questions'=>$rows,
+  return [
+   'id'=>$a->id,'title'=>$a->title,'due_at'=>$a->due_at,
+   'allow_retakes'=>(bool)$a->allow_retakes,'can_submit'=>$canSubmit,
+   'can_retry'=>(bool)$submission&&$canSubmit,'questions'=>$rows,
+   'attempts'=>$attempts->map(fn($attempt)=>[
+    'attempt_number'=>$attempt->attempt_number,'score'=>$attempt->score,
+    'total'=>$attempt->total,'submitted_at'=>$attempt->submitted_at,
+   ])->all(),
+   'attempts_count'=>$attempts->count(),'best_score'=>$attempts->max('score'),
    'submitted'=>$submission?['score'=>$submission->score,'total'=>$submission->total,
-      'answers'=>json_decode($submission->answers,true)]:null];
+      'answers'=>json_decode($submission->answers,true)]:null,
+  ];
  }
  private function submitAnswers(Request $r,int $id,object $s): array {
-  // Authorize assignment membership before validating even malformed answers.
+  // Authorize membership before interpreting an answer payload.
   $a=$this->assignment($id,$s);
-  $validated=$r->validate(['answers'=>'required|array','answers.*'=>'required|integer|min:0|max:5']);
+  $validated=$r->validate(['answers'=>'required|array','answers.*'=>'required']);
   abort_if($a->due_at && now()->greaterThan($a->due_at),422,'HOMEWORK_CLOSED');
   $questions=DB::table('homework_items')->where('assignment_id',$id)->get();
   abort_if($questions->isEmpty(),422,'HOMEWORK_EMPTY');
   $answers=$validated['answers'];
-  $expected=$questions->pluck('id')->map(fn($i)=>(string)$i)->sort()->values()->all();
+  $expected=array_map('intval',$questions->pluck('id')->all());
   $received=array_map('intval',array_keys($answers));
-  $expected=array_map('intval',$expected);
   sort($received,SORT_NUMERIC);sort($expected,SORT_NUMERIC);
   abort_if($received!==$expected,422,'COMPLETE_ALL_QUESTIONS');
   $score=0;$total=0;
   foreach($questions as $q){
-   $choice=(int)$answers[$q->id];
-   abort_if($choice>=count(json_decode($q->options,true)),422,'INVALID_OPTION');
-   $total+=$q->points;if($choice===$q->correct_index)$score+=$q->points;
+   $total+=(int)$q->points;
+   $score+=HomeworkInteractiveQuestions::awarded($q,$answers[$q->id]);
   }
-  try{
-   DB::transaction(function()use($id,$s,$answers,$score,$total) {
-    abort_if(DB::table('homework_submissions')->where('assignment_id',$id)
-     ->where('student_id',$s->id)->exists(),409,'ALREADY_SUBMITTED');
-    DB::table('homework_submissions')->insert([
-     'assignment_id'=>$id,'student_id'=>$s->id,'answers'=>json_encode($answers),
-     'score'=>$score,'total'=>$total,'submitted_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
-    DB::table('homework_notices')->insert([
-     'student_id'=>$s->id,'kind'=>'grade','title_ar'=>'تم تصحيح الواجب',
-     'title_en'=>'Homework graded','body_ar'=>"$score / $total",
-     'body_en'=>"$score / $total",'created_at'=>now(),'updated_at'=>now()]);
-   });
-  }catch(QueryException $e) {
-   if(DB::table('homework_submissions')->where('assignment_id',$id)
-     ->where('student_id',$s->id)->exists())abort(409,'ALREADY_SUBMITTED');
-   throw $e;
-  }
-  return ['score'=>$score,'total'=>$total];
+  // Lock the student row to serialize attempts, including two simultaneous
+  // first submissions. The attempt history and current result commit together.
+  $attemptNumber=DB::transaction(function()use($id,$s,$answers,$score,$total){
+   $student=DB::table('homework_students')->where('id',$s->id)->lockForUpdate()->first();
+   abort_unless($student&&$student->group_id===$s->group_id,401,'SESSION_EXPIRED');
+   $assignment=DB::table('homework_assignments')->where('group_id',$student->group_id)
+    ->whereNotNull('published_at')->where('id',$id)->first();
+   abort_unless($assignment,404);
+   abort_if($assignment->due_at&&now()->greaterThan($assignment->due_at),422,'HOMEWORK_CLOSED');
+   $previous=DB::table('homework_submissions')->where('assignment_id',$id)
+    ->where('student_id',$s->id)->first();
+   abort_if($previous&&!(bool)$assignment->allow_retakes,409,'ALREADY_SUBMITTED');
+   $last=(int)DB::table('homework_submission_attempts')->where('assignment_id',$id)
+    ->where('student_id',$s->id)->max('attempt_number');
+   // Historical single submission was backfilled as attempt 1 by migration.
+   // On partially migrated sites, never erase a previous submission.
+   if($previous&&$last===0)abort(409,'ATTEMPT_HISTORY_NOT_READY');
+   $attempt=$last+1;
+   $values=[
+    'answers'=>json_encode($answers),'score'=>$score,'total'=>$total,
+    'submitted_at'=>now(),'updated_at'=>now(),
+   ];
+   DB::table('homework_submission_attempts')->insert($values+[
+    'assignment_id'=>$id,'student_id'=>$s->id,'attempt_number'=>$attempt,
+    'created_at'=>now(),
+   ]);
+   if($previous) {
+    DB::table('homework_submissions')->where('id',$previous->id)->update($values);
+   } else {
+    DB::table('homework_submissions')->insert($values+[
+     'assignment_id'=>$id,'student_id'=>$s->id,'created_at'=>now(),
+    ]);
+   }
+   DB::table('homework_notices')->insert([
+    'student_id'=>$s->id,'kind'=>'grade','title_ar'=>'تم تصحيح الواجب',
+    'title_en'=>'Homework graded',
+    'body_ar'=>"المحاولة $attempt: $score / $total",
+    'body_en'=>"Attempt $attempt: $score / $total",
+    'created_at'=>now(),'updated_at'=>now(),
+   ]);
+   return $attempt;
+  },3);
+  return ['score'=>$score,'total'=>$total,'attempt_number'=>$attemptNumber,
+   'attempts_count'=>$attemptNumber];
  }
  public function loginPage(Request $r) {
   return view('homework.student',['lang'=>$this->lang($r),'screen'=>'login']);
@@ -141,11 +202,26 @@ class StudentController {
  public function apiAssignments(Request $r) {
   return response()->json(['assignments'=>$this->listing($this->student($r))]);
  }
+ private function appVersionGate(Request $r,int $assignment,object $student): ?\Illuminate\Http\JsonResponse {
+  $this->assignment($assignment,$student);
+  // Old app builds assumed every question had a List of MCQ options. Do not
+  // send matching Map/options to those builds: request an app upgrade instead.
+  if($r->is('api/*') && $r->header('X-SchoolPDF-Question-Types')!=='2' &&
+   DB::table('homework_items')->where('assignment_id',$assignment)
+    ->whereIn('type',['matching','ordering'])->exists()) {
+   return response()->json(['message'=>'APP_UPDATE_REQUIRED_FOR_INTERACTIVE_HOMEWORK'],426);
+  }
+  return null;
+ }
  public function apiShow(Request $r,int $assignment) {
-  return response()->json($this->detail($assignment,$this->student($r)));
+  $student=$this->student($r);
+  if($gate=$this->appVersionGate($r,$assignment,$student))return $gate;
+  return response()->json($this->detail($assignment,$student));
  }
  public function apiSubmit(Request $r,int $assignment) {
-  return response()->json($this->submitAnswers($r,$assignment,$this->student($r)),201);
+  $student=$this->student($r);
+  if($gate=$this->appVersionGate($r,$assignment,$student))return $gate;
+  return response()->json($this->submitAnswers($r,$assignment,$student),201);
  }
  public function apiNotices(Request $r) {
   $s=$this->student($r);

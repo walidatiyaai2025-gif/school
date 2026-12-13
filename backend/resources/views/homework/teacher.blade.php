@@ -7,7 +7,7 @@
 <div class="stats" style="margin-bottom:16px">
  <div class="stat"><strong>{{ $groups->count() }}</strong>{{ $en?'Groups':'المجموعات' }}</div>
  <div class="stat"><strong>{{ $students->count() }}</strong>{{ $en?'Students':'الطلاب' }}</div>
- <div class="stat"><strong>{{ $questions->count() }}</strong>{{ $en?'Questions':'الأسئلة' }}</div>
+ <div class="stat"><strong>{{ $questionCount }}</strong>{{ $en?'Questions':'الأسئلة' }}</div>
  <div class="stat"><strong>{{ $assignments->count() }}</strong>{{ $en?'Homework':'الواجبات' }}</div>
 </div>
 <nav style="background:white;padding:10px;border-radius:15px;margin-bottom:18px">
@@ -24,6 +24,19 @@
  @php $msg=($en?'School PDF student login':'دخول طالب School PDF')."\n".route('homework.student.login')."\n".($en?'Name: ':'الاسم: ').$issued['name']."\n".($en?'Code: ':'الكود: ').$issued['code']."\n".($en?'Password: ':'كلمة المرور: ').$issued['password']; @endphp
  <a class="btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text={{ rawurlencode($msg) }}">{{ $en?'Share privately on WhatsApp':'إرسال البيانات بالواتساب بشكل خاص' }}</a>
  </div>
+@endif
+@if(session('student_magic_link'))
+@php $magic=session('student_magic_link'); $shareMagic=($en?'School PDF — personal homework access for ':'رابط الدخول المباشر لواجبات School PDF للطالب: ').$magic['name']."\n".$magic['url']."\n".($en?'Single-use, valid for 72 hours. Keep private.':'رابط لمرة واحدة صالح لمدة ٧٢ ساعة، لا تشاركه إلا مع الطالب.'); @endphp
+<div class="card" style="border:2px solid #12A86B">
+ <h2>{{ $en?'Student personal login link — share now':'رابط الدخول المباشر للطالب — شاركه الآن' }}</h2>
+ <p><strong>{{ $magic['name'] }}</strong> · {{ $en?'Expires':'تنتهي صلاحيته' }}: {{ $magic['expires_at'] }}</p>
+ <input id="student-one-tap-url" value="{{ $magic['url'] }}" readonly onclick="this.select()" style="direction:ltr">
+ <div class="row" style="margin-top:12px">
+  <a class="btn" href="https://wa.me/?text={{ rawurlencode($shareMagic) }}" target="_blank" rel="noopener noreferrer">{{ $en?'Share link on WhatsApp':'مشاركة رابط الدخول عبر واتساب' }}</a>
+  <button type="button" class="secondary" onclick="navigator.clipboard?.writeText(document.getElementById('student-one-tap-url').value)">{{ $en?'Copy link':'نسخ الرابط' }}</button>
+ </div>
+ <p class="muted">{{ $en?'This link contains no password. It works once, for up to 72 hours, and signs out the previous phone/browser. Generate a new link if it expires or is used.':'الرابط لا يحتوي الباسورد، صالح لمرة واحدة خلال ٧٢ ساعة، وبيعمل خروج للجهاز السابق. اعمل رابط جديد لو انتهت صلاحيته أو استُخدم.' }}</p>
+</div>
 @endif
 @if($tab==='groups')
 <div class="grid">
@@ -51,7 +64,11 @@
  <tr><td>{{ $student->name }}</td><td><code>{{ $student->login_code }}</code></td>
  <td>{{ $student->active_token_hash?($student->active_platform??'active'):($en?'Signed out':'غير متصل') }}</td>
  <td><div class="mini">
- <form method="post" action="{{ route('homework.students.password',[$group->id,$student->id]) }}" onsubmit="return confirm(@json($en?'Reset password and end active session?':'تغيير كلمة المرور وإنهاء الجلسة الحالية؟'))">@csrf<button class="secondary sm">{{ $en?'Reset password':'تغيير الباسورد' }}</button></form>
+ <form method="post" action="{{ route('homework.students.access.issue',[$group->id,$student->id]) }}">@csrf
+<button class="sm" title="{{ $en?'Secure one-time login to homework':'رابط دخول مباشر آمن للواجبات' }}">{{ $en?'Personal login link':'رابط دخول مباشر' }}</button></form>
+<form method="post" action="{{ route('homework.students.access.revoke',[$group->id,$student->id]) }}">@csrf
+<button class="secondary sm" title="{{ $en?'Cancel all unused links':'إلغاء كل الروابط غير المستخدمة' }}">{{ $en?'Revoke links':'إلغاء الروابط' }}</button></form>
+<form method="post" action="{{ route('homework.students.password',[$group->id,$student->id]) }}" onsubmit="return confirm(@json($en?'Reset password and end active session?':'تغيير كلمة المرور وإنهاء الجلسة الحالية؟'))">@csrf<button class="secondary sm">{{ $en?'Reset password':'تغيير الباسورد' }}</button></form>
  <form method="post" action="{{ route('homework.students.logout',[$group->id,$student->id]) }}">@csrf<button class="secondary sm">{{ $en?'Sign out device':'خروج الجهاز' }}</button></form>
  <form method="post" action="{{ route('homework.students.delete',[$group->id,$student->id]) }}" onsubmit="return confirm(@json($en?'Delete student and answers permanently?':'حذف الطالب وإجاباته نهائيًا؟'))">@csrf @method('DELETE')<button class="danger sm">{{ $en?'Delete':'حذف' }}</button></form>
  </div></td></tr>
@@ -74,7 +91,7 @@
   @error('file')<p class="muted" role="alert" style="color:#b91c1c">{{ $message }}</p>@enderror
   <p><button>{{ $en?'Preview questions — do not save yet':'معاينة الأسئلة قبل الحفظ' }}</button></p>
  </form>
- <p class="muted">{{ $en?'Required headers: category, tags, type, question, option_1 ... option_6, correct_option, points. Correct answer is a 1-based option number. Sample questions are on a separate Examples sheet and are not imported.':'الحقول المطلوبة داخل القالب: التصنيف، الوسوم، النوع، السؤال، الاختيارات، رقم الإجابة الصحيحة، والدرجة. ترقيم الإجابة يبدأ من ١، والأمثلة موجودة في تبويب منفصل ولا يتم استيرادها.' }}</p>
+ <p class="muted">{{ $en?'The Excel sample now supports MCQ, True/False, Matching (left_1–left_8 paired with right_1–right_8), and Ordering (sentence_1–sentence_8 in correct order). Matching/order leave options and correct_option blank. Old 12-column Excel files remain valid for MCQ/TrueFalse. Examples are never imported.':'النموذج الجديد يدعم الاختيار من متعدد، صح/خطأ، وصل العمودين (left_1 إلى left_8 مع right_1 إلى right_8)، وترتيب ٨ جمل (sentence_1 إلى sentence_8 بالترتيب الصحيح). اترك أعمدة الاختيارات والإجابة الرقمية فارغة للوَصل والترتيب. ملفات Excel القديمة تظل مدعومة للاختيار والصح/خطأ، والأمثلة لا تُستورد.' }}</p>
 </div>
 <div class="grid">
 <div class="card"><h2>{{ $en?'Add question':'إضافة سؤال' }}</h2>
@@ -83,41 +100,119 @@
 <label>{{ $en?'Tags (comma separated)':'الوسوم / التاجات (مفصولة بفواصل)' }}</label>
 <input name="tags" maxlength="300" placeholder="Grade 7, Unit 2, Easy">
 <label>{{ $en?'Question type':'نوع السؤال' }}</label>
-<select name="type" id="qtype"><option value="mcq">{{ $en?'Multiple choice':'اختيار من متعدد' }}</option>
-<option value="true_false">{{ $en?'True / False':'صح أو خطأ' }}</option></select>
-<label>{{ $en?'Question':'السؤال' }}</label><textarea name="body" required maxlength="2000"></textarea>
-<label>{{ $en?'Options — choose the correct answer':'الاختيارات — حدد الإجابة الصحيحة' }}</label>
-@for($i=0;$i<4;$i++)
-<div class="row" id="opt_{{ $i }}" style="margin:6px 0">
- <input type="radio" name="correct_index" value="{{ $i }}" class="small-checkbox" {{ $i===0?'checked':'' }}>
- <input name="options[]" maxlength="400" class="grow" placeholder="{{ $en?'Option ':'الاختيار ' }}{{ $i+1 }}" {{ $i<2?'required':'' }}>
+<select name="type" id="qtype">
+<option value="mcq">{{ $en?'Multiple choice':'اختيار من متعدد' }}</option>
+<option value="true_false">{{ $en?'True / False':'صح أو خطأ' }}</option>
+<option value="matching">{{ $en?'Match two columns':'وصل عمودين' }}</option>
+<option value="ordering">{{ $en?'Put sentences in order':'رتب الجمل' }}</option>
+</select>
+<label>{{ $en?'Question / instruction':'نص السؤال أو التعليمات' }}</label>
+<textarea name="body" required maxlength="2000" placeholder="{{ $en?'Match each word with its meaning / Put these sentences in the correct order':'وصل كل كلمة بمعناها / رتب الجمل ترتيبًا صحيحًا' }}"></textarea>
+<div id="question-options-normal">
+ <label>{{ $en?'Choices — mark the correct answer':'الاختيارات — حدد الإجابة الصحيحة' }}</label>
+ @for($i=0;$i<6;$i++)
+ <div class="row" id="opt_{{ $i }}" style="margin:6px 0">
+  <input type="radio" name="correct_index" value="{{ $i }}" class="small-checkbox" {{ $i===0?'checked':'' }}>
+  <input name="options[]" maxlength="400" class="grow" placeholder="{{ $en?'Option ':'الاختيار ' }}{{ $i+1 }}" {{ $i<2?'required':'' }}>
+ </div>
+ @endfor
 </div>
-@endfor
+<div id="question-options-matching" hidden>
+ <h3>{{ $en?'Matching — write correct pairs on each row':'وصل العمودين — اكتب الزوج الصحيح في كل صف' }}</h3>
+ <p class="muted">{{ $en?'Fill 2–8 correct left/right pairs. Students see the right column shuffled automatically.':'اكتب من زوجين إلى ٨ أزواج صحيحة. العمود التاني هيتلخبط تلقائيًا عند عرض السؤال للطالب.' }}</p>
+ <div class="wide"><table>
+ <tr><th>{{ $en?'Column A (first)':'العمود الأول' }}</th><th>{{ $en?'Column B (matching answer)':'العمود الثاني (الإجابة الصحيحة)' }}</th></tr>
+ @for($i=0;$i<8;$i++)
+ <tr><td><input name="left_items[]" maxlength="400" placeholder="{{ $en?'First column ':'العمود الأول ' }}{{ $i+1 }}"></td>
+ <td><input name="right_items[]" maxlength="400" placeholder="{{ $en?'Matching answer ':'الإجابة المقابلة ' }}{{ $i+1 }}"></td></tr>
+ @endfor
+ </table></div>
+</div>
+<div id="question-options-ordering" hidden>
+ <h3>{{ $en?'Ordering — write the sentences in CORRECT order':'ترتيب — اكتب الجمل بالترتيب الصحيح' }}</h3>
+ <p class="muted">{{ $en?'Fill 2–8 sentences in the correct order. Students see them shuffled and must reorder them.':'اكتب من جملتين إلى ٨ جمل بالترتيب الصحيح. الطالب هتظهر له الجمل ملخبطة ويعيد ترتيبها.' }}</p>
+ @for($i=0;$i<8;$i++)
+ <div class="row" style="margin:6px 0"><span>{{ $i+1 }}.</span>
+ <input class="grow" name="order_items[]" maxlength="400" placeholder="{{ $en?'Correct sentence ':'الجملة الصحيحة ' }}{{ $i+1 }}"></div>
+ @endfor
+</div>
+<p class="muted">{{ $en?'Matching and ordering are graded automatically: the whole question gets its points only if every pair/position is correct.':'الوصل والترتيب بيتصححوا تلقائيًا: السؤال بياخد الدرجة كاملة فقط لو كل الأزواج أو الترتيب صحيح.' }}</p>
 <label>{{ $en?'Points':'الدرجة' }}</label><input type="number" name="points" min="1" max="100" value="1" required>
 <p><button>{{ $en?'Save question':'حفظ السؤال' }}</button></p></form>
 <script>
-document.getElementById('qtype').addEventListener('change',function(){
-let tf=this.value==='true_false';
-for(let i=2;i<4;i++){let el=document.getElementById('opt_'+i);
-el.hidden=tf;el.querySelector('input[type="text"]').disabled=tf;el.querySelector('input[type="radio"]').disabled=tf}
-let rows=[...document.querySelectorAll('[id^="opt_"] input[name="options[]"]')];
-if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].value=''}
-});
+(function(){
+ const select=document.getElementById('qtype');
+ const normal=document.getElementById('question-options-normal');
+ const matching=document.getElementById('question-options-matching');
+ const ordering=document.getElementById('question-options-ordering');
+ function sync(){
+  const type=select.value, traditional=type==='mcq'||type==='true_false';
+  for(const [el,visible] of [[normal,traditional],[matching,type==='matching'],[ordering,type==='ordering']]){
+   el.hidden=!visible;
+   el.querySelectorAll('input').forEach(input=>input.disabled=!visible);
+  }
+  for(let i=2;i<6;i++){
+   const row=document.getElementById('opt_'+i);
+   row.hidden=type==='true_false';
+   row.querySelectorAll('input').forEach(input=>input.disabled=!traditional||type==='true_false');
+  }
+  const first=normal.querySelectorAll('input[name="options[]"]');
+  if(type==='true_false' && first.length>1){first[0].value='True';first[1].value='False';}
+ }
+ select.addEventListener('change',sync);sync();
+})();
 </script></div>
-<div class="card"><h2>{{ $en?'Search question bank':'البحث في بنك الأسئلة' }}</h2>
+<div class="card"><h2>{{ $en?'Advanced question-bank search':'البحث المتقدم في بنك الأسئلة' }}</h2>
+<p class="muted">{{ $en?'Search across your entire bank, not just the latest 250 questions. Results are paginated (20 per page).':'ابحث في كل بنك أسئلتك مهما كان كبيرًا، مش بس آخر ٢٥٠ سؤال. النتائج مقسمة صفحات (٢٠ سؤال في الصفحة).' }}</p>
 <form method="get"><input type="hidden" name="view" value="questions">
-<label>{{ $en?'Search text':'نص السؤال' }}</label><input name="search" value="{{ $search }}">
-<label>{{ $en?'Category':'التصنيف' }}</label><input name="category" value="{{ $category }}">
-<label>{{ $en?'Tag':'الوسم' }}</label><input name="tag" value="{{ $tag }}">
-<p><button>{{ $en?'Filter':'بحث' }}</button></p></form>
-<p class="muted">{{ $filtered->count() }} {{ $en?'questions shown':'سؤال ظاهر' }}</p></div>
+<label>{{ $en?'Question text or question ID':'نص السؤال أو رقم السؤال (ID)' }}</label>
+<input name="search" value="{{ $search }}" maxlength="160" placeholder="{{ $en?'Search words or e.g. 123':'اكتب كلمة أو رقم السؤال مثل 123' }}">
+<label>{{ $en?'Category':'التصنيف' }}</label>
+<select name="category"><option value="">{{ $en?'All categories':'كل التصنيفات' }}</option>
+@foreach($categoryCounts as $entry)
+<option value="{{ $entry->category }}" {{ $category===$entry->category?'selected':'' }}>{{ $entry->category }} ({{ $entry->total }})</option>
+@endforeach</select>
+<label>{{ $en?'Tag':'التاج' }}</label>
+<select name="tag"><option value="">{{ $en?'All tags':'كل التاجات' }}</option>
+@foreach($tagCounts as $tagName=>$tagTotal)
+<option value="{{ $tagName }}" {{ $tag===$tagName?'selected':'' }}>{{ $tagName }} ({{ $tagTotal }})</option>
+@endforeach</select>
+<label>{{ $en?'Question type':'نوع السؤال' }}</label>
+<select name="type">
+<option value="">{{ $en?'All types':'كل الأنواع' }}</option>
+<option value="mcq" {{ $questionType==='mcq'?'selected':'' }}>{{ $en?'Multiple choice':'اختيار من متعدد' }}</option>
+<option value="true_false" {{ $questionType==='true_false'?'selected':'' }}>{{ $en?'True/False':'صح أو خطأ' }}</option>
+<option value="matching" {{ $questionType==='matching'?'selected':'' }}>{{ $en?'Match two columns':'وصل عمودين' }}</option>
+<option value="ordering" {{ $questionType==='ordering'?'selected':'' }}>{{ $en?'Order sentences':'رتب الجمل' }}</option>
+</select>
+<div class="row">
+ <div class="grow"><label>{{ $en?'Minimum points':'أقل درجة' }}</label><input name="min_points" type="number" min="1" max="100" value="{{ $minPoints }}"></div>
+ <div class="grow"><label>{{ $en?'Maximum points':'أعلى درجة' }}</label><input name="max_points" type="number" min="1" max="100" value="{{ $maxPoints }}"></div>
+</div>
+<label>{{ $en?'Sort results':'ترتيب النتائج' }}</label>
+<select name="sort">
+@foreach(['newest'=>($en?'Newest':'الأحدث'),'oldest'=>($en?'Oldest':'الأقدم'),'category'=>($en?'Category':'التصنيف'),'points_high'=>($en?'Highest points':'الأعلى درجة'),'points_low'=>($en?'Lowest points':'الأقل درجة')] as $value=>$text)
+<option value="{{ $value }}" {{ $sort===$value?'selected':'' }}>{{ $text }}</option>
+@endforeach
+</select>
+<p class="row"><button>{{ $en?'Apply filters':'تطبيق الفلاتر' }}</button>
+<a class="btn secondary" href="{{ route('homework.teacher.dashboard',['view'=>'questions']) }}">{{ $en?'Clear filters':'مسح الفلاتر' }}</a></p></form>
+<p class="muted">{{ $filtered->total() }} {{ $en?'matching questions out of':'سؤال مطابق من أصل' }} {{ $questionCount }}</p></div>
 </div>
 <div class="card"><h2>{{ $en?'Questions':'الأسئلة' }}</h2><div class="wide"><table>
 <tr><th>{{ $en?'Question':'السؤال' }}</th><th>{{ $en?'Category / Tags':'التصنيف والتاجات' }}</th><th>{{ $en?'Type':'النوع' }}</th><th></th></tr>
 @forelse($filtered as $q)<tr><td>{{ $q->body }}</td>
 <td>{{ $q->category }}<br>@foreach(json_decode($q->tags,true)??[] as $tagName)<span class="tag">{{ $tagName }}</span> @endforeach</td>
-<td>{{ $q->type }} ({{ $q->points }})</td><td><form method="post" action="{{ route('homework.questions.delete',$q->id) }}" onsubmit="return confirm(@json($en?'Delete bank question? Published homework stays unchanged.':'حذف السؤال من البنك؟ الواجبات المنشورة لن تتغير.'))">@csrf @method('DELETE')<button class="danger sm">{{ $en?'Delete':'حذف' }}</button></form></td></tr>
-@empty<tr><td colspan="4">{{ $en?'No questions':'لا توجد أسئلة' }}</td></tr>@endforelse</table></div></div>
+<td>{{ $q->type }} ({{ $q->points }})</td><td><a class="btn sm secondary" href="{{ route('homework.questions.edit',$q->id) }}">{{ $en?'Edit':'تعديل' }}</a> <form style="display:inline-block" method="post" action="{{ route('homework.questions.delete',$q->id) }}" onsubmit="return confirm(@json($en?'Delete bank question? Published homework stays unchanged.':'حذف السؤال من البنك؟ الواجبات المنشورة لن تتغير.'))">@csrf @method('DELETE')<button class="danger sm">{{ $en?'Delete':'حذف' }}</button></form></td></tr>
+@empty<tr><td colspan="4">{{ $en?'No matching questions':'لا توجد أسئلة مطابقة' }}</td></tr>@endforelse</table></div>
+@if($filtered->hasPages())
+ <nav aria-label="{{ $en?'Question-bank pages':'صفحات بنك الأسئلة' }}" class="row" style="justify-content:center;margin:14px 0">
+ @if($filtered->previousPageUrl())<a class="btn secondary sm" href="{{ $filtered->previousPageUrl() }}">{{ $en?'Previous':'السابق' }}</a>@endif
+ <span class="muted">{{ $en?'Page':'صفحة' }} {{ $filtered->currentPage() }} / {{ $filtered->lastPage() }}</span>
+ @if($filtered->nextPageUrl())<a class="btn secondary sm" href="{{ $filtered->nextPageUrl() }}">{{ $en?'Next':'التالي' }}</a>@endif
+ </nav>
+@endif
+</div>
 @elseif($tab==='homework')
 <div class="card"><h2>{{ $en?'Create homework draft':'إنشاء مسودة واجب' }}</h2>
 <form method="post" action="{{ route('homework.assignments.create') }}">@csrf
@@ -126,6 +221,11 @@ if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].
 <div><label>{{ $en?'Group':'المجموعة' }}</label><select name="group_id" required>@foreach($groups as $g)<option value="{{ $g->id }}">{{ $g->name }}</option>@endforeach</select></div>
 <div><label>{{ $en?'Due date (optional)':'موعد التسليم (اختياري)' }}</label><input type="datetime-local" name="due_at"></div>
 </div>
+<label class="option" style="margin-top:12px">
+ <input type="checkbox" name="allow_retakes" value="1" class="small-checkbox" {{ old('allow_retakes')?'checked':'' }}>
+ <span><strong>{{ $en?'Allow students to submit multiple attempts':'السماح للطالب بتسليم الواجب أكثر من مرة' }}</strong>
+ <small class="muted" style="display:block">{{ $en?'Keep every attempt and grade; students see latest and best scores.':'كل محاولة ودرجتها محفوظة، والطالب يشوف آخر وأفضل درجة.' }}</small></span>
+</label>
 <h3 style="margin-top:18px">{{ $en?'Choose questions from your bank':'اختيار الأسئلة من بنكك' }}</h3>
 <p class="muted">{{ $en?'Select whole categories, whole tags, or a combination. All matching questions from YOUR bank are added together automatically, with no duplicates — even beyond the recent questions shown below. Maximum 50 questions per homework.':'اختار تصنيف كامل أو تاج كامل أو أكثر من تصنيف وتاج. كل الأسئلة المطابقة من بنكك هتتضاف مرة واحدة بدون تكرار، حتى لو مش ظاهرة في قائمة الأسئلة الأخيرة بالأسفل. الحد الأقصى ٥٠ سؤال للواجب.' }}</p>
 <div class="grid" id="homework-bulk-picker">
@@ -175,7 +275,8 @@ if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].
 <div class="wide"><table><tr><th>{{ $en?'Title':'العنوان' }}</th><th>{{ $en?'Group':'المجموعة' }}</th><th>{{ $en?'Questions':'الأسئلة' }}</th><th>{{ $en?'Status / Share':'الحالة / المشاركة' }}</th></tr>
 @forelse($assignments as $a)
 <tr><td>{{ $a->title }}</td><td>{{ $groups->firstWhere('id',$a->group_id)?->name }}</td>
-<td>{{ $items->where('assignment_id',$a->id)->count() }}</td><td><div class="mini">
+<td>{{ $items->where('assignment_id',$a->id)->count() }}<br><small class="muted">{{ $a->allow_retakes?($en?'Retries allowed':'إعادة التسليم متاحة'):($en?'One attempt':'محاولة واحدة') }}</small></td><td><div class="mini">
+<a class="btn sm secondary" href="{{ route('homework.assignments.edit',$a->id) }}">{{ $en?'Edit':'تعديل' }}</a>
 @if(!$a->published_at)
 <form method="post" action="{{ route('homework.assignments.publish',$a->id) }}">@csrf<button class="sm">{{ $en?'Publish':'نشر' }}</button></form>
 @else
@@ -194,7 +295,11 @@ if(tf){rows[0].value='True';rows[1].value='False'}else{rows[0].value='';rows[1].
 <div class="wide"><table><tr><th>{{ $en?'Student':'الطالب' }}</th><th>{{ $en?'Status':'الحالة' }}</th><th>{{ $en?'Score':'الدرجة' }}</th></tr>
 @foreach($students->where('group_id',$a->group_id) as $s)
 @php $sub=$submissions->where('assignment_id',$a->id)->firstWhere('student_id',$s->id); @endphp
-<tr><td>{{ $s->name }}</td><td>{{ $sub?($en?'Submitted':'تم التسليم'):($en?'Pending':'لم يسلّم') }}</td><td>{{ $sub?$sub->score.' / '.$sub->total:'—' }}</td></tr>
+@php $attempt=$attemptSummary->get($a->id.':'.$s->id); @endphp
+<tr><td>{{ $s->name }}</td><td>{{ $sub?($en?'Submitted':'تم التسليم'):($en?'Pending':'لم يسلّم') }}</td>
+<td>{{ $sub?$sub->score.' / '.$sub->total:'—' }}
+@if($attempt)<br><small class="muted">{{ $en?'Attempts':'المحاولات' }}: {{ $attempt->attempts_count }} · {{ $en?'Best':'أفضل' }}: {{ $attempt->best_score }}</small>@endif
+</td></tr>
 @endforeach</table></div></div>
 @endforeach
 @endif

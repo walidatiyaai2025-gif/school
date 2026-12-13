@@ -17,6 +17,7 @@ Route::middleware('installed')->prefix('v1')->group(function(){
 
 // Student API: bearer sessions are server-revocable, one active session/student.
 Route::middleware('installed')->prefix('v1/homework')->group(function(){
+ Route::post('/access',[\App\Http\Controllers\Homework\StudentAccessController::class,'apiRedeem'])->middleware('throttle:10,1');
  Route::post('/login',[\App\Http\Controllers\Homework\StudentController::class,'apiLogin'])->middleware('throttle:8,1');
  Route::get('/me',[\App\Http\Controllers\Homework\StudentController::class,'apiMe'])->middleware('throttle:60,1');
  Route::get('/assignments',[\App\Http\Controllers\Homework\StudentController::class,'apiAssignments'])->middleware('throttle:60,1');

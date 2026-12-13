@@ -43,8 +43,28 @@
    <td>{{ $question['row'] }}</td>
    <td>{{ $question['body'] }}<br><small class="muted">{{ $question['type'] }}</small></td>
    <td>{{ $question['category'] }}<br><small class="muted">{{ implode(', ', $question['tags']) }}</small></td>
-   <td>@foreach($question['options'] as $option)<div>{{ $loop->iteration }}. {{ $option }}</div>@endforeach</td>
-   <td><strong>{{ $question['correct_index'] + 1 }} — {{ $question['options'][$question['correct_index']] }}</strong></td>
+   <td>
+   @if($question['type']==='matching')
+     @foreach($question['options']['left'] as $index=>$left)
+      <div>{{ $loop->iteration }}. {{ $left }} — {{ $question['options']['right'][$question['answer_key'][$index]] }}</div>
+     @endforeach
+   @elseif($question['type']==='ordering')
+     @foreach($question['answer_key'] as $index)
+      <div>{{ $loop->iteration }}. {{ $question['options'][$index] }}</div>
+     @endforeach
+   @else
+     @foreach($question['options'] as $option)<div>{{ $loop->iteration }}. {{ $option }}</div>@endforeach
+   @endif
+   </td>
+   <td>
+   @if($question['type']==='matching')
+    <strong>{{ $en?'All matching pairs':'كل الأزواج الصحيحة' }}</strong>
+   @elseif($question['type']==='ordering')
+    <strong>{{ $en?'Exact sentence order':'الترتيب الكامل للجمل' }}</strong>
+   @else
+    <strong>{{ $question['correct_index'] + 1 }} — {{ $question['options'][$question['correct_index']] }}</strong>
+   @endif
+   </td>
    <td>{{ $question['points'] }}</td>
   </tr>
   @empty

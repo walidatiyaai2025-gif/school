@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'services/incoming_documents.dart';
+import 'services/student_access_links.dart';
 import 'screens/incoming_document_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/history_screen.dart';
@@ -49,7 +50,9 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   int tab=0;
   bool _overlayFlowOpen = false;
   StreamSubscription<String>? incomingSubscription;
+  StreamSubscription<String>? studentAccessSubscription;
   String? pendingIncoming;
+  String? pendingStudentAccess;
   bool _readerResumeChecked = false;
 
   void _resumePdfReaderIfNeeded() {
@@ -94,6 +97,15 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     )));
   }
 
+  void openStudentAccess(String secret) {
+    if (!mounted || !StudentAccessLinks.isValidToken(secret)) return;
+    // Bring the application shell back to the foreground even when a PDF
+    // reader/settings page was pushed over the four-tab footer.
+    navKey.currentState?.popUntil((route) => route.isFirst);
+    // The Homework tab is index 2; do not modify the other three tabs.
+    setState(() { pendingStudentAccess=secret; tab=2; });
+  }
+
   void openIncoming(String path) {
     if (!mounted) return;
     if (!widget.store.settings.ready) { pendingIncoming = path; return; }
@@ -108,6 +120,10 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     super.initState();WidgetsBinding.instance.addObserver(this);
     widget.store.addListener(_updated);
     incomingSubscription = IncomingDocuments.events.stream.listen(openIncoming);
+    studentAccessSubscription = StudentAccessLinks.events.stream.listen(openStudentAccess);
+    StudentAccessLinks.initialize().then((secret) {
+      if (secret != null) openStudentAccess(secret);
+    }).catchError((Object _) { /* Normal launches do not need a link. */ });
     IncomingDocuments.initialize().then((path) {
       if (path != null) {
         openIncoming(path);
@@ -154,7 +170,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       }).catchError((Object _){});
     }
   }
-  @override void dispose(){incomingSubscription?.cancel();widget.store.removeListener(_updated);
+  @override void dispose(){incomingSubscription?.cancel();studentAccessSubscription?.cancel();widget.store.removeListener(_updated);
     WidgetsBinding.instance.removeObserver(this);super.dispose();}
   @override Widget build(BuildContext context){
     final store=widget.store;
@@ -198,7 +214,14 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         }),
       DevicePdfBrowserScreen(english: widget.store.settings.english),
       HomeworkScreen(english: S.activeLanguageCode != 'ar',
-        notifications: widget.notifications, active: tab == 2),
+        notifications: widget.notifications, active: tab == 2,
+        accessToken: pendingStudentAccess,
+        onAccessTokenHandled: () {
+          if (!mounted) return;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() => pendingStudentAccess=null);
+          });
+        }),
       PlayScreen(store:widget.store,
         onInterstitialVisibilityChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);

@@ -165,6 +165,7 @@ class QuestionBankImportController {
                     'tags' => json_encode($q['tags'], JSON_UNESCAPED_UNICODE),
                     'type' => $q['type'], 'body' => $q['body'],
                     'options' => json_encode($q['options'], JSON_UNESCAPED_UNICODE),
+                    'answer_key' => $q['answer_key'] === null ? null : json_encode($q['answer_key']),
                     'correct_index' => $q['correct_index'],
                     'points' => $q['points'],
                     'created_at' => $now, 'updated_at' => $now,

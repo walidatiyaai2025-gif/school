@@ -5,11 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../core/brand.dart';
 import '../services/notifications_service.dart';
+import '../services/student_access_links.dart';
 
 /// Isolated homework experience. Does not change existing PDF tools or games.
 class HomeworkScreen extends StatefulWidget {
-  const HomeworkScreen({super.key,required this.english,required this.notifications,required this.active});
+  const HomeworkScreen({super.key,required this.english,required this.notifications,
+    required this.active,this.accessToken,this.onAccessTokenHandled});
   final bool english,active;
+  final String? accessToken;
+  final VoidCallback? onAccessTokenHandled;
   final NotificationService notifications;
   @override State<HomeworkScreen> createState()=>_HomeworkScreenState();
 }
@@ -22,21 +26,30 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Timer? timer;
   String? token,error;
   bool busy=false,loading=true;
+  int _loginGeneration=0;
   Map<String,dynamic>? me,detail;
   List<dynamic> assignments=[],notices=[];
-  final Map<String,int> answers={};
+  final Map<String,dynamic> answers={};
   String labelText(String ar,String en)=>widget.english?en:ar;
 
   @override void initState(){
     super.initState();WidgetsBinding.instance.addObserver(this);
-    restore();
+    if(widget.accessToken!=null) {
+      redeemStudentLink(widget.accessToken!);
+    } else {
+      restore();
+    }
     timer=Timer.periodic(const Duration(seconds:20),(_){
       if(widget.active&&token!=null&&!busy)checkSession();
     });
   }
   @override void didUpdateWidget(covariant HomeworkScreen old){
     super.didUpdateWidget(old);
-    if(widget.active&&!old.active&&token!=null)checkSession();
+    if(widget.accessToken!=null && widget.accessToken!=old.accessToken){
+      redeemStudentLink(widget.accessToken!);
+    } else if(widget.active&&!old.active&&token!=null){
+      checkSession();
+    }
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed&&widget.active&&token!=null)checkSession();
@@ -54,6 +67,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
       final req=await client.openUrl(method,uri).timeout(const Duration(seconds:9));
       req.headers.set(HttpHeaders.acceptHeader,'application/json');
       req.headers.set(HttpHeaders.contentTypeHeader,'application/json');
+      req.headers.set('X-SchoolPDF-Question-Types','2');
       if(authenticated&&token!=null)req.headers.set(
         HttpHeaders.authorizationHeader,'Bearer '+token!);
       if(payload!=null)req.write(jsonEncode(payload));
@@ -80,12 +94,44 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     });
   }
   Future<void> restore() async {
+    final generation=_loginGeneration;
     try{
-      token=await secure.read(key:key);
+      final saved=await secure.read(key:key);
+      if(generation!=_loginGeneration)return;
+      token=saved;
       if(token!=null)await refresh();
     }catch(_){
       if(mounted)setState(()=>error=labelText('تعذر الاتصال بالخادم.','Cannot reach server.'));
     }finally{if(mounted)setState(()=>loading=false);}
+  }
+  Future<void> redeemStudentLink(String secret) async {
+    if(!StudentAccessLinks.isValidToken(secret))return;
+    widget.onAccessTokenHandled?.call();
+    final generation=++_loginGeneration;
+    if(mounted)setState((){busy=true;loading=true;error=null;});
+    try {
+      final data=await request('/access',authenticated:false,method:'POST',
+        payload:{'token':secret,'platform':Platform.isAndroid?'android':'ios'});
+      final newToken=data['token']?.toString();
+      if(newToken==null || newToken.isEmpty)throw const FormatException('Missing student session');
+      if(generation!=_loginGeneration)return;
+      await secure.write(key:key,value:newToken);
+      token=newToken;
+      answers.clear();
+      detail=null;
+      await refresh();
+    }on SessionReplaced {
+      // An independent login invalidated the short-lived session.
+    }catch(_){
+      if(generation!=_loginGeneration)return;
+      if(mounted)setState(()=>error=labelText(
+        'الرابط غير صالح أو انتهت صلاحيته أو اتستخدم قبل كده. اطلب رابطًا جديدًا من المدرس.',
+        'This link expired, was revoked or has already been used. Ask your teacher for a new one.'));
+      // Keep any previous valid session; a broken invitation must not erase it.
+      await restore();
+    }finally {
+      if(mounted&&generation==_loginGeneration)setState((){busy=false;loading=false;});
+    }
   }
   Future<void> checkSession() async {
     try{await request('/me');}
@@ -137,18 +183,62 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     catch(_){if(mounted)setState(()=>error=labelText('تعذر فتح الواجب.','Failed to open homework.'));}
     finally{if(mounted)setState(()=>busy=false);}
   }
+  bool _completeAnswer(dynamic question) {
+    final id=question['id'].toString();
+    final type=(question['type']??'mcq').toString();
+    final answer=answers[id];
+    if(type=='matching'||type=='ordering'){
+      final count=type=='matching'?(question['options']['left'] as List).length:
+        (question['options'] as List).length;
+      if(answer is! List || answer.length!=count ||
+          answer.any((value)=>value is! int))return false;
+      return answer.toSet().length==count;
+    }
+    return answer is int;
+  }
+
+  String _reviewAnswer(dynamic question,dynamic answer,{required bool correct}) {
+    final type=(question['type']??'mcq').toString();
+    final options=question['options'];
+    if(type=='matching'){
+      if(options is! Map)return '—';
+      final left=(options['left'] as List?)??[];
+      final right=(options['right'] as List?)??[];
+      final order=correct?question['answer_key']:answer;
+      if(order is! List)return '—';
+      return List.generate(left.length,(i){
+        final index=i<order.length ? order[i] : null;
+        return left[i].toString()+' → '+
+          (index is int && index>=0 && index<right.length ? right[index].toString() : '—');
+      }).join('  |  ');
+    }
+    if(type=='ordering'){
+      if(options is! List)return '—';
+      final order=correct?question['answer_key']:answer;
+      if(order is! List)return '—';
+      return order.map((index)=>index is int && index>=0 && index<options.length
+        ? options[index].toString() : '—').join(' → ');
+    }
+    if(options is! List)return '—';
+    final choice=correct?question['correct_index']:answer;
+    return choice is int && choice>=0 && choice<options.length
+      ? options[choice].toString() : '—';
+  }
+
   Future<void> submit() async {
     if(detail==null||busy)return;
     final questions=(detail!['questions'] as List?)??[];
-    if(answers.length!=questions.length){setState(()=>error=labelText(
-      'جاوب على جميع الأسئلة.', 'Answer all the questions.'));return;}
+    if(answers.length!=questions.length||
+        questions.any((q)=>!_completeAnswer(q))){setState(()=>error=labelText(
+      'جاوب على جميع الأسئلة من غير تكرار في الوصل والترتيب.',
+      'Complete all answers; do not repeat matching/order positions.'));return;}
     setState((){busy=true;error=null;});
     try{
       final id=detail!['id'] as int;
       await request('/assignments/'+id.toString()+'/submit',method:'POST',
         payload:{'answers':answers});
       final latest=await request('/assignments/'+id.toString());
-      if(mounted)setState(()=>detail=latest);
+      if(mounted)setState((){detail=latest;answers.clear();});
       await refresh();
     }on SessionReplaced{}
     catch(_){if(mounted)setState(()=>error=labelText(
@@ -209,7 +299,10 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         Card(child:ListTile(leading:const Icon(Icons.assignment_outlined,
           color:Brand.blue),title:Text(item['title'].toString()),
           subtitle:Text(item['submitted']==true
-            ? labelText('الدرجة: ','Score: ')+item['score'].toString()+' / '+item['total'].toString()
+            ? labelText('آخر درجة: ','Latest score: ')+item['score'].toString()+' / '+item['total'].toString()+
+              labelText(' · أفضل: ',' · Best: ')+(item['best_score']??item['score']).toString()+
+              labelText(' · محاولات: ',' · Attempts: ')+(item['attempts_count']??1).toString()+
+              (item['can_retry']==true ? labelText(' · إعادة متاحة',' · Retry available') : '')
             : labelText('موعد التسليم: ','Due: ')+(item['due_at']??'—').toString()),
           trailing:const Icon(Icons.chevron_right),
           onTap:()=>openAssignment(item['id'] as int))),
@@ -227,7 +320,9 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Widget quizView(){
     final current=detail!,questions=(current['questions'] as List?)??[];
     final submitted=current['submitted'];
-    final previous=submitted is Map?submitted['answers'] as Map?:null;
+    final previous=submitted is Map ? submitted['answers'] as Map? : null;
+    final canSubmit=current['can_submit'] == true || (submitted==null && current['can_submit']!=false);
+    final attempts=(current['attempts'] as List?)??[];
     return ListView(padding:const EdgeInsets.all(14),children:[
       Row(children:[
         IconButton(onPressed:(){setState(()=>detail=null);refresh();},
@@ -235,33 +330,153 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         Expanded(child:Text(current['title'].toString(),
           style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900,
             color:Brand.navy)))]),
-      if(submitted is Map)Card(child:ListTile(
-        leading:const Icon(Icons.check_circle,color:Brand.green),
-        title:Text(labelText('درجتك','Your grade')),
-        trailing:Text(submitted['score'].toString()+' / '+submitted['total'].toString()))),
+      if(current['allow_retakes']==true)
+        Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Text(
+          labelText('المدرس يسمح بأكثر من محاولة','Teacher allows multiple attempts'),
+          style:const TextStyle(color:Brand.green,fontWeight:FontWeight.bold))),
+      if(submitted is Map)Card(child:Padding(padding:const EdgeInsets.all(12),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(labelText('آخر درجة: ','Latest score: ')+
+            submitted['score'].toString()+' / '+submitted['total'].toString(),
+            style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),
+          const SizedBox(height:5),
+          Text(labelText('أفضل درجة: ','Best score: ')+
+            (current['best_score']??submitted['score']).toString()+
+            ' / '+submitted['total'].toString()),
+          Text(labelText('عدد المحاولات: ','Attempts: ')+
+            (current['attempts_count']??1).toString()),
+          if(attempts.isNotEmpty)ExpansionTile(
+            title:Text(labelText('سجل نتائج المحاولات','Attempt results history')),
+            children:[
+              for(final attempt in attempts)ListTile(
+                dense:true,
+                title:Text(labelText('المحاولة ','Attempt ')+
+                  attempt['attempt_number'].toString()+' · '+
+                  attempt['score'].toString()+' / '+attempt['total'].toString()),
+                subtitle:Text((attempt['submitted_at']??'').toString()),
+              ),
+            ]),
+          ExpansionTile(
+            title:Text(labelText('مراجعة إجابات المحاولة الأخيرة','Review latest answers')),
+            children:[
+              for(int i=0;i<questions.length;i++)ListTile(
+                title:Text(questions[i]['body'].toString()),
+                subtitle:Text(
+                  labelText('إجابتك: ','Your answer: ')+
+                  _reviewAnswer(questions[i],
+                    previous?[questions[i]['id'].toString()], correct:false)+
+                  labelText('\nالصحيح: ','\nCorrect: ')+
+                  _reviewAnswer(questions[i],null,correct:true)),
+              ),
+            ]),
+        ]))),
+      if(canSubmit)Card(child:Padding(padding:const EdgeInsets.all(12),child:Text(
+        submitted is Map ? labelText('جاوب من جديد؛ المحاولة القديمة ودرجتها محفوظة.',
+          'Answer again; previous attempts and grades are retained.') :
+          labelText('جاوب على جميع الأسئلة للتسليم.',
+            'Answer all questions before submitting.'),
+        style:const TextStyle(color:Brand.muted)))),
       for(int i=0;i<questions.length;i++)
         Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text((i+1).toString()+'. '+questions[i]['body'].toString(),
               style:const TextStyle(fontWeight:FontWeight.bold)),
-            for(int j=0;j<(questions[i]['options'] as List).length;j++)
-              RadioListTile<int>(dense:true,
-                title:Text(questions[i]['options'][j].toString()),
-                value:j,
-                groupValue: submitted is Map
-                  ? (previous == null ? null :
-                    previous[questions[i]['id'].toString()] as int?)
-                  : answers[questions[i]['id'].toString()],
-                onChanged: submitted is Map ? null : (int? value) {
-                  if(value!=null)setState(()=>
-                    answers[questions[i]['id'].toString()]=value);}),
-            if(submitted is Map)Text(
-              labelText('الإجابة الصحيحة: ','Correct answer: ')+
-                questions[i]['options'][questions[i]['correct_index']].toString(),
-              style:const TextStyle(color:Brand.green)),
+            if(questions[i]['type']=='matching') ...[
+              Text(labelText('اختار الإجابة المقابلة لكل عنصر؛ كل إجابة مرة واحدة.',
+                'Match every left item; use each answer only once.'),
+                style:const TextStyle(color:Brand.muted)),
+              for(int j=0;j<(questions[i]['options']['left'] as List).length;j++)
+                Padding(padding:const EdgeInsets.symmetric(vertical:5),child:
+                  Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Text(questions[i]['options']['left'][j].toString(),
+                      style:const TextStyle(fontWeight:FontWeight.w700)),
+                    DropdownButtonFormField<int>(
+                      value:answers[questions[i]['id'].toString()] is List &&
+                            (answers[questions[i]['id'].toString()] as List).length>j
+                        ? (answers[questions[i]['id'].toString()] as List)[j] as int?
+                        : null,
+                      hint:Text(labelText('اختر المقابل','Choose match')),
+                      items:[
+                        for(int k=0;k<(questions[i]['options']['right'] as List).length;k++)
+                          DropdownMenuItem<int>(value:k,
+                            child:Text(questions[i]['options']['right'][k].toString())),
+                      ],
+                      onChanged:canSubmit ? (int? value){
+                        final id=questions[i]['id'].toString();
+                        final count=(questions[i]['options']['left'] as List).length;
+                        final chosen=answers[id] is List
+                          ? List<dynamic>.from(answers[id] as List)
+                          : List<dynamic>.filled(count,null);
+                        chosen[j]=value;
+                        setState(()=>answers[id]=chosen);
+                      } : null,
+                    ),
+                  ])),
+            ] else if(questions[i]['type']=='ordering') ...[
+              Text(labelText('رتب الجمل بالسهم لفوق أو لتحت.',
+                'Move sentences up/down to arrange the correct order.'),
+                style:const TextStyle(color:Brand.muted)),
+              for(int slot=0;slot<(questions[i]['options'] as List).length;slot++)
+                Builder(builder:(context){
+                  final id=questions[i]['id'].toString();
+                  final opts=(questions[i]['options'] as List);
+                  final current=answers[id] is List
+                    ? List<int>.from(answers[id] as List)
+                    : List<int>.generate(opts.length,(n)=>n);
+                  return Row(children:[
+                    Text('${slot+1}. '),
+                    Expanded(child:Text(opts[current[slot]].toString())),
+                    IconButton(
+                      tooltip:labelText('رفع الجملة','Move up'),
+                      onPressed:canSubmit&&slot>0 ? (){
+                        final updated=List<int>.from(current);
+                        final temp=updated[slot-1];
+                        updated[slot-1]=updated[slot];updated[slot]=temp;
+                        setState(()=>answers[id]=updated);
+                      } : null,
+                      icon:const Icon(Icons.arrow_upward)),
+                    IconButton(
+                      tooltip:labelText('تنزيل الجملة','Move down'),
+                      onPressed:canSubmit&&slot<current.length-1 ? (){
+                        final updated=List<int>.from(current);
+                        final temp=updated[slot+1];
+                        updated[slot+1]=updated[slot];updated[slot]=temp;
+                        setState(()=>answers[id]=updated);
+                      } : null,
+                      icon:const Icon(Icons.arrow_downward)),
+                  ]);
+                }),
+              if(canSubmit)TextButton(
+                onPressed:(){
+                  final id=questions[i]['id'].toString();
+                  final opts=questions[i]['options'] as List;
+                  setState(()=>answers[id]=answers[id] is List
+                    ? List<int>.from(answers[id] as List)
+                    : List<int>.generate(opts.length,(n)=>n));
+                },
+                child:Text(labelText('تأكيد الترتيب الحالي','Confirm current order'))),
+            ] else
+              for(int j=0;j<(questions[i]['options'] as List).length;j++)
+                RadioListTile<int>(dense:true,
+                  title:Text(questions[i]['options'][j].toString()),
+                  value:j,
+                  groupValue:canSubmit ? answers[questions[i]['id'].toString()] as int?
+                      : (previous == null ? null :
+                        previous[questions[i]['id'].toString()] as int?),
+                  onChanged:canSubmit ? (int? value) {
+                    if(value!=null)setState(()=>
+                      answers[questions[i]['id'].toString()]=value);
+                  } : null,
+                ),
           ]))),
-      if(submitted==null)FilledButton(onPressed:busy?null:submit,
-        child:Text(labelText('تسليم الواجب','Submit homework'))),
+      if(canSubmit)FilledButton(onPressed:busy?null:submit,
+        child:Text(submitted is Map ?
+          labelText('تسليم محاولة جديدة','Submit another attempt') :
+          labelText('تسليم الواجب','Submit homework'))),
+      if(!canSubmit)Padding(padding:const EdgeInsets.all(10),child:Text(
+        labelText('لا يمكن تسليم محاولة أخرى لهذا الواجب.',
+          'No further submissions are allowed for this assignment.'),
+        style:const TextStyle(color:Brand.muted))),
     ]);
   }
   @override Widget build(BuildContext context)=>Directionality(
