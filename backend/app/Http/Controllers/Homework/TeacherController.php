@@ -235,6 +235,7 @@ class TeacherController {
    foreach($ids as $i=>$qid){$q=$questions[$qid];
     DB::table('homework_items')->insert([
      'assignment_id'=>$id,'question_id'=>$qid,'body'=>$q->body,'options'=>$q->options,
+     'type'=>$q->type,'answer_key'=>$q->answer_key,
      'correct_index'=>$q->correct_index,'points'=>$q->points,'sort_order'=>$i]);
    }
   });
