@@ -75,7 +75,9 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.byType(HistoryScreen), findsOneWidget);
-        await tester.pageBack();
+        // System Back is locale-neutral; widget_tester.pageBack looks for
+        // English/Cupertino back controls that may differ under Arabic RTL.
+        await tester.binding.handlePopRoute();
         await tester.pump(const Duration(milliseconds: 500));
         expect(tester.widget<NavigationBar>(navFinder).selectedIndex, 2,
           reason: 'Returning from PDF files must preserve the selected tab');
@@ -91,7 +93,9 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.byType(SettingsScreen), findsOneWidget);
-        await tester.pageBack();
+        // System Back is locale-neutral; widget_tester.pageBack looks for
+        // English/Cupertino back controls that may differ under Arabic RTL.
+        await tester.binding.handlePopRoute();
         await tester.pump(const Duration(milliseconds: 500));
         expect(tester.widget<NavigationBar>(navFinder).selectedIndex, 2);
         expect(tester.takeException(), isNull);
