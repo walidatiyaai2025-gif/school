@@ -62,12 +62,17 @@ void main() {
         final menu = find.byKey(const Key('schoolpdf-header-more-menu'));
         expect(menu, findsOneWidget);
         await tester.tap(menu);
-        await tester.pump(const Duration(milliseconds: 300));
+        // The PopupMenu route is scheduled during the first frame. Its entry
+        // animation needs an additional frame before items can be hit-tested.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump();
         final filesItem = find.byKey(const Key('schoolpdf-header-files-item'));
         final settingsItem = find.byKey(const Key('schoolpdf-header-settings-item'));
         expect(filesItem, findsOneWidget);
         expect(settingsItem, findsOneWidget);
         await tester.tap(filesItem);
+        await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.byType(HistoryScreen), findsOneWidget);
         await tester.pageBack();
@@ -77,8 +82,13 @@ void main() {
 
         // Settings are reachable too, with the same shared store.
         await tester.tap(menu);
-        await tester.pump(const Duration(milliseconds: 300));
+        // The PopupMenu route is scheduled during the first frame. Its entry
+        // animation needs an additional frame before items can be hit-tested.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump();
         await tester.tap(find.byKey(const Key('schoolpdf-header-settings-item')));
+        await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.byType(SettingsScreen), findsOneWidget);
         await tester.pageBack();
