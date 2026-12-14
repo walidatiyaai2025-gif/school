@@ -47,7 +47,7 @@ class HomeworkRemindersAndMobileUpdatePolicyTest extends TestCase
         $this->actingAs($other)->post('/teacher/assignments/'.$assignment.'/remind')
             ->assertNotFound();
         $this->actingAs($teacher)->get('/teacher?view=homework')
-            ->assertOk()->assertSee('homework.assignments.remind',false);
+            ->assertOk()->assertSee('/teacher/assignments/'.$assignment.'/remind',false);
         $this->post('/teacher/assignments/'.$assignment.'/remind')
             ->assertRedirect()->assertSessionHas('ok');
         $this->assertDatabaseCount('homework_reminders',2);
