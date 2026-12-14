@@ -268,4 +268,85 @@ class HomeworkInteractiveQuestionsTest extends TestCase {
             $this->assertNotEmpty($e->errors());
         }
     }
+    public function test_matching_awards_proportional_points_without_rounding_to_zero(): void {
+        $fields=HomeworkInteractiveQuestions::compose('matching',[
+            'left_items'=>['A','B','C','D','E','F','G','H'],
+            'right_items'=>['1','2','3','4','5','6','7','8'],
+        ]);
+        $question=(object)[
+            'type'=>'matching','options'=>$fields['options'],
+            'answer_key'=>$fields['answer_key'],'points'=>1,'correct_index'=>0,
+        ];
+        $correct=json_decode($fields['answer_key'],true);
+        $this->assertSame(1,HomeworkInteractiveQuestions::awarded($question,$correct));
+        // Two incorrect pairs must not wipe out six correct matches.
+        $partial=$correct;
+        [$partial[6],$partial[7]]=[$partial[7],$partial[6]];
+        $this->assertSame(0.75,HomeworkInteractiveQuestions::awarded($question,$partial));
+        $this->assertSame([
+            'correct_pairs'=>6,'total_pairs'=>8,'awarded'=>0.75,'possible'=>1,
+        ],HomeworkInteractiveQuestions::matchingBreakdown($question,$partial));
+        $other=$correct;
+        [$other[0],$other[1],$other[2]]=[$other[1],$other[2],$other[0]];
+        $this->assertSame(0.63,HomeworkInteractiveQuestions::awarded($question,$other));
+        $this->assertSame(0,HomeworkInteractiveQuestions::awarded($question,array_reverse($correct)));
+    }
+
+    public function test_matching_partial_credit_is_persisted_across_retake_and_web_mobile_reviews(): void {
+        $teacher=$this->teacher();
+        $this->actingAs($teacher);
+        $matching=$this->createQuestion('matching',[
+            'left_items'=>['A','B','C','D'],
+            'right_items'=>['1','2','3','4'],
+            'points'=>1,
+        ]);
+        $group=DB::table('homework_groups')->insertGetId([
+            'teacher_id'=>$teacher->id,'name'=>'Mathematics Grade 7',
+            'created_at'=>now(),'updated_at'=>now(),
+        ]);
+        $this->post('/teacher/assignments',[
+            'title'=>'Match exercise','group_id'=>$group,
+            'question_ids'=>[$matching],'allow_retakes'=>1,
+        ])->assertRedirect();
+        $assignment=DB::table('homework_assignments')->where('title','Match exercise')->first();
+        $this->post('/teacher/assignments/'.$assignment->id.'/publish')->assertRedirect();
+        $student=DB::table('homework_students')->insertGetId([
+            'group_id'=>$group,'name'=>'Student',
+            'login_code'=>'SPMATCH123','password'=>Hash::make('StudentPass123'),
+            'created_at'=>now(),'updated_at'=>now(),
+        ]);
+        $token=$this->postJson('/api/v1/homework/login',[
+            'code'=>'SPMATCH123','password'=>'StudentPass123','platform'=>'android',
+        ])->json('token');
+        $this->withHeader('X-SchoolPDF-Question-Types','2');
+        $item=DB::table('homework_items')->where('assignment_id',$assignment->id)->first();
+        $correct=json_decode($item->answer_key,true);
+        $partial=$correct;
+        [$partial[0],$partial[1]]=[$partial[1],$partial[0]];
+        $uri='/api/v1/homework/assignments/'.$assignment->id;
+        $this->withToken($token)->postJson($uri.'/submit',[
+            'answers'=>[(string)$item->id=>$partial]
+        ])->assertCreated()->assertJsonPath('score',0.5)->assertJsonPath('total',1);
+        $first=$this->withToken($token)->getJson($uri)->assertOk();
+        $first->assertJsonPath('submitted.score',0.5)
+            ->assertJsonPath('matching_breakdown.'.$item->id.'.correct_pairs',2)
+            ->assertJsonPath('matching_breakdown.'.$item->id.'.awarded',0.5);
+        $this->assertSame(0.5,(float)DB::table('homework_submission_attempts')->where('attempt_number',1)->value('score'));
+        $this->withToken($token)->postJson($uri.'/submit',[
+            'answers'=>[(string)$item->id=>$correct]
+        ])->assertCreated()->assertJsonPath('score',1)->assertJsonPath('attempt_number',2);
+        $this->withToken($token)->getJson($uri)->assertOk()
+            ->assertJsonPath('attempts.0.score',0.5)
+            ->assertJsonPath('attempts.1.score',1)
+            ->assertJsonPath('attempts_count',2)
+            ->assertJsonPath('best_score',1);
+        $this->assertSame(0.5,(float)DB::table('homework_submission_attempts')->where('attempt_number',1)->value('score'));
+        $this->assertSame(1.0,(float)DB::table('homework_submissions')->value('score'));
+        $this->post('/student/login',['code'=>'SPMATCH123','password'=>'StudentPass123'])
+            ->assertRedirect('/student');
+        $this->withHeader('Authorization','');
+        $this->get('/student/homework/'.$assignment->id)->assertOk()
+            ->assertSee('الأزواج الصحيحة')->assertSee('سجل محاولاتك السابقة');
+    }
+
 }
