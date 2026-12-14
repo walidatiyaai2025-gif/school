@@ -77,15 +77,18 @@ class StoreUpdateService {
       }
       if(!mandatory&&!availableInPlay)return;
       if(storeUri==null)return;
+      // The Play Core check only returns updateAvailable for a release actually
+      // available to this installed app; require the official store flow.
+      final mustUpdate=mandatory||availableInPlay;
       final context=navigatorKey.currentContext;
       if(context==null||!context.mounted)return;
       _dialogOpen=true;
       final immediateAllowed=Platform.isAndroid&&availableInPlay&&
         playInfo?.immediateUpdateAllowed==true;
       await showDialog<void>(context:context,
-        barrierDismissible:!mandatory,
+        barrierDismissible:!mustUpdate,
         builder:(dialogContext)=>PopScope(
-          canPop:!mandatory,
+          canPop:!mustUpdate,
           child:AlertDialog(
             title:Text(english?'School PDF update available':'يوجد تحديث جديد لتطبيق School PDF'),
             content:Text(english
@@ -94,7 +97,7 @@ class StoreUpdateService {
               : (mandatory?'لازم تحدّث التطبيق للنسخة الجديدة علشان تكمّل. افتح المتجر الرسمي للتحديث.':
                 'في نسخة جديدة على Google Play. حدّث التطبيق الآن للحصول على المميزات الجديدة.')),
             actions:[
-              if(!mandatory)TextButton(
+              if(!mustUpdate)TextButton(
                 onPressed:()=>Navigator.of(dialogContext).pop(),
                 child:Text(english?'Later':'لاحقًا')),
               FilledButton.icon(
@@ -103,14 +106,15 @@ class StoreUpdateService {
                 onPressed:() async {
                   if(immediateAllowed) {
                     try {
-                      await InAppUpdate.performImmediateUpdate();
-                      if(dialogContext.mounted)Navigator.of(dialogContext).pop();
+                      final result=await InAppUpdate.performImmediateUpdate();
+                      if(result==AppUpdateResult.success &&
+                         dialogContext.mounted)Navigator.of(dialogContext).pop();
                       return;
                     }catch(_){ /* Fall back to official store. */ }
                   }
                   try {
                     await launchUrl(storeUri,mode:LaunchMode.externalApplication);
-                    if(!mandatory&&dialogContext.mounted)Navigator.of(dialogContext).pop();
+                    if(!mustUpdate&&dialogContext.mounted)Navigator.of(dialogContext).pop();
                   }catch(_){ /* Retryable, never crashes the app. */ }
                 },
               ),
