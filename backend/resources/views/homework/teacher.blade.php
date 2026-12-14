@@ -360,19 +360,64 @@
 </div></td></tr>
 @empty<tr><td colspan="4">{{ $en?'No homework yet':'لا توجد واجبات' }}</td></tr>@endforelse</table></div></div>
 @elseif($tab==='results')
-@foreach($assignments->whereNotNull('published_at') as $a)
+<div class="card">
+<h2>{{ $en?'Filter student and group results':'فلترة نتائج الطلاب والمجموعات' }}</h2>
+<form method="get" action="{{ route('homework.teacher.dashboard') }}" class="grid">
+<input type="hidden" name="view" value="results">
+<div><label for="result-group">{{ $en?'Group':'المجموعة' }}</label><select id="result-group" name="result_group_id">
+<option value="">{{ $en?'All groups':'كل المجموعات' }}</option>
+@foreach($groups as $g)<option value="{{ $g->id }}" {{ $resultGroupId===(int)$g->id?'selected':'' }}>{{ $g->name }}</option>@endforeach
+</select></div>
+<div><label for="result-student">{{ $en?'Student':'الطالب' }}</label><select id="result-student" name="result_student_id">
+<option value="">{{ $en?'All students':'كل الطلاب' }}</option>
+@foreach($students as $st)<option value="{{ $st->id }}" data-group="{{ $st->group_id }}" {{ $resultStudentId===(int)$st->id?'selected':'' }}>{{ $st->name }} — {{ $groups->firstWhere('id',$st->group_id)?->name }}</option>@endforeach
+</select></div>
+<div><label for="result-assignment">{{ $en?'Homework / quiz':'الواجب / الاختبار' }}</label><select id="result-assignment" name="result_assignment_id">
+<option value="">{{ $en?'All homework and quizzes':'كل الواجبات والاختبارات' }}</option>
+@foreach($assignments->whereNotNull('published_at') as $a)<option value="{{ $a->id }}" data-group="{{ $a->group_id }}" {{ $resultAssignmentId===(int)$a->id?'selected':'' }}>{{ $a->title }}</option>@endforeach
+</select></div>
+<div class="row" style="align-self:end">
+<button>{{ $en?'Show results':'عرض النتائج' }}</button>
+<a class="btn secondary" href="{{ route('homework.teacher.dashboard',['view'=>'results']) }}">{{ $en?'Reset':'مسح الفلاتر' }}</a>
+</div>
+</form>
+<p style="margin-top:14px"><a class="btn" href="{{ route('homework.teacher.results.export',['result_group_id'=>$resultGroupId?:null,'result_student_id'=>$resultStudentId?:null,'result_assignment_id'=>$resultAssignmentId?:null]) }}">{{ $en?'Download selected results (Excel CSV)':'تحميل النتائج المحددة (Excel CSV)' }}</a></p>
+<p class="muted">{{ $en?'Includes submitted and pending students, latest score, best score, and attempt count.':'تشمل الطلاب الذين سلّموا والذين لم يسلّموا، مع آخر درجة وأفضل درجة وعدد المحاولات.' }}</p>
+</div>
+<script>
+(() => {
+ const group=document.getElementById('result-group'),student=document.getElementById('result-student'),assignment=document.getElementById('result-assignment');
+ if(!group||!student||!assignment)return;
+ function sync(){
+  for(const control of [student,assignment]){
+   for(const option of control.options){
+    if(!option.value)continue;
+    const available=!group.value||option.dataset.group===group.value;
+    option.hidden=!available;option.disabled=!available;
+    if(!available&&option.selected)control.value='';
+   }
+  }
+ }
+ group.addEventListener('change',sync);sync();
+})();
+</script>
+@forelse($resultAssignments as $a)
+@php $listedStudents=$resultStudents->where('group_id',$a->group_id); @endphp
+@if($listedStudents->isNotEmpty())
 <div class="card"><h2>{{ $a->title }} — {{ $groups->firstWhere('id',$a->group_id)?->name }}</h2>
-<div class="stats"><div class="stat"><strong>{{ $students->where('group_id',$a->group_id)->count() }}</strong>{{ $en?'Students':'طلاب' }}</div>
-<div class="stat"><strong>{{ $submissions->where('assignment_id',$a->id)->count() }}</strong>{{ $en?'Submitted':'سلّموا' }}</div></div>
+<div class="stats"><div class="stat"><strong>{{ $listedStudents->count() }}</strong>{{ $en?'Students':'طلاب' }}</div>
+<div class="stat"><strong>{{ $submissions->where('assignment_id',$a->id)->whereIn('student_id',$listedStudents->pluck('id'))->count() }}</strong>{{ $en?'Submitted':'سلّموا' }}</div></div>
 <div class="wide"><table><tr><th>{{ $en?'Student':'الطالب' }}</th><th>{{ $en?'Status':'الحالة' }}</th><th>{{ $en?'Score':'الدرجة' }}</th></tr>
-@foreach($students->where('group_id',$a->group_id) as $s)
-@php $sub=$submissions->where('assignment_id',$a->id)->firstWhere('student_id',$s->id); @endphp
-@php $attempt=$attemptSummary->get($a->id.':'.$s->id); @endphp
-<tr><td>{{ $s->name }}</td><td>{{ $sub?($en?'Submitted':'تم التسليم'):($en?'Pending':'لم يسلّم') }}</td>
+@foreach($listedStudents as $st)
+@php $sub=$submissions->where('assignment_id',$a->id)->firstWhere('student_id',$st->id); $attempt=$attemptSummary->get($a->id.':'.$st->id); @endphp
+<tr><td>{{ $st->name }}</td><td>{{ $sub?($en?'Submitted':'تم التسليم'):($en?'Pending':'لم يسلّم') }}</td>
 <td>{{ $sub?$sub->score.' / '.$sub->total:'—' }}
 @if($attempt)<br><small class="muted">{{ $en?'Attempts':'المحاولات' }}: {{ $attempt->attempts_count }} · {{ $en?'Best':'أفضل' }}: {{ $attempt->best_score }}</small>@endif
 </td></tr>
 @endforeach</table></div></div>
-@endforeach
+@endif
+@empty
+<div class="card"><p class="muted">{{ $en?'No published homework or quizzes match these filters.':'لا توجد واجبات أو اختبارات منشورة مطابقة للفلاتر.' }}</p></div>
+@endforelse
 @endif
 </x-homework-layout>
