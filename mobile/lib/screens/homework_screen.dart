@@ -287,7 +287,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
                   labelText('\nالصحيح: ','\nCorrect: ')+
                   _reviewAnswer(q,null,correct:true))),
             ]),
-        ])))),
+        ]))),
       actions:[TextButton(onPressed:()=>Navigator.of(dialogContext).pop(),
         child:Text(labelText('إغلاق','Close')))],
     ));
@@ -484,7 +484,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
               final forward=widget.english?velocity<0:velocity>0;
               setState(()=>_questionIndex=(position+(forward?1:-1)).clamp(0,questions.length-1));
             },
-            child:Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
+            child:Card(key:ValueKey(questions[i]['id']),child:Padding(padding:const EdgeInsets.all(12),child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text((i+1).toString()+'. '+questions[i]['body'].toString(),
               style:const TextStyle(fontWeight:FontWeight.bold)),
