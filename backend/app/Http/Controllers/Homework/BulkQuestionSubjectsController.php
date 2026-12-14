@@ -138,7 +138,8 @@ final class BulkQuestionSubjectsController
         // One-time confirmation. An invalid/stale snapshot cannot be replayed.
         $request->session()->forget(self::SESSION_KEY);
         $filters = $preview['filters'];
-        $changed = DB::transaction(function () use ($filters, $preview) {
+        try {
+            $changed = DB::transaction(function () use ($filters, $preview) {
             $rows = $this->rows($filters, true);
             if ($rows->count() !== $preview['count'] ||
                 !hash_equals($preview['fingerprint'], $this->fingerprint($rows))) {
@@ -160,7 +161,12 @@ final class BulkQuestionSubjectsController
                     ->update(['subject_id' => $target, 'updated_at' => now()]);
             }
             return $ids->count();
-        }, 3);
+            }, 3);
+        } catch (ValidationException $e) {
+            // Preview was a POST-only page: don't redirect the browser back to it via GET.
+            return redirect()->route('homework.teacher.dashboard', ['view' => 'questions'])
+                ->withErrors($e->errors());
+        }
         return redirect()->route('homework.teacher.dashboard', ['view' => 'questions'])
             ->with('ok', $changed.' bank questions reassigned; previously published homework and scores unchanged / تم نقل '
                 .$changed.' سؤال في البنك دون تغيير الواجبات المنشورة أو الدرجات.');
