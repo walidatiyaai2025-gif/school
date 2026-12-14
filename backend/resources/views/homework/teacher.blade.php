@@ -321,7 +321,7 @@
  function filter(selector,counts,countSelector){
   document.querySelectorAll(selector).forEach(el=>{
    const input=el.querySelector('input'),qty=Number((counts[input.value]||{})[subject.value]||0);
-   el.hidden=qty===0;input.disabled=qty===0;
+   el.hidden=qty===0;el.style.display=qty===0?'none':'flex';input.disabled=qty===0;
    if(qty===0)input.checked=false;
    el.querySelector(countSelector).textContent='('+qty+' '+unit+')';
   });
@@ -332,7 +332,7 @@
   filter('.homework-tag-option',tags,'.homework-tag-count');
   document.querySelectorAll('.homework-bank-question').forEach(el=>{
    const enabled=el.dataset.subjectId===subject.value;
-   el.hidden=!enabled;
+   el.hidden=!enabled;el.style.display=enabled?'flex':'none';
    el.querySelectorAll('input').forEach(input=>{input.disabled=!enabled;if(!enabled)input.checked=false;});
   });
  }
