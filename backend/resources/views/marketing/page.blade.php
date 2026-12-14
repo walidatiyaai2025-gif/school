@@ -122,6 +122,7 @@ html[dir="rtl"] .marketing-benefits .feature{text-align:right}
 .marketing-main .launch-inner{padding:24px 16px;flex-wrap:wrap;gap:18px}
 .marketing-main .section{padding:22px 0}
 }
+@include('marketing.partials.homework-promo-css')
 </style>
 </head>
 <body>
@@ -136,6 +137,7 @@ html[dir="rtl"] .marketing-benefits .feature{text-align:right}
 <a href="#how">{{ $ui['how'] }}</a>
 <a href="#faq">{{ $ui['faq'] }}</a>
 </nav>
+<a class="hw-nav-link" href="{{ route('homework.teacher.signup') }}?lang={{ $locale === 'ar' ? 'ar' : 'en' }}" aria-label="{{ config('marketing_homework.'.$locale.'.nav') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3 2.5 7 2.5 10 0v-5M21 8v7"/></svg><span>{{ config('marketing_homework.'.$locale.'.nav') }}</span></a>
 <select class="locale-select" aria-label="Choose website language" onchange="if(this.value)location.href=this.value">
 @foreach($locales as $code => $entry)
 <option value="{{ $path($code) }}" @selected($locale === $code)>{{ $entry['name'] }}</option>
@@ -172,6 +174,10 @@ html[dir="rtl"] .marketing-benefits .feature{text-align:right}
 </div></div></div>
 </div>
 </div></section>
+
+@if($slug === 'home')
+@include('marketing.partials.homework-promo', ['homeworkLocale' => $locale])
+@endif
 
 <section id="features" class="section"><div class="wrap">
 <h2 class="section-heading">{{ $ui['features'] }}</h2>
