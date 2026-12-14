@@ -86,7 +86,7 @@ class HomeworkTeacherReportingAndQuizSizeTest extends TestCase {
    'kind'=>'homework','published_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
   DB::table('homework_submissions')->insert([
    'assignment_id'=>$assignmentA,'student_id'=>$studentA,'score'=>4.5,
-   'total'=>6,'submitted_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
+   'total'=>6,'answers'=>'{}','submitted_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
   DB::table('homework_submission_attempts')->insert([
    'assignment_id'=>$assignmentA,'student_id'=>$studentA,'attempt_number'=>1,
    'score'=>4.5,'total'=>6,'answers'=>'{}','submitted_at'=>now(),
