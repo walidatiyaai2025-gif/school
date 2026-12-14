@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Homework;
 use App\Models\User;
 use App\Services\HomeworkSubjects;
 use App\Jobs\SendHomeworkNotice;
+use App\Jobs\SendHomeworkReminder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -381,6 +382,54 @@ class TeacherController {
    if($rows)DB::table('homework_items')->insert($rows);
   });
   return back()->with('ok','Draft created; publish to notify students / تم إنشاء المسودة');
+ }
+ public function remindUnsubmitted(int $assignment)
+ {
+  $teacher=(int)Auth::id();
+  $this->ownerAssignment($assignment);
+  [$created, $recipients]=DB::transaction(function()use($assignment,$teacher){
+   $a=DB::table('homework_assignments')->where('teacher_id',$teacher)
+    ->where('id',$assignment)->lockForUpdate()->first();
+   abort_unless($a,404);
+   abort_unless($a->published_at,422,'Publish the homework before sending reminders.');
+   $students=DB::table('homework_students')->where('group_id',$a->group_id)
+    ->whereNotIn('id',DB::table('homework_submissions')
+     ->where('assignment_id',$assignment)->select('student_id'))
+    ->orderBy('id')->get(['id']);
+   $created=0;$recipients=[];$now=now();$notices=[];
+   foreach($students as $student) {
+    $record=DB::table('homework_reminders')->where('assignment_id',$assignment)
+     ->where('student_id',$student->id)->first();
+    if($record && \Illuminate\Support\Carbon::parse($record->last_reminded_at)->greaterThan($now->copy()->subDay()))continue;
+    if($record)DB::table('homework_reminders')->where('id',$record->id)->update([
+     'last_sent_by'=>$teacher,'last_reminded_at'=>$now,
+     'reminder_count'=>DB::raw('reminder_count + 1'),'updated_at'=>$now,
+    ]);
+    else DB::table('homework_reminders')->insert([
+     'assignment_id'=>$assignment,'student_id'=>$student->id,
+     'last_sent_by'=>$teacher,'last_reminded_at'=>$now,'reminder_count'=>1,
+     'created_at'=>$now,'updated_at'=>$now,
+    ]);
+    $notices[]=[
+     'student_id'=>$student->id,'kind'=>'homework_reminder',
+     'title_ar'=>'تذكير بالواجب','title_en'=>'Homework reminder',
+     'body_ar'=>'لسه عليك واجب: '.$a->title,
+     'body_en'=>'Pending homework: '.$a->title,
+     'created_at'=>$now,'updated_at'=>$now,
+    ];
+    $recipients[]=(int)$student->id;$created++;
+    if(count($notices)>=100){DB::table('homework_notices')->insert($notices);$notices=[];}
+   }
+   if($notices)DB::table('homework_notices')->insert($notices);
+   return [$created,$recipients];
+  },3);
+  if($created && config('queue.default')!=='sync'){
+   foreach(array_chunk($recipients,50) as $chunk)
+    SendHomeworkReminder::dispatch($assignment,$chunk);
+  }
+  return back()->with('ok',$created
+   ?'Sent '. $created .' reminders to students who have not submitted / تم إرسال '.$created.' تذكير للطلاب الذين لم يسلّموا.'
+   :'No new reminders needed; all submitted or were reminded within the last 24 hours / لا توجد تذكيرات جديدة: إما تم التسليم أو أُرسل تذكير خلال آخر ٢٤ ساعة.');
  }
  public function publish(int $assignment) {
   $a=$this->ownerAssignment($assignment);
