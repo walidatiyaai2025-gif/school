@@ -400,7 +400,6 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     final submitted=current['submitted'];
     final previous=submitted is Map ? submitted['answers'] as Map? : null;
     final canSubmit=current['can_submit'] == true || (submitted==null && current['can_submit']!=false);
-    final attempts=(current['attempts'] as List?)??[];
     final answered=questions.where((q)=>_completeAnswer(q)).length;
     final position=questions.isEmpty?0:_questionIndex.clamp(0,questions.length-1);
     return ListView(padding:const EdgeInsets.all(14),children:[
