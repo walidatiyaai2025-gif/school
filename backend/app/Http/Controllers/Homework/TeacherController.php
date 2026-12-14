@@ -225,8 +225,9 @@ class TeacherController {
   // Explicit IDs must belong to the teacher even when bulk filters are used.
   $manual=collect();
   if($manualIds) {
-   $manual=DB::table('homework_bank_questions')->where('teacher_id',Auth::id())
-    ->where('subject_id',$subjectId)->whereIn('id',$manualIds)->get()->keyBy('id');
+   $manual=HomeworkSubjects::scopeQuestions(
+     DB::table('homework_bank_questions')->where('teacher_id',Auth::id()),$subjectId)
+    ->whereIn('id',$manualIds)->get()->keyBy('id');
    if($manual->count()!==count($manualIds))
     return back()->withErrors(['question_ids'=>'Invalid question selection'])->withInput();
   }
@@ -235,7 +236,7 @@ class TeacherController {
    if(!isset($excluded[$id]))$selected[$id]=$manual[$id];
   }
   if($categories || $tags) {
-   $query=DB::table('homework_bank_questions')->where('teacher_id',Auth::id())->where('subject_id',$subjectId);
+   $query=HomeworkSubjects::scopeQuestions(DB::table('homework_bank_questions')->where('teacher_id',Auth::id()),$subjectId);
    $query->where(function($builder)use($categories,$tags) {
     if($categories)$builder->whereIn('category',$categories);
     foreach($tags as $value) {
