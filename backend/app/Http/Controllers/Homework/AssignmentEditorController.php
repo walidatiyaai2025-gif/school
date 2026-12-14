@@ -84,7 +84,8 @@ class AssignmentEditorController {
     }
 
     public function replaceQuestions(Request $request, int $assignment) {
-        $this->own($assignment);
+        $current=$this->own($assignment);
+        abort_if($current->published_at,409,'PUBLISHED_QUESTIONS_IMMUTABLE');
         $data=$request->validate([
             'question_ids'=>'sometimes|array|max:50',
             'question_ids.*'=>'integer|distinct',
