@@ -67,6 +67,7 @@ Route::middleware('installed')->group(function () {
  Route::post('/teacher/signup',[\App\Http\Controllers\Homework\TeacherController::class,'signup'])->middleware('throttle:3,1')->name('homework.teacher.signup.post');
  Route::prefix('teacher')->middleware('teacher')->group(function(){
   Route::get('/',[\App\Http\Controllers\Homework\TeacherController::class,'dashboard'])->name('homework.teacher.dashboard');
+  Route::get('/results/export',[\App\Http\Controllers\Homework\TeacherController::class,'exportResults'])->name('homework.teacher.results.export');
   Route::post('/logout',[\App\Http\Controllers\Homework\TeacherController::class,'logout'])->name('homework.teacher.logout');
   Route::post('/subjects',[\App\Http\Controllers\Homework\TeacherController::class,'storeSubject'])->name('homework.subjects.create');
   Route::patch('/subjects/{subject}',[\App\Http\Controllers\Homework\TeacherController::class,'renameSubject'])->whereNumber('subject')->name('homework.subjects.update');

@@ -64,6 +64,18 @@ class TeacherController {
   $groups=DB::table('homework_groups')->where('teacher_id',$teacher)->orderByDesc('id')->get();
   $students=DB::table('homework_students')->whereIn('group_id',$groups->pluck('id'))->orderBy('name')->get();
   $ownQuestionBank=DB::table('homework_bank_questions')->where('teacher_id',$teacher);
+  // Subject-aware picker counts, including older unclassified General questions.
+  $generalSubjectId=(int)$subjects->firstWhere('name','General')?->id;
+  $subjectQuestionCounts=[];$categorySubjectCounts=[];$tagSubjectCounts=[];
+  foreach((clone $ownQuestionBank)->select('subject_id','category','tags')->cursor() as $bankRow){
+   $sid=(int)($bankRow->subject_id??$generalSubjectId);
+   $subjectQuestionCounts[$sid]=($subjectQuestionCounts[$sid]??0)+1;
+   $categorySubjectCounts[$bankRow->category][$sid]=($categorySubjectCounts[$bankRow->category][$sid]??0)+1;
+   foreach(json_decode($bankRow->tags,true)?:[] as $tagValue){
+    $name=(string)$tagValue;
+    if($name!=='')$tagSubjectCounts[$name][$sid]=($tagSubjectCounts[$name][$sid]??0)+1;
+   }
+  }
   // Homework draft builder remains capped at 250 recent questions for
   // manual selection. Advanced question-bank search queries the ENTIRE bank.
   $questions=(clone $ownQuestionBank)->orderByDesc('id')->limit(250)->get();
@@ -121,7 +133,80 @@ class TeacherController {
   $assignments=DB::table('homework_assignments')->where('teacher_id',$teacher)->orderByDesc('id')->limit(150)->get();
   $items=DB::table('homework_items')->whereIn('assignment_id',$assignments->pluck('id'))->get();
   $submissions=DB::table('homework_submissions')->whereIn('assignment_id',$assignments->pluck('id'))->get();
-  return view('homework.teacher',compact('lang','groups','students','questions','filtered','assignments','items','submissions','category','tag','search','categoryCounts','tagCounts','questionCount','questionType','sort','minPoints','maxPoints','attemptSummary','subjects','subjectFilter'));
+  [$resultGroupId,$resultStudentId,$resultAssignmentId]=$this->resultFilters($r,$groups,$students,$assignments);
+  $resultStudentGroupId=$resultStudentId?(int)$students->firstWhere('id',$resultStudentId)->group_id:0;
+  $resultAssignments=$assignments->whereNotNull('published_at')->filter(
+   fn($a)=>(!$resultGroupId || (int)$a->group_id===$resultGroupId)
+    && (!$resultStudentGroupId || (int)$a->group_id===$resultStudentGroupId)
+    && (!$resultAssignmentId || (int)$a->id===$resultAssignmentId));
+  $resultStudents=$students->filter(fn($st)=>(!$resultGroupId || (int)$st->group_id===$resultGroupId)
+   && (!$resultStudentId || (int)$st->id===$resultStudentId));
+  return view('homework.teacher',compact('lang','groups','students','questions','filtered','assignments','items','submissions','category','tag','search','categoryCounts','tagCounts','questionCount','questionType','sort','minPoints','maxPoints','attemptSummary','subjects','subjectFilter','subjectQuestionCounts','categorySubjectCounts','tagSubjectCounts','resultGroupId','resultStudentId','resultAssignmentId','resultAssignments','resultStudents'));
+ }
+ private function resultFilters(Request $r,$groups,$students,$assignments): array {
+  $values=[];
+  foreach(['result_group_id','result_student_id','result_assignment_id'] as $name){
+   $raw=(string)$r->query($name,'');
+   abort_if($raw!=='' && (!ctype_digit($raw) || (int)$raw<1),422);
+   $values[]=$raw===''?0:(int)$raw;
+  }
+  [$group,$student,$assignment]=$values;
+  abort_if($group && !$groups->contains('id',$group),404);
+  $selectedStudent=$student?$students->firstWhere('id',$student):null;
+  abort_if($student && !$selectedStudent,404);
+  abort_if($group && $selectedStudent && (int)$selectedStudent->group_id!==$group,422);
+  abort_if($assignment && !$assignments->contains('id',$assignment),404);
+  if($assignment){
+   $a=$assignments->firstWhere('id',$assignment);
+   abort_if($group && (int)$a->group_id!==$group,422);
+   abort_if($selectedStudent && (int)$a->group_id!==(int)$selectedStudent->group_id,422);
+  }
+  return $values;
+ }
+ public function exportResults(Request $r) {
+  $teacher=(int)Auth::id();
+  $groups=DB::table('homework_groups')->where('teacher_id',$teacher)->get();
+  $students=DB::table('homework_students')->whereIn('group_id',$groups->pluck('id'))->get();
+  $assignments=DB::table('homework_assignments')->where('teacher_id',$teacher)->get();
+  [$group,$student,$assignment]=$this->resultFilters($r,$groups,$students,$assignments);
+  $attempts=DB::table('homework_submission_attempts')
+   ->select('assignment_id','student_id')->selectRaw('COUNT(*) as attempts_count')
+   ->selectRaw('MAX(score) as best_score')->groupBy('assignment_id','student_id');
+  $query=DB::table('homework_assignments as a')
+   ->join('homework_groups as g','g.id','=','a.group_id')
+   ->join('homework_students as st','st.group_id','=','g.id')
+   ->leftJoin('homework_submissions as sub',function($join){
+    $join->on('sub.assignment_id','=','a.id')->on('sub.student_id','=','st.id');
+   })
+   ->leftJoinSub($attempts,'history',function($join){
+    $join->on('history.assignment_id','=','a.id')->on('history.student_id','=','st.id');
+   })
+   ->where('a.teacher_id',$teacher)->whereNotNull('a.published_at')
+   ->when($group,fn($q)=>$q->where('a.group_id',$group))
+   ->when($student,fn($q)=>$q->where('st.id',$student))
+   ->when($assignment,fn($q)=>$q->where('a.id',$assignment))
+   ->select('g.name as group_name','st.name as student_name','a.title as assignment_title',
+    'a.kind','sub.score','sub.total','sub.submitted_at','history.best_score','history.attempts_count')
+   ->orderBy('g.name')->orderBy('st.name')->orderByDesc('a.id');
+  return response()->streamDownload(function()use($query){
+   $file=fopen('php://output','w');
+   fwrite($file,"\xEF\xBB\xBF");
+   fputcsv($file,['Group','Student','Assignment','Type','Status','Latest score','Total','Best score','Attempts','Submitted at']);
+   $safe=function($value):string{
+    $value=(string)($value??'');
+    return preg_match('/^\\s*[=+@-]/u',$value)?"'".$value:$value;
+   };
+   foreach($query->cursor() as $row){
+    fputcsv($file,[$safe($row->group_name),$safe($row->student_name),
+     $safe($row->assignment_title),$safe($row->kind??'homework'),
+     $row->submitted_at?'Submitted':'Pending',
+     $row->submitted_at?$row->score:'',$row->submitted_at?$row->total:'',
+     $row->submitted_at?$row->best_score:'',$row->attempts_count??0,
+     $row->submitted_at??'']);
+   }
+   fclose($file);
+  },'SchoolPDF-results-'.now()->format('Ymd').'.csv',[
+   'Content-Type'=>'text/csv; charset=UTF-8','Cache-Control'=>'private, no-store']);
  }
  public function storeSubject(Request $r) {
   $d=$r->validate(['name'=>'required|string|min:2|max:120']);
@@ -203,24 +288,30 @@ class TeacherController {
    'group_id'=>'required|integer','title'=>'required|string|max:160',
    'subject_id'=>'nullable|integer|min:1','kind'=>'sometimes|in:homework,quiz',
    'due_at'=>'nullable|date|after:now',
-   'question_ids'=>'sometimes|array|max:50',
+   'question_ids'=>'sometimes|array|max:2000',
+   'question_count'=>'nullable|integer|min:1|max:2000',
    'question_ids.*'=>'integer|distinct',
    'selected_categories'=>'sometimes|array|max:30',
    'selected_categories.*'=>'required|string|max:120|distinct',
    'selected_tags'=>'sometimes|array|max:30',
    'selected_tags.*'=>'required|string|max:45|distinct',
-   'exclude_question_ids'=>'sometimes|array|max:250',
+   'exclude_question_ids'=>'sometimes|array|max:2000',
    'exclude_question_ids.*'=>'integer|distinct',
    'allow_retakes'=>'sometimes|boolean',
   ]);
   $this->ownerGroup((int)$d['group_id']);
   $subjectId=HomeworkSubjects::resolve((int)Auth::id(),$d['subject_id']??null);
+  $kind=$d['kind']??'homework';
+  $maxQuestions=$kind==='quiz'?2000:50;
+  $count=isset($d['question_count'])?(int)$d['question_count']:0;
+  if($count>$maxQuestions)
+   return back()->withErrors(['question_count'=>'Too many questions for this type / العدد أكبر من الحد المسموح للنوع المحدد'])->withInput();
   $manualIds=array_map('intval',$d['question_ids']??[]);
   $categories=$d['selected_categories']??[];
   $tags=$d['selected_tags']??[];
   $excluded=array_flip(array_map('intval',$d['exclude_question_ids']??[]));
-  if(!$manualIds && !$categories && !$tags)
-   return back()->withErrors(['question_ids'=>'Choose questions, a whole category or a whole tag / اختر أسئلة أو تصنيفاً أو وسماً كاملاً'])->withInput();
+  if(!$manualIds && !$categories && !$tags && !$count)
+   return back()->withErrors(['question_ids'=>'Choose questions, a category, a tag, or enter a question count / اختر أسئلة أو تصنيفاً أو تاجاً أو حدد عدد الأسئلة'])->withInput();
 
   // Explicit IDs must belong to the teacher even when bulk filters are used.
   $manual=collect();
@@ -235,7 +326,7 @@ class TeacherController {
   foreach($manualIds as $id) {
    if(!isset($excluded[$id]))$selected[$id]=$manual[$id];
   }
-  if($categories || $tags) {
+  if(($categories || $tags) && !$count) {
    $query=HomeworkSubjects::scopeQuestions(DB::table('homework_bank_questions')->where('teacher_id',Auth::id()),$subjectId);
    $query->where(function($builder)use($categories,$tags) {
     if($categories)$builder->whereIn('category',$categories);
@@ -246,13 +337,33 @@ class TeacherController {
    if($excluded)$query->whereNotIn('id',array_keys($excluded));
    // An entire category may contain hundreds of questions: reject safely
    // rather than silently truncating the assignment at 50.
-   $bulk=$query->orderBy('id')->limit(51)->get();
+   $bulk=$query->orderBy('id')->limit($maxQuestions+1)->get();
    foreach($bulk as $q)$selected[$q->id]=$q;
   }
+  if($count) {
+   if(count($selected)>$count)
+    return back()->withErrors(['question_count'=>'The requested count is smaller than manually selected questions / العدد المطلوب أقل من الأسئلة المختارة يدوياً'])->withInput();
+   $need=$count-count($selected);
+   if($need){
+    $query=HomeworkSubjects::scopeQuestions(DB::table('homework_bank_questions')->where('teacher_id',Auth::id()),$subjectId);
+    if($categories || $tags){
+     $query->where(function($builder)use($categories,$tags){
+      if($categories)$builder->whereIn('category',$categories);
+      foreach($tags as $value)$builder->orWhereJsonContains('tags',$value);
+     });
+    }
+    if($excluded)$query->whereNotIn('id',array_keys($excluded));
+    if($selected)$query->whereNotIn('id',array_keys($selected));
+    $additional=$query->inRandomOrder()->limit($need)->get();
+    if($additional->count()<$need)
+     return back()->withErrors(['question_count'=>'Not enough questions in the selected subject and filters / عدد الأسئلة المتاحة في المادة والتصنيفات أقل من العدد المطلوب'])->withInput();
+    foreach($additional as $q)$selected[$q->id]=$q;
+   }
+  }
   if(!$selected)
-   return back()->withErrors(['question_ids'=>'No matching questions found / لا توجد أسئلة مطابقة'])->withInput();
-  if(count($selected)>50)
-   return back()->withErrors(['question_ids'=>'Maximum 50 questions per homework / الحد الأقصى ٥٠ سؤالاً للواجب. قلل التصنيفات أو استبعد بعض الأسئلة.'])->withInput();
+   return back()->withErrors(['question_ids'=>'No questions in this subject or filters. Select a subject with available questions / لا توجد أسئلة للمادة والفلاتر المحددة؛ اختر مادة بها أسئلة'])->withInput();
+  if(count($selected)>$maxQuestions)
+   return back()->withErrors(['question_ids'=>'Too many questions for this type; select a smaller count / عدد الأسئلة أكبر من الحد المسموح؛ حدد عدداً أقل'])->withInput();
   $questions=collect($selected);
   $ids=array_keys($selected);
   DB::transaction(function()use($d,$ids,$questions,$subjectId) {
@@ -260,12 +371,14 @@ class TeacherController {
     'teacher_id'=>Auth::id(),'group_id'=>$d['group_id'],'title'=>$d['title'],
     'subject_id'=>$subjectId,'kind'=>$d['kind']??'homework',
     'due_at'=>$d['due_at']??null,'allow_retakes'=>(bool)($d['allow_retakes']??false),'created_at'=>now(),'updated_at'=>now()]);
+   $rows=[];
    foreach($ids as $i=>$qid){$q=$questions[$qid];
-    DB::table('homework_items')->insert([
-     'assignment_id'=>$id,'question_id'=>$qid,'body'=>$q->body,'options'=>$q->options,
+    $rows[]=['assignment_id'=>$id,'question_id'=>$qid,'body'=>$q->body,'options'=>$q->options,
      'type'=>$q->type,'answer_key'=>$q->answer_key,
-     'correct_index'=>$q->correct_index,'points'=>$q->points,'sort_order'=>$i]);
+     'correct_index'=>$q->correct_index,'points'=>$q->points,'sort_order'=>$i];
+    if(count($rows)>=100){DB::table('homework_items')->insert($rows);$rows=[];}
    }
+   if($rows)DB::table('homework_items')->insert($rows);
   });
   return back()->with('ok','Draft created; publish to notify students / تم إنشاء المسودة');
  }

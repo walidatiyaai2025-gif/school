@@ -1,3 +1,20 @@
+# School PDF Web v1.1.20 — Quiz Question Count & Teacher Results
+
+## العربية
+- شاشة النتائج تعرض فلترة حسب المجموعة أو الطالب أو الواجب/الاختبار مع إظهار آخر درجة وأفضل درجة وعدد المحاولات والطلاب الذين لم يسلّموا.
+- تصدير النتائج المختارة إلى Excel CSV مع حماية البيانات بحيث يرى المدرس طلابه وواجباته فقط، ومنع حقن صيغ Excel الخطرة.
+- يمكن اختيار عدد أسئلة الاختبار عشوائيًا بدون تكرار من المادة المحددة: من سؤال واحد إلى عدد الأسئلة المتاحة (حد تشغيلي آمن ٢٠٠٠ سؤال للاختبار، و٥٠ للواجب).
+- تصنيفات وتاجات اختيار الأسئلة تظهر المتاح من **المادة المختارة فقط**؛ إخفاء الخيارات الخالية وإلغاء اختيار الأسئلة من مادة أخرى. هذا يعالج ظهور «لا توجد أسئلة مطابقة» عندما يكون التصنيف موجودًا في مادة أخرى.
+- اختبار التحديث الموقّع من **1.1.19 إلى 1.1.20** بواسطة الحزمة الفعلية والاحتفاظ ببيانات الموقع وإعداداته ونتائج الطلاب.
+
+## English
+- Teacher reports now filter by student, group, and published assignment, show latest/best scores, attempts, and pending submissions, and export private Excel-compatible CSV.
+- Select an exact randomized question count for quizzes within the selected subject, with no duplicates and clear insufficient-pool errors. Maximum 2000 for quizzes and 50 for homework.
+- Subject-aware picker counts and tags prevent misleading global category counts and cross-subject selections.
+- Signed cPanel admin ZIP update targets **1.1.19 → 1.1.20**; no new Android app build is necessary for teacher-web-only changes. Deliver only after exact-head CI verification.
+
+## Previous: v1.1.19
+
 # School PDF Web v1.1.19 — Subjects, Homework Quiz Navigation & Retakes
 
 ## العربية

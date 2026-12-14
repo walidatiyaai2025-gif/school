@@ -244,19 +244,25 @@
 @endif
 </div>
 @elseif($tab==='homework')
-<div class="card"><h2>{{ $en?'Create homework draft':'إنشاء مسودة واجب' }}</h2>
+@php $preferredSubject=$subjects->first(fn($item)=>(int)($subjectQuestionCounts[$item->id]??0)>0)??$subjects->first(); $selectedSubject=(int)old('subject_id',$preferredSubject?->id); @endphp
+<div class="card"><h2>{{ $en?'Create homework or quiz draft':'إنشاء واجب أو اختبار' }}</h2>
 <form method="post" action="{{ route('homework.assignments.create') }}">@csrf
 <div class="grid">
-<div><label>{{ $en?'Subject':'المادة' }}</label><select name="subject_id" required>
-@foreach($subjects as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
-</select></div>
+<div><label>{{ $en?'Subject':'المادة' }}</label><select name="subject_id" id="homework-subject-select" required>
+@foreach($subjects as $s)<option value="{{ $s->id }}" {{ $selectedSubject===(int)$s->id?'selected':'' }}>{{ $s->name }} ({{ $subjectQuestionCounts[$s->id]??0 }} {{ $en?'questions':'سؤال' }})</option>@endforeach
+</select><small id="homework-subject-available" class="muted" role="status"></small></div>
 <div><label>{{ $en?'Type':'النوع' }}</label><select name="kind">
-<option value="homework">{{ $en?'Homework':'واجب' }}</option>
-<option value="quiz">{{ $en?'Quiz':'اختبار' }}</option>
+<option value="homework" {{ old('kind')==='homework'?'selected':'' }}>{{ $en?'Homework':'واجب' }}</option>
+<option value="quiz" {{ old('kind')==='quiz'?'selected':'' }}>{{ $en?'Quiz':'اختبار' }}</option>
 </select></div>
 <div><label>{{ $en?'Homework title':'عنوان الواجب' }}</label><input name="title" maxlength="160" required placeholder="Unit 2 Homework"></div>
 <div><label>{{ $en?'Group':'المجموعة' }}</label><select name="group_id" required>@foreach($groups as $g)<option value="{{ $g->id }}">{{ $g->name }}</option>@endforeach</select></div>
-<div><label>{{ $en?'Due date (optional)':'موعد التسليم (اختياري)' }}</label><input type="datetime-local" name="due_at"></div>
+<div><label>{{ $en?'Due date (optional)':'موعد التسليم (اختياري)' }}</label><input type="datetime-local" name="due_at" value="{{ old('due_at') }}"></div>
+<div><label for="homework-question-count">{{ $en?'Number of questions (optional)':'عدد أسئلة الاختبار (اختياري)' }}</label>
+<input id="homework-question-count" type="number" name="question_count" min="1" max="2000" value="{{ old('question_count') }}" placeholder="{{ $en?'e.g. 20':'مثلاً 20' }}">
+<small class="muted">{{ $en?'Enter a count to randomly select distinct questions from the subject and optional categories/tags. Leave blank to use all selected questions. Quiz maximum: 2000; homework maximum: 50.':'اكتب عدد الأسئلة ليختار النظام عشوائياً أسئلة مختلفة من المادة والتصنيفات/التاجات لو اخترتها. اتركه فارغاً لإضافة كل الأسئلة المختارة. أقصى عدد للاختبار ٢٠٠٠ وللواجب ٥٠.' }}</small>
+@error('question_count')<small role="alert" style="color:#b91c1c">{{ $message }}</small>@enderror
+</div>
 </div>
 <label class="option" style="margin-top:12px">
  <input type="checkbox" name="allow_retakes" value="1" class="small-checkbox" {{ old('allow_retakes')?'checked':'' }}>
@@ -265,15 +271,15 @@
 </label>
 <h3 style="margin-top:18px">{{ $en?'Choose questions from your bank':'اختيار الأسئلة من بنكك' }}</h3>
 <p class="muted">{{ $en?'Only questions belonging to the selected subject can be used. A mismatched question will be rejected by the server.':'يمكن استخدام أسئلة المادة المحددة فقط؛ النظام يمنع تلقائيًا اختيار سؤال من مادة أخرى.' }}</p>
-<p class="muted">{{ $en?'Select whole categories, whole tags, or a combination. All matching questions from YOUR bank are added together automatically, with no duplicates — even beyond the recent questions shown below. Maximum 50 questions per homework.':'اختار تصنيف كامل أو تاج كامل أو أكثر من تصنيف وتاج. كل الأسئلة المطابقة من بنكك هتتضاف مرة واحدة بدون تكرار، حتى لو مش ظاهرة في قائمة الأسئلة الأخيرة بالأسفل. الحد الأقصى ٥٠ سؤال للواجب.' }}</p>
+<p class="muted">{{ $en?'Choose categories/tags, individual questions, or just enter the desired number. Only questions in the chosen subject are eligible.':'اختر تصنيفات أو تاجات أو أسئلة فردية، أو اكتب العدد المطلوب مباشرة. النظام يختار من أسئلة المادة المحددة فقط.' }}</p>
 <div class="grid" id="homework-bulk-picker">
  <div class="card">
   <h3>{{ $en?'Select all by category':'إضافة كل أسئلة التصنيف (Category)' }}</h3>
   <p class="muted">{{ $en?'Mark one or more categories to add every question in them.':'علّم على تصنيف أو أكثر لإضافة كل أسئلته بضغطة.' }}</p>
   <div style="max-height:210px;overflow:auto">
    @forelse($categoryCounts as $entry)
-   <label class="option"><input type="checkbox" class="small-checkbox" name="selected_categories[]" value="{{ $entry->category }}" {{ in_array($entry->category,old('selected_categories',[]),true)?'checked':'' }}>
-    <span>{{ $entry->category }} <small class="muted">({{ $entry->total }} {{ $en?'questions':'سؤال' }})</small></span>
+   <label class="option homework-category-option"><input type="checkbox" class="small-checkbox" name="selected_categories[]" value="{{ $entry->category }}" {{ in_array($entry->category,old('selected_categories',[]),true)?'checked':'' }}>
+    <span>{{ $entry->category }} <small class="muted homework-category-count"></small></span>
    </label>
    @empty<p class="muted">{{ $en?'No categories yet.':'مفيش تصنيفات لسه.' }}</p>
    @endforelse
@@ -284,8 +290,8 @@
   <p class="muted">{{ $en?'Mark one or more tags to add all tagged questions.':'علّم على تاج أو أكثر لإضافة كل الأسئلة المرتبطة بيه.' }}</p>
   <div style="max-height:210px;overflow:auto">
    @forelse($tagCounts as $tagName=>$total)
-   <label class="option"><input type="checkbox" class="small-checkbox" name="selected_tags[]" value="{{ $tagName }}" {{ in_array($tagName,old('selected_tags',[]),true)?'checked':'' }}>
-    <span>{{ $tagName }} <small class="muted">({{ $total }} {{ $en?'questions':'سؤال' }})</small></span>
+   <label class="option homework-tag-option"><input type="checkbox" class="small-checkbox" name="selected_tags[]" value="{{ $tagName }}" {{ in_array($tagName,old('selected_tags',[]),true)?'checked':'' }}>
+    <span>{{ $tagName }} <small class="muted homework-tag-count"></small></span>
    </label>
    @empty<p class="muted">{{ $en?'No tags yet.':'مفيش تاجات لسه.' }}</p>
    @endforelse
@@ -297,7 +303,7 @@
  <p class="muted">{{ $en?'Use Add for extra individual questions. Use Exclude to remove any item, even if its category/tag is selected above. The list shows the latest 250 questions; whole category/tag selection still searches your entire bank.':'لو عايز تزود سؤال بعينه استخدم «إضافة»، ولو عايز تشيل سؤال من التصنيف أو التاج اختار «استبعاد». القائمة تعرض آخر ٢٥٠ سؤال، لكن الاختيار الجماعي يشمل بنكك كله.' }}</p>
  <div style="max-height:340px;overflow:auto">
  @forelse($questions as $q)
- <div class="option" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+ <div class="option homework-bank-question" data-subject-id="{{ $q->subject_id??$subjects->firstWhere('name','General')?->id }}" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
   <label style="display:flex;align-items:center;gap:5px;flex-shrink:0"><input type="checkbox" name="question_ids[]" value="{{ $q->id }}" class="small-checkbox" {{ in_array($q->id,old('question_ids',[]))?'checked':'' }}> {{ $en?'Add':'إضافة' }}</label>
   <label style="display:flex;align-items:center;gap:5px;flex-shrink:0"><input type="checkbox" name="exclude_question_ids[]" value="{{ $q->id }}" class="small-checkbox" {{ in_array($q->id,old('exclude_question_ids',[]))?'checked':'' }}> {{ $en?'Exclude':'استبعاد' }}</label>
   <span class="grow">{{ $q->body }} <small class="muted">— {{ $q->category }} ({{ $q->points }})</small></span>
@@ -305,6 +311,34 @@
  @empty<p>{{ $en?'Add questions in the question bank first.':'أضف أسئلة إلى بنك الأسئلة أولاً.' }}</p>@endforelse
  </div>
 </details>
+<script>
+(() => {
+ const subject=document.getElementById('homework-subject-select');
+ if(!subject)return;
+ const categories=@json($categorySubjectCounts),tags=@json($tagSubjectCounts),totals=@json($subjectQuestionCounts);
+ const countText=@json($en?'questions available in this subject':'سؤال متاح في المادة');
+ const unit=@json($en?'questions':'سؤال');
+ function filter(selector,counts,countSelector){
+  document.querySelectorAll(selector).forEach(el=>{
+   const input=el.querySelector('input'),qty=Number((counts[input.value]||{})[subject.value]||0);
+   el.hidden=qty===0;el.style.display=qty===0?'none':'flex';input.disabled=qty===0;
+   if(qty===0)input.checked=false;
+   el.querySelector(countSelector).textContent='('+qty+' '+unit+')';
+  });
+ }
+ function refresh(){
+  document.getElementById('homework-subject-available').textContent=Number(totals[subject.value]||0)+' '+countText;
+  filter('.homework-category-option',categories,'.homework-category-count');
+  filter('.homework-tag-option',tags,'.homework-tag-count');
+  document.querySelectorAll('.homework-bank-question').forEach(el=>{
+   const enabled=el.dataset.subjectId===subject.value;
+   el.hidden=!enabled;el.style.display=enabled?'flex':'none';
+   el.querySelectorAll('input').forEach(input=>{input.disabled=!enabled;if(!enabled)input.checked=false;});
+  });
+ }
+ subject.addEventListener('change',refresh);refresh();
+})();
+</script>
 <p class="muted">{{ $en?'All selected questions are copied into the homework draft with their answer keys and scores. Existing published homework remains unchanged.':'الأسئلة المختارة تتنسخ لمسودة الواجب بالإجابات والدرجات. الواجبات المنشورة مش هتتغير.' }}</p>
 @error('question_ids')<p role="alert" style="color:#b91c1c">{{ $message }}</p>@enderror
 <p><button>{{ $en?'Save homework draft with selected questions':'حفظ مسودة الواجب بالأسئلة المختارة' }}</button></p>
@@ -326,19 +360,64 @@
 </div></td></tr>
 @empty<tr><td colspan="4">{{ $en?'No homework yet':'لا توجد واجبات' }}</td></tr>@endforelse</table></div></div>
 @elseif($tab==='results')
-@foreach($assignments->whereNotNull('published_at') as $a)
+<div class="card">
+<h2>{{ $en?'Filter student and group results':'فلترة نتائج الطلاب والمجموعات' }}</h2>
+<form method="get" action="{{ route('homework.teacher.dashboard') }}" class="grid">
+<input type="hidden" name="view" value="results">
+<div><label for="result-group">{{ $en?'Group':'المجموعة' }}</label><select id="result-group" name="result_group_id">
+<option value="">{{ $en?'All groups':'كل المجموعات' }}</option>
+@foreach($groups as $g)<option value="{{ $g->id }}" {{ $resultGroupId===(int)$g->id?'selected':'' }}>{{ $g->name }}</option>@endforeach
+</select></div>
+<div><label for="result-student">{{ $en?'Student':'الطالب' }}</label><select id="result-student" name="result_student_id">
+<option value="">{{ $en?'All students':'كل الطلاب' }}</option>
+@foreach($students as $st)<option value="{{ $st->id }}" data-group="{{ $st->group_id }}" {{ $resultStudentId===(int)$st->id?'selected':'' }}>{{ $st->name }} — {{ $groups->firstWhere('id',$st->group_id)?->name }}</option>@endforeach
+</select></div>
+<div><label for="result-assignment">{{ $en?'Homework / quiz':'الواجب / الاختبار' }}</label><select id="result-assignment" name="result_assignment_id">
+<option value="">{{ $en?'All homework and quizzes':'كل الواجبات والاختبارات' }}</option>
+@foreach($assignments->whereNotNull('published_at') as $a)<option value="{{ $a->id }}" data-group="{{ $a->group_id }}" {{ $resultAssignmentId===(int)$a->id?'selected':'' }}>{{ $a->title }}</option>@endforeach
+</select></div>
+<div class="row" style="align-self:end">
+<button>{{ $en?'Show results':'عرض النتائج' }}</button>
+<a class="btn secondary" href="{{ route('homework.teacher.dashboard',['view'=>'results']) }}">{{ $en?'Reset':'مسح الفلاتر' }}</a>
+</div>
+</form>
+<p style="margin-top:14px"><a class="btn" href="{{ route('homework.teacher.results.export',['result_group_id'=>$resultGroupId?:null,'result_student_id'=>$resultStudentId?:null,'result_assignment_id'=>$resultAssignmentId?:null]) }}">{{ $en?'Download selected results (Excel CSV)':'تحميل النتائج المحددة (Excel CSV)' }}</a></p>
+<p class="muted">{{ $en?'Includes submitted and pending students, latest score, best score, and attempt count.':'تشمل الطلاب الذين سلّموا والذين لم يسلّموا، مع آخر درجة وأفضل درجة وعدد المحاولات.' }}</p>
+</div>
+<script>
+(() => {
+ const group=document.getElementById('result-group'),student=document.getElementById('result-student'),assignment=document.getElementById('result-assignment');
+ if(!group||!student||!assignment)return;
+ function sync(){
+  for(const control of [student,assignment]){
+   for(const option of control.options){
+    if(!option.value)continue;
+    const available=!group.value||option.dataset.group===group.value;
+    option.hidden=!available;option.disabled=!available;
+    if(!available&&option.selected)control.value='';
+   }
+  }
+ }
+ group.addEventListener('change',sync);sync();
+})();
+</script>
+@forelse($resultAssignments as $a)
+@php $listedStudents=$resultStudents->where('group_id',$a->group_id); @endphp
+@if($listedStudents->isNotEmpty())
 <div class="card"><h2>{{ $a->title }} — {{ $groups->firstWhere('id',$a->group_id)?->name }}</h2>
-<div class="stats"><div class="stat"><strong>{{ $students->where('group_id',$a->group_id)->count() }}</strong>{{ $en?'Students':'طلاب' }}</div>
-<div class="stat"><strong>{{ $submissions->where('assignment_id',$a->id)->count() }}</strong>{{ $en?'Submitted':'سلّموا' }}</div></div>
+<div class="stats"><div class="stat"><strong>{{ $listedStudents->count() }}</strong>{{ $en?'Students':'طلاب' }}</div>
+<div class="stat"><strong>{{ $submissions->where('assignment_id',$a->id)->whereIn('student_id',$listedStudents->pluck('id'))->count() }}</strong>{{ $en?'Submitted':'سلّموا' }}</div></div>
 <div class="wide"><table><tr><th>{{ $en?'Student':'الطالب' }}</th><th>{{ $en?'Status':'الحالة' }}</th><th>{{ $en?'Score':'الدرجة' }}</th></tr>
-@foreach($students->where('group_id',$a->group_id) as $s)
-@php $sub=$submissions->where('assignment_id',$a->id)->firstWhere('student_id',$s->id); @endphp
-@php $attempt=$attemptSummary->get($a->id.':'.$s->id); @endphp
-<tr><td>{{ $s->name }}</td><td>{{ $sub?($en?'Submitted':'تم التسليم'):($en?'Pending':'لم يسلّم') }}</td>
+@foreach($listedStudents as $st)
+@php $sub=$submissions->where('assignment_id',$a->id)->firstWhere('student_id',$st->id); $attempt=$attemptSummary->get($a->id.':'.$st->id); @endphp
+<tr><td>{{ $st->name }}</td><td>{{ $sub?($en?'Submitted':'تم التسليم'):($en?'Pending':'لم يسلّم') }}</td>
 <td>{{ $sub?$sub->score.' / '.$sub->total:'—' }}
 @if($attempt)<br><small class="muted">{{ $en?'Attempts':'المحاولات' }}: {{ $attempt->attempts_count }} · {{ $en?'Best':'أفضل' }}: {{ $attempt->best_score }}</small>@endif
 </td></tr>
 @endforeach</table></div></div>
-@endforeach
+@endif
+@empty
+<div class="card"><p class="muted">{{ $en?'No published homework or quizzes match these filters.':'لا توجد واجبات أو اختبارات منشورة مطابقة للفلاتر.' }}</p></div>
+@endforelse
 @endif
 </x-homework-layout>
