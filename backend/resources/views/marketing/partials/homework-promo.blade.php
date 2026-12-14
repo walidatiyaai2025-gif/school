@@ -16,17 +16,17 @@
    <p class="hw-promo-lead"><span {!! 'data-i18n-ar="'.e($ar['lead']).'" data-i18n-en="'.e($en['lead']).'"' !!}>{{ $copy['lead'] }}</span></p>
    <ol class="hw-promo-steps">
     @foreach([1,2,3] as $number)
-    <li><span class="hw-promo-count">{{ $number }}</span><div><strong><span {!! 'data-i18n-ar="'.e($ar['step{{ $number }}']).'" data-i18n-en="'.e($en['step{{ $number }}']).'"' !!}>{{ $copy['step'.$number] }}</span></strong><p><span {!! 'data-i18n-ar="'.e($ar['detail{{ $number }}']).'" data-i18n-en="'.e($en['detail{{ $number }}']).'"' !!}>{{ $copy['detail'.$number] }}</span></p></div></li>
+    <li><span class="hw-promo-count">{{ $number }}</span><div><strong><span {!! 'data-i18n-ar="'.e($ar['step'.$number]).'" data-i18n-en="'.e($en['step'.$number]).'"' !!}>{{ $copy['step'.$number] }}</span></strong><p><span {!! 'data-i18n-ar="'.e($ar['detail'.$number]).'" data-i18n-en="'.e($en['detail'.$number]).'"' !!}>{{ $copy['detail'.$number] }}</span></p></div></li>
     @endforeach
    </ol>
    <div class="hw-promo-types"><strong><span {!! 'data-i18n-ar="'.e($ar['types']).'" data-i18n-en="'.e($en['types']).'"' !!}>{{ $copy['types'] }}</span></strong><div class="hw-promo-chips">
      @foreach(['mcq','tf','matching','ordering'] as $type)
-     <span class="hw-promo-chip"><span {!! 'data-i18n-ar="'.e($ar[$type]).'" data-i18n-en="'.e($en['mcq']).'"' !!}>{{ $copy[$type] }}</span></span>
+     <span class="hw-promo-chip"><span {!! 'data-i18n-ar="'.e($ar[$type]).'" data-i18n-en="'.e($en[$type]).'"' !!}>{{ $copy[$type] }}</span></span>
      @endforeach
    </div></div>
    <div class="hw-promo-actions">
-     <a class="hw-promo-button" href="{{ $signupUrl }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3 2.5 7 2.5 10 0v-5M21 8v7"/></svg><span><span {!! 'data-i18n-ar="'.e($ar['primary']).'" data-i18n-en="'.e($en['primary']).'"' !!}>{{ $copy['primary'] }}</span></span></a>
-     <a class="hw-promo-signin" href="{{ $loginUrl }}"><span {!! 'data-i18n-ar="'.e($ar['secondary']).'" data-i18n-en="'.e($en['secondary']).'"' !!}>{{ $copy['secondary'] }}</span> <span aria-hidden="true">↗</span></a>
+     <a class="hw-promo-button" href="{{ $signupUrl }}" data-homework-auth="signup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3 2.5 7 2.5 10 0v-5M21 8v7"/></svg><span><span {!! 'data-i18n-ar="'.e($ar['primary']).'" data-i18n-en="'.e($en['primary']).'"' !!}>{{ $copy['primary'] }}</span></span></a>
+     <a class="hw-promo-signin" href="{{ $loginUrl }}" data-homework-auth="login"><span {!! 'data-i18n-ar="'.e($ar['secondary']).'" data-i18n-en="'.e($en['secondary']).'"' !!}>{{ $copy['secondary'] }}</span> <span aria-hidden="true">↗</span></a>
    </div>
    <p class="hw-promo-note"><span {!! 'data-i18n-ar="'.e($ar['note']).'" data-i18n-en="'.e($en['note']).'"' !!}>{{ $copy['note'] }}</span></p>
   </div>
