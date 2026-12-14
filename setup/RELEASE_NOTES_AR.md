@@ -1,3 +1,25 @@
+# School PDF Web v1.1.18 — المدرس وولي الأمر وواجبات Excel واللغات
+
+## العربية
+- إضافة مساحة تسويقية متجاوبة لرحلة **المدرس / ولي الأمر → قالب أسئلة Excel → تعبئة اختيارية بمساعدة أدوات ذكاء اصطناعي خارجية → مراجعة واستيراد بنك الأسئلة → إنشاء واجب أو تدريب → مشاركة رابط الطالب**.
+- توضيح أن School PDF **أداة لبناء وإرسال التدريبات** وليس بنكًا جاهزًا لأسئلة من داخل التطبيق، وأن استخدام ChatGPT خارجي واختياري ولا يغني عن مراجعة الإجابات.
+- زر تسجيل واضح بأيقونة قبعة التخرج في الهيدر وصفحات المحتوى، يصل إلى حساب المدرس التعليمي الموجود بالفعل (يستخدمه ولي الأمر كذلك) بدون تعديل صلاحيات Super Admin.
+- عرض أربعة أنواع أسئلة يدعمها المحرك الحالي: اختيار من متعدد، صح أو خطأ، وصل عمودين، وترتيب الجمل؛ مع نماذج رسومية توضح Excel → AI → Question Bank → Homework.
+- تعريب وترجمة الرسائل التسويقية الجديدة للغات موقع School PDF الأربع عشرة، مع بقاء بوابة حسابات المدرسين عربية/إنجليزية في هذا الإصدار.
+- إصدار ويب **1.1.18** يتضمن Setup ZIP نظيفًا و**Update ZIP موقّعًا من 1.1.17 إلى 1.1.18**. ليس تحديثًا لتطبيق Android، ولا يضيف توليد أسئلة آلي داخل السيرفر.
+
+## English
+- Responsive, localized educator/parent onboarding and a truthful Excel → optional external AI → reviewed question import → shareable homework flow on the public homepages.
+- Prominent teacher/parent registration CTA, the four supported interactive question types, and functional account entry links.
+- Signed administrator ZIP update **1.1.17 → 1.1.18**. The student and educator portals remain operationally Arabic/English; AI completion is external and requires human review.
+
+## Production acceptance
+Only distribute the final GitHub Actions **VERIFIED** update after Ed25519 trust-key continuity, SHA-256 validation, real previous-version 1.1.17 Setup-to-1.1.18 Update CI test, clean Setup ZIP installation, data/upload retention and backup/recovery checks pass on the same final commit. Never overwrite the installed site with a Setup ZIP, and do not claim a live cPanel deployment before the administrator actually installs the Update ZIP.
+
+---
+
+## Previous: v1.1.17
+
 # School PDF Web v1.1.17 — إصلاح زر فتح واجبات الطالب في التطبيق
 
 ## العربية
