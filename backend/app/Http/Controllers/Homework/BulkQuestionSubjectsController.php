@@ -64,7 +64,7 @@ final class BulkQuestionSubjectsController
     private function rows(array $filters, bool $lock = false)
     {
         $query = $this->matching($filters)->orderBy('id')
-            ->select('id', 'subject_id', 'body', 'category');
+            ->select('id', 'subject_id', 'body', 'category', 'tags');
         if ($lock) {
             $query->lockForUpdate();
         }
@@ -74,7 +74,7 @@ final class BulkQuestionSubjectsController
     private function fingerprint($rows): string
     {
         return hash('sha256', $rows->map(
-            fn ($row) => $row->id.':'.($row->subject_id === null ? 'NULL' : $row->subject_id)
+            fn ($row) => implode(':', [$row->id, $row->subject_id === null ? 'NULL' : $row->subject_id, hash('sha256', $row->category.'|'.$row->tags.'|'.$row->body)])
         )->implode('|'));
     }
 
