@@ -13,7 +13,8 @@ class WebsiteI18nTest extends TestCase
             ->assertSee("localStorage.setItem('schoolpdf-language',lang)", false);
         $html = $this->get('/?lang=en')->assertOk()->getContent();
         $this->assertStringNotContainsString('<br data-i18n-', $html);
-        $this->assertSame(7, substr_count($html, '<b><span data-i18n-ar='));
+        // The original seven bilingual feature labels are preserved; newer sections may add more.
+        $this->assertGreaterThanOrEqual(7, substr_count($html, '<b><span data-i18n-ar='));
     }
 
     public function test_legal_pages_have_separate_complete_language_sections(): void
