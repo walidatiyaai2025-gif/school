@@ -134,8 +134,10 @@ class TeacherController {
   $items=DB::table('homework_items')->whereIn('assignment_id',$assignments->pluck('id'))->get();
   $submissions=DB::table('homework_submissions')->whereIn('assignment_id',$assignments->pluck('id'))->get();
   [$resultGroupId,$resultStudentId,$resultAssignmentId]=$this->resultFilters($r,$groups,$students,$assignments);
+  $resultStudentGroupId=$resultStudentId?(int)$students->firstWhere('id',$resultStudentId)->group_id:0;
   $resultAssignments=$assignments->whereNotNull('published_at')->filter(
    fn($a)=>(!$resultGroupId || (int)$a->group_id===$resultGroupId)
+    && (!$resultStudentGroupId || (int)$a->group_id===$resultStudentGroupId)
     && (!$resultAssignmentId || (int)$a->id===$resultAssignmentId));
   $resultStudents=$students->filter(fn($st)=>(!$resultGroupId || (int)$st->group_id===$resultGroupId)
    && (!$resultStudentId || (int)$st->id===$resultStudentId));
@@ -192,7 +194,7 @@ class TeacherController {
    fputcsv($file,['Group','Student','Assignment','Type','Status','Latest score','Total','Best score','Attempts','Submitted at']);
    $safe=function($value):string{
     $value=(string)($value??'');
-    return preg_match('/^[=+@\\-\\t\\r]/u',$value)?"'".$value:$value;
+    return preg_match('/^\\s*[=+@-]/u',$value)?"'".$value:$value;
    };
    foreach($query->cursor() as $row){
     fputcsv($file,[$safe($row->group_name),$safe($row->student_name),
