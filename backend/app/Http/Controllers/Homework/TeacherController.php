@@ -395,7 +395,7 @@ class TeacherController {
    $students=DB::table('homework_students')->where('group_id',$a->group_id)
     ->whereNotIn('id',DB::table('homework_submissions')
      ->where('assignment_id',$assignment)->select('student_id'))
-    ->orderBy('id')->get(['id']);
+    ->orderBy('id')->lockForUpdate()->get(['id']);
    $created=0;$recipients=[];$now=now();$notices=[];
    foreach($students as $student) {
     $record=DB::table('homework_reminders')->where('assignment_id',$assignment)
