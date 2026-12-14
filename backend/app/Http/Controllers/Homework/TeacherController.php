@@ -99,7 +99,7 @@ class TeacherController {
    if(ctype_digit($search))$filteredQuery->where('id',(int)$search);
    else $filteredQuery->where('body','like','%'.$search.'%');
   }
-  if($subjectFilter!=='')$filteredQuery->where('subject_id',HomeworkSubjects::resolve((int)$teacher,$subjectFilter));
+  if($subjectFilter!=='')HomeworkSubjects::scopeQuestions($filteredQuery,HomeworkSubjects::resolve((int)$teacher,$subjectFilter));
   if($category!=='')$filteredQuery->where('category',$category);
   if($tag!=='')$filteredQuery->whereJsonContains('tags',$tag);
   if($questionType!=='')$filteredQuery->where('type',$questionType);

@@ -110,8 +110,8 @@ class AssignmentEditorController {
         // Resolve against this teacher only. Never trust IDs passed by the page.
         $manual=collect();
         if($manualIds) {
-            $manual=DB::table('homework_bank_questions')->where('teacher_id',$teacher)
-                ->where('subject_id',$subjectId)->whereIn('id',$manualIds)->get()->keyBy('id');
+            $manual=HomeworkSubjects::scopeQuestions(DB::table('homework_bank_questions')->where('teacher_id',$teacher),$subjectId)
+                ->whereIn('id',$manualIds)->get()->keyBy('id');
             if($manual->count()!==count($manualIds)) {
                 throw ValidationException::withMessages([
                     'question_ids'=>'Invalid question selection / سؤال غير مسموح.',

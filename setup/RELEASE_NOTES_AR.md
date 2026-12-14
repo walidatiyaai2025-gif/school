@@ -7,6 +7,7 @@
 - شاشة حل الواجبات والاختبارات تعرض سؤالاً واحداً في كل مرة، مع أزرار السابق والتالي، مؤشر تقدم، وعدّاد الأسئلة المجابة والمتبقية، ودعم السحب يمين/يسار في Flutter.
 - نافذة نتائج بعد التسليم تعرض الدرجة، أعلى درجة، عدد المحاولات، سجل كل محاولة ومراجعة الإجابات.
 - كل محاولة Retake تُظهر ترتيب أسئلة مختلفًا عن المحاولة السابقة عندما يحتوي الواجب على سؤالين فأكثر، مع ثبات ترتيب الأسئلة أثناء المحاولة وحفظ الدرجات السابقة.
+- إصلاح تصحيح Matching (وصل العمودين): منح درجات جزئية متناسبة مع كل زوج صحيح، مع دعم درجتين عشريتين وحفظهما في سجل المحاولات، وإظهار عدد الأزواج الصحيحة داخل نافذة مراجعة النتائج. سؤال ترتيب الجمل يظل بنظام الدرجة الكاملة فقط. درجات المحاولات التاريخية لا تُعدَّل تلقائيًا حفاظًا على سلامة السجل الأكاديمي.
 - ترقية ويب موقّعة من **1.1.18 إلى 1.1.19** فقط بعد نجاح اختبارات التثبيت النظيف والتحديث الحقيقي والنسخ الاحتياطي والاسترجاع على نفس Commit.
 - تطبيق Android الجديد **1.1.10+19** يحتاج AAB موقّعًا بمفتاح Google Play الحالي قبل رفعه إلى المتجر. لا ترفع ملفًا غير موقّع.
 
@@ -16,6 +17,7 @@
 - Published assignments can be reclassified while preserving immutable grading snapshots and student attempt history.
 - Student web/Flutter flows select a subject first, then navigate one question at a time with progress and previous/next controls.
 - Each retake produces a new question order, stable during the attempt; grading remains keyed by immutable question IDs.
+- Matching now awards proportional partial marks for each correct pair, storing two-decimal scores and showing earned pairs in results. Ordering stays all-or-nothing. Historical results are preserved and not silently regraded.
 - Results modal shows latest/best score, total attempts, all attempt scores and answer review.
 - Release **1.1.19** requires exact-signer trusted signed ZIP from verified **1.1.18** production base; do not use Setup ZIP on an installed site.
 

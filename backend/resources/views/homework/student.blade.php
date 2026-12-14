@@ -71,7 +71,7 @@ function schoolpdfSelectSubject(button){
 <dialog id="schoolpdf-results-modal" aria-labelledby="schoolpdf-results-title" style="max-width:620px;width:calc(100% - 30px);max-height:85vh;overflow:auto;border:0;border-radius:18px;padding:22px;box-shadow:0 18px 55px #102b4b55">
  <h2 id="schoolpdf-results-title">{{ $en?'Quiz results':'نتائج الواجب والاختبار' }}</h2>
  <h3>{{ $en?'Latest grade':'الدرجة الأخيرة' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</h3>
- <p><span class="tag">{{ $en?'Best':'الأفضل' }}: {{ $assignment['best_score'] }} / {{ $assignment['submitted']['total'] }}</span>
+ <p><span class="tag">{{ $en?'Best grade':'أفضل درجة' }}: {{ $assignment['best_score'] }} / {{ $assignment['submitted']['total'] }}</span>
  <span class="tag">{{ $en?'Total attempts':'إجمالي المحاولات' }}: {{ $assignment['attempts_count'] }}</span></p>
  <h3>{{ $en?'Your previous attempts':'سجل محاولاتك السابقة' }}</h3>
  <div class="wide"><table><tr><th>#</th><th>{{ $en?'Result':'النتيجة' }}</th><th>{{ $en?'Date':'التاريخ' }}</th></tr>
