@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Homework;
 
 use App\Services\HomeworkSessions;
 use App\Services\HomeworkInteractiveQuestions;
+use App\Services\HomeworkQuestionOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
@@ -71,7 +72,7 @@ class StudentController {
    ->orderBy('attempt_number')->get(['attempt_number','score','total','submitted_at']);
   $canSubmit=(!$submission||(bool)$a->allow_retakes) &&
    (!$a->due_at || now()->lessThanOrEqualTo($a->due_at));
-  $rows=$this->items($a);
+  $rows=HomeworkQuestionOrder::arrange($this->items($a),(int)$s->id,(int)$id,$attempts->count()+1);
   if($submission){
    // Preserve current released API contract: old Android builds use
    // correct_index for submitted homework review.
