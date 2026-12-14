@@ -1,3 +1,24 @@
+# School PDF Dashboard v1.1.22 + Android v1.1.11 (Build 20)
+
+## العربية
+- تطبيق الطالب: تحت كل واجب ملخص واضح بعدد المحاولات والنتيجة الأخيرة وأفضل درجة، وأيقونة لعرض نتيجة كل محاولة في نافذة تفاصيل.
+- شاشة الإجابة: أزرار بسهم وعناوين صريحة «السؤال السابق» و«السؤال التالي» مع الحفاظ على تقدم الطالب وإمكانية العودة.
+- أيقونة PDF على كل واجب: إنتاج ملف A4 قابل للطباعة أو المشاركة من الهاتف، يدعم العربية والإنجليزية والاختيار من متعدد والوصل والترتيب، **بدون نموذج الإجابة أو بيانات دخول الطالب**.
+- لوحة المدرس: أيقونة تذكير لكل واجب منشور لم يسلّمه بعض الطلاب؛ ينشئ تنبيهًا داخل التطبيق فقط لغير المسلّمين، ويرسل Push للموافقين عليه عند تشغيل Queue/FCM. يمنع التذكير المتكرر لنفس الطالب خلال ٢٤ ساعة، ولا يغير الدرجات.
+- لوحة Super Admin: صفحة Mobile App Updates لتحديد النسخة المنشورة رسميًا في Google Play أو Apple App Store، وحد الدعم الأدنى، ورابط المتجر المعتمد. يمنع تفعيل Force Update قبل تأكيد النشر بالمتجر.
+- Android: استخدام Google Play In-App Updates للتحقق من وجود تحديث فعلي عند تشغيل التطبيق أو عودته للواجهة، وإظهار نافذة التحديث والانتقال للمتجر. عدم الاتصال أو اختبار APK غير المنشور لا يعطل أدوات PDF المحلية.
+- تحديث لوحة الإدارة ZIP **1.1.21 → 1.1.22** باستخدام مفتاح توقيع إنتاج مطابق للإصدار السابق، واختبارات التثبيت والتحديث والاسترجاع وحفظ قاعدة البيانات والملفات.
+- تطبيق Google Play **1.1.11+20** يتطلب AAB موقّعًا باعتماد مفتاح Google Play ونجاح اختبارات Android/iOS. لا تفعل إجبار تحديث البناء ٢٠ حتى يكون متاحًا فعلًا في المتجر.
+
+## English
+- Student homework cards show attempt count, latest/best grades, full attempt-history dialog, explicit Previous question / Next question actions, and answer-free printable/shareable PDF worksheets.
+- Teacher can remind non-submitters only, with durable one-per-24h per-student control, in-app notices and opt-in FCM.
+- Super Admin can manage a validated official-store update policy with confirmed publication gate. Android checks official Play Core API for actually available updates.
+- Dashboard signed ZIP upgrade is **1.1.21 → 1.1.22**; Android AAB is **1.1.11+20**. Production artifacts require CI on the same final source commit.
+- A system update does not itself publish the mobile app to Google Play or change an already installed website.
+
+## Previous: v1.1.21
+
 # School PDF Web v1.1.21 — Bulk Assign Question Subjects by Category or Tag
 
 ## العربية
