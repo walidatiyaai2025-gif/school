@@ -401,6 +401,8 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     final previous=submitted is Map ? submitted['answers'] as Map? : null;
     final canSubmit=current['can_submit'] == true || (submitted==null && current['can_submit']!=false);
     final attempts=(current['attempts'] as List?)??[];
+    final answered=questions.where((q)=>_completeAnswer(q)).length;
+    final position=questions.isEmpty?0:_questionIndex.clamp(0,questions.length-1);
     return ListView(padding:const EdgeInsets.all(14),children:[
       Row(children:[
         IconButton(onPressed:(){setState(()=>detail=null);refresh();},
@@ -412,6 +414,24 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Text(
           labelText('المدرس يسمح بأكثر من محاولة','Teacher allows multiple attempts'),
           style:const TextStyle(color:Brand.green,fontWeight:FontWeight.bold))),
+      if(canSubmit && questions.isNotEmpty)...[
+        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+          Text(labelText('السؤال ','Question ')+
+            (position+1).toString()+' / '+questions.length.toString(),
+            style:const TextStyle(fontWeight:FontWeight.bold)),
+          Text(labelText('تم: ','Answered: ')+answered.toString()+
+            labelText(' · باقي: ',' · Remaining: ')+(questions.length-answered).toString()),
+        ]),
+        const SizedBox(height:6),
+        LinearProgressIndicator(value:questions.isEmpty?0:answered/questions.length),
+        const SizedBox(height:8),
+      ],
+      if(submitted is Map)TextButton.icon(
+        onPressed:()=>showResultPopup({
+          'score':submitted['score'],'total':submitted['total']
+        },current),
+        icon:const Icon(Icons.assessment_outlined),
+        label:Text(labelText('عرض كل النتائج','View all results'))),
       if(submitted is Map)Card(child:Padding(padding:const EdgeInsets.all(12),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(labelText('آخر درجة: ','Latest score: ')+
@@ -454,8 +474,17 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
           labelText('جاوب على جميع الأسئلة للتسليم.',
             'Answer all questions before submitting.'),
         style:const TextStyle(color:Brand.muted)))),
-      for(int i=0;i<questions.length;i++)
-        Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
+      if(canSubmit && questions.isNotEmpty)
+        Builder(builder:(context){
+          final i=position;
+          return GestureDetector(
+            onHorizontalDragEnd:(details){
+              final velocity=details.primaryVelocity??0;
+              if(velocity.abs()<180)return;
+              final forward=widget.english?velocity<0:velocity>0;
+              setState(()=>_questionIndex=(position+(forward?1:-1)).clamp(0,questions.length-1));
+            },
+            child:Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text((i+1).toString()+'. '+questions[i]['body'].toString(),
               style:const TextStyle(fontWeight:FontWeight.bold)),
@@ -546,8 +575,20 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
                       answers[questions[i]['id'].toString()]=value);
                   } : null,
                 ),
-          ]))),
-      if(canSubmit)FilledButton(onPressed:busy?null:submit,
+          ]))));}),
+      if(canSubmit && questions.length>1)Row(children:[
+        OutlinedButton.icon(
+          onPressed:position>0?()=>setState(()=>_questionIndex=position-1):null,
+          icon:const Icon(Icons.arrow_back),
+          label:Text(labelText('السابق','Previous'))),
+        const Spacer(),
+        if(position<questions.length-1)FilledButton.icon(
+          onPressed:()=>setState(()=>_questionIndex=position+1),
+          icon:const Icon(Icons.arrow_forward),
+          label:Text(labelText('التالي','Next'))),
+      ]),
+      if(canSubmit && questions.isNotEmpty && position==questions.length-1)
+        FilledButton(onPressed:busy?null:submit,
         child:Text(submitted is Map ?
           labelText('تسليم محاولة جديدة','Submit another attempt') :
           labelText('تسليم الواجب','Submit homework'))),
