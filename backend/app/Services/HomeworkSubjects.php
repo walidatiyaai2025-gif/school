@@ -6,6 +6,14 @@ use Illuminate\Validation\ValidationException;
 
 /** Teacher-owned subjects. Legacy clients without a subject use General. */
 final class HomeworkSubjects {
+    /** Null subject values inserted by older clients are legacy General questions. */
+    public static function scopeQuestions(\Illuminate\Database\Query\Builder $query, int $subjectId): \Illuminate\Database\Query\Builder {
+        $isGeneral=DB::table('homework_subjects')->where('id',$subjectId)->where('name','General')->exists();
+        return $query->where(function($q)use($subjectId,$isGeneral){
+            $q->where('subject_id',$subjectId);
+            if($isGeneral)$q->orWhereNull('subject_id');
+        });
+    }
     public static function resolve(int $teacher, mixed $subjectId): int {
         if ($subjectId !== null && $subjectId !== '') {
             $id=(int)$subjectId;
