@@ -1,4 +1,5 @@
 <x-homework-layout :lang="$lang" title="School PDF — Student Homework">
+<style>[hidden] { display:none !important; }</style>
 @php $en=$lang==='en'; @endphp
 @if($screen==='login')
 <div class="card" style="max-width:460px;margin:45px auto">
