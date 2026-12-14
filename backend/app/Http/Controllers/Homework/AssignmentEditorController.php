@@ -122,7 +122,7 @@ class AssignmentEditorController {
             if(!isset($exclude[$id]))$selected[$id]=$manual[$id];
         }
         if($categories || $tags) {
-            $q=DB::table('homework_bank_questions')->where('teacher_id',$teacher)->where('subject_id',$subjectId)
+            $q=HomeworkSubjects::scopeQuestions(DB::table('homework_bank_questions')->where('teacher_id',$teacher),$subjectId)
                 ->where(function($builder)use($categories,$tags){
                     if($categories)$builder->whereIn('category',$categories);
                     foreach($tags as $tag)$builder->orWhereJsonContains('tags',$tag);
