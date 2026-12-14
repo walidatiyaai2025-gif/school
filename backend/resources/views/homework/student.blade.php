@@ -124,7 +124,7 @@ function schoolpdfSelectSubject(button){
  @if($assignment['submitted'])
  <p class="muted">{{ $en?'Your next submission will be saved as an additional attempt; previous grades remain in your history.':'تسليمك القادم هيتسجل كمحاولة جديدة، وكل الدرجات السابقة هتفضل محفوظة.' }}</p>
  @endif
- <form id="schoolpdf-quiz-form" method="post" action="{{ route('homework.student.submit',$assignment['id']) }}">@csrf
+ <form id="schoolpdf-quiz-form" novalidate method="post" action="{{ route('homework.student.submit',$assignment['id']) }}">@csrf
  <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0">
   <strong>{{ $en?'Question':'السؤال' }} <span id="schoolpdf-quiz-position">1</span> / {{ count($assignment['questions']) }}</strong>
   <span class="tag">{{ $en?'Answered':'تمت الإجابة' }}: <span id="schoolpdf-quiz-answered">0</span> / {{ count($assignment['questions']) }}</span>
@@ -193,7 +193,10 @@ function schoolpdfSelectSubject(button){
    const radios=panel.querySelectorAll('input[type="radio"]');
    if(radios.length)return Array.from(radios).some(r=>r.checked);
    const selects=panel.querySelectorAll('select');
-   if(selects.length)return Array.from(selects).every(s=>s.value!=='');
+   if(selects.length){
+     const values=Array.from(selects).map(s=>s.value);
+     return values.every(value=>value!=='')&&new Set(values).size===values.length;
+   }
    return true;
  };
  const progress=function(){
