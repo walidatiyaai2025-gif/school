@@ -29,6 +29,8 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   int _loginGeneration=0;
   Map<String,dynamic>? me,detail;
   List<dynamic> assignments=[],notices=[];
+  int? selectedSubject;
+  int _questionIndex=0;
   final Map<String,dynamic> answers={};
   String labelText(String ar,String en)=>widget.english?en:ar;
 
@@ -89,6 +91,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     token=null;
     if(mounted)setState((){
       me=null;detail=null;assignments=[];notices=[];answers.clear();
+      selectedSubject=null;_questionIndex=0;
       error=replaced?labelText('تم تسجيل الدخول من جهاز أو متصفح آخر؛ انتهت جلستك هنا.',
        'A new login on another device ended this session.'):null;
     });
@@ -178,7 +181,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Future<void> openAssignment(int id) async {
     setState((){busy=true;error=null;});
     try{final d=await request('/assignments/'+id.toString());
-      if(mounted)setState((){detail=d;answers.clear();});}
+      if(mounted)setState((){detail=d;answers.clear();_questionIndex=0;});}
     on SessionReplaced{}
     catch(_){if(mounted)setState(()=>error=labelText('تعذر فتح الواجب.','Failed to open homework.'));}
     finally{if(mounted)setState(()=>busy=false);}
@@ -228,23 +231,77 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Future<void> submit() async {
     if(detail==null||busy)return;
     final questions=(detail!['questions'] as List?)??[];
-    if(answers.length!=questions.length||
-        questions.any((q)=>!_completeAnswer(q))){setState(()=>error=labelText(
-      'جاوب على جميع الأسئلة من غير تكرار في الوصل والترتيب.',
-      'Complete all answers; do not repeat matching/order positions.'));return;}
+    final missing=questions.indexWhere((q)=>!_completeAnswer(q));
+    if(missing>=0){setState((){
+      _questionIndex=missing;
+      error=labelText('جاوب على جميع الأسئلة من غير تكرار في الوصل والترتيب.',
+        'Complete all answers; do not repeat matching/order positions.');
+    });return;}
     setState((){busy=true;error=null;});
     try{
       final id=detail!['id'] as int;
-      await request('/assignments/'+id.toString()+'/submit',method:'POST',
+      final result=await request('/assignments/'+id.toString()+'/submit',method:'POST',
         payload:{'answers':answers});
       final latest=await request('/assignments/'+id.toString());
-      if(mounted)setState((){detail=latest;answers.clear();});
+      if(mounted)setState((){detail=latest;answers.clear();_questionIndex=0;});
       await refresh();
+      if(mounted)await showResultPopup(result,latest);
     }on SessionReplaced{}
     catch(_){if(mounted)setState(()=>error=labelText(
       'فشل التسليم أو تم تسليم الواجب بالفعل.',
       'Submission failed or was already submitted.'));}
     finally{if(mounted)setState(()=>busy=false);}
+  }
+  Future<void> showResultPopup(Map<String,dynamic> result,Map<String,dynamic> current) async {
+    if(!mounted)return;
+    final attempts=(current['attempts'] as List?)??[];
+    final submitted=current['submitted'] is Map ? (current['submitted'] as Map) : null;
+    final questions=(current['questions'] as List?)??[];
+    final previous=submitted?['answers'] as Map?;
+    await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
+      title:Text(labelText('نتيجة الواجب / الاختبار','Homework / quiz results')),
+      content:SizedBox(width:440,child:SingleChildScrollView(child:Column(
+        mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(labelText('درجتك: ','Your score: ')+
+            result['score'].toString()+' / '+result['total'].toString(),
+            style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:Brand.navy)),
+          const SizedBox(height:8),
+          Text(labelText('أفضل درجة: ','Best: ')+
+            (current['best_score']??result['score']).toString()+' / '+result['total'].toString()),
+          Text(labelText('إجمالي المحاولات: ','Attempts: ')+
+            (current['attempts_count']??attempts.length).toString()),
+          const Divider(),
+          Text(labelText('كل المحاولات','All attempt results'),
+            style:const TextStyle(fontWeight:FontWeight.bold)),
+          for(final attempt in attempts)ListTile(dense:true,
+            title:Text(labelText('محاولة ','Attempt ')+attempt['attempt_number'].toString()+
+              ': '+attempt['score'].toString()+' / '+attempt['total'].toString()),
+            subtitle:Text((attempt['submitted_at']??'').toString())),
+          if(submitted!=null)ExpansionTile(
+            title:Text(labelText('مراجعة إجابات آخر محاولة','Review latest answers')),
+            children:[
+              for(final q in questions)ListTile(
+                dense:true,title:Text(q['body'].toString()),
+                subtitle:Text(
+                  (q['type']=='matching' && current['matching_breakdown'] is Map &&
+                      (current['matching_breakdown'] as Map)[q['id'].toString()] is Map
+                    ? (() {
+                        final part=(current['matching_breakdown'] as Map)[q['id'].toString()] as Map;
+                        return labelText('أزواج صحيحة: ','Correct pairs: ')+
+                          part['correct_pairs'].toString()+' / '+part['total_pairs'].toString()+
+                          labelText(' · درجة: ',' · Points: ')+
+                          part['awarded'].toString()+' / '+part['possible'].toString()+'\n';
+                      })()
+                    : '')+
+                  labelText('إجابتك: ','Your answer: ')+
+                  _reviewAnswer(q,previous?[q['id'].toString()],correct:false)+
+                  labelText('\nالصحيح: ','\nCorrect: ')+
+                  _reviewAnswer(q,null,correct:true))),
+            ]),
+        ]))),
+      actions:[TextButton(onPressed:()=>Navigator.of(dialogContext).pop(),
+        child:Text(labelText('إغلاق','Close')))],
+    ));
   }
   Future<void> enableNotifications() async {
     final granted=await widget.notifications.requestPermission();
@@ -279,10 +336,18 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
             textAlign:TextAlign.center,style:const TextStyle(
               fontSize:12,color:Brand.muted))
         ]))))));
-  Widget listView()=>RefreshIndicator(onRefresh:refresh,
+  Widget listView(){
+    final subjects=<int,String>{};
+    for(final item in assignments){
+      if(item is Map){
+        final id=item['subject_id'] is int ? item['subject_id'] as int : 0;
+        subjects[id]=(item['subject_name']??'General').toString();
+      }
+    }
+    return RefreshIndicator(onRefresh:refresh,
     child:ListView(padding:const EdgeInsets.all(14),children:[
       Row(children:[
-        Expanded(child:Text(labelText('واجباتي','My homework'),
+        Expanded(child:Text(labelText('المواد الدراسية','Subjects'),
           style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,
             color:Brand.navy))),
         TextButton(onPressed:signOut,child:Text(labelText('خروج','Sign out'))),
@@ -295,17 +360,40 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
           color:Brand.blue),title:Text(labelText('إشعارات الواجبات','Homework notifications')),
           trailing:TextButton(onPressed:enableNotifications,
             child:Text(labelText('تفعيل','Enable'))))),
-      for(final item in assignments)
-        Card(child:ListTile(leading:const Icon(Icons.assignment_outlined,
-          color:Brand.blue),title:Text(item['title'].toString()),
-          subtitle:Text(item['submitted']==true
-            ? labelText('آخر درجة: ','Latest score: ')+item['score'].toString()+' / '+item['total'].toString()+
-              labelText(' · أفضل: ',' · Best: ')+(item['best_score']??item['score']).toString()+
-              labelText(' · محاولات: ',' · Attempts: ')+(item['attempts_count']??1).toString()+
-              (item['can_retry']==true ? labelText(' · إعادة متاحة',' · Retry available') : '')
-            : labelText('موعد التسليم: ','Due: ')+(item['due_at']??'—').toString()),
-          trailing:const Icon(Icons.chevron_right),
-          onTap:()=>openAssignment(item['id'] as int))),
+      if(selectedSubject==null)...[
+        Text(labelText('اختر المادة لعرض واجباتها واختباراتها',
+          'Choose a subject to see its homework and quizzes')),
+        for(final entry in subjects.entries)
+          Card(child:ListTile(
+            leading:const Icon(Icons.menu_book_outlined,color:Brand.blue),
+            title:Text(entry.value),
+            subtitle:Text(
+              assignments.where((a)=>(a['subject_id'] is int ? a['subject_id'] : 0)==entry.key)
+                .length.toString()+' '+labelText('واجب / اختبار','assignments / quizzes')),
+            trailing:const Icon(Icons.chevron_right),
+            onTap:()=>setState(()=>selectedSubject=entry.key))),
+      ]else...[
+        Row(children:[
+          IconButton(onPressed:()=>setState(()=>selectedSubject=null),
+            icon:const Icon(Icons.arrow_back,color:Brand.blue)),
+          Expanded(child:Text(subjects[selectedSubject]??'General',
+            style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:Brand.navy))),
+        ]),
+        for(final item in assignments)
+          if((item['subject_id'] is int ? item['subject_id'] : 0)==selectedSubject)
+            Card(child:ListTile(leading:const Icon(Icons.assignment_outlined,
+              color:Brand.blue),
+              title:Text((item['kind']=='quiz'?labelText('اختبار: ','Quiz: '):
+                labelText('واجب: ','Homework: '))+item['title'].toString()),
+              subtitle:Text(item['submitted']==true
+                ? labelText('آخر درجة: ','Latest score: ')+item['score'].toString()+' / '+item['total'].toString()+
+                  labelText(' · أفضل: ',' · Best: ')+(item['best_score']??item['score']).toString()+
+                  labelText(' · محاولات: ',' · Attempts: ')+(item['attempts_count']??1).toString()+
+                  (item['can_retry']==true ? labelText(' · إعادة متاحة',' · Retry available') : '')
+                : labelText('موعد التسليم: ','Due: ')+(item['due_at']??'—').toString()),
+              trailing:const Icon(Icons.chevron_right),
+              onTap:()=>openAssignment(item['id'] as int))),
+      ],
       if(assignments.isEmpty)Padding(padding:const EdgeInsets.all(20),
         child:Text(labelText('لا توجد واجبات منشورة.','No published homework yet.'))),
       const SizedBox(height:15),
@@ -317,12 +405,14 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
           title:Text((notice[widget.english?'title_en':'title_ar']??'').toString()),
           subtitle:Text((notice[widget.english?'body_en':'body_ar']??'').toString())),
     ]));
+  }
   Widget quizView(){
     final current=detail!,questions=(current['questions'] as List?)??[];
     final submitted=current['submitted'];
     final previous=submitted is Map ? submitted['answers'] as Map? : null;
     final canSubmit=current['can_submit'] == true || (submitted==null && current['can_submit']!=false);
-    final attempts=(current['attempts'] as List?)??[];
+    final answered=questions.where((q)=>_completeAnswer(q)).length;
+    final position=questions.isEmpty?0:_questionIndex.clamp(0,questions.length-1);
     return ListView(padding:const EdgeInsets.all(14),children:[
       Row(children:[
         IconButton(onPressed:(){setState(()=>detail=null);refresh();},
@@ -334,50 +424,41 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Text(
           labelText('المدرس يسمح بأكثر من محاولة','Teacher allows multiple attempts'),
           style:const TextStyle(color:Brand.green,fontWeight:FontWeight.bold))),
-      if(submitted is Map)Card(child:Padding(padding:const EdgeInsets.all(12),
-        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(labelText('آخر درجة: ','Latest score: ')+
-            submitted['score'].toString()+' / '+submitted['total'].toString(),
-            style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),
-          const SizedBox(height:5),
-          Text(labelText('أفضل درجة: ','Best score: ')+
-            (current['best_score']??submitted['score']).toString()+
-            ' / '+submitted['total'].toString()),
-          Text(labelText('عدد المحاولات: ','Attempts: ')+
-            (current['attempts_count']??1).toString()),
-          if(attempts.isNotEmpty)ExpansionTile(
-            title:Text(labelText('سجل نتائج المحاولات','Attempt results history')),
-            children:[
-              for(final attempt in attempts)ListTile(
-                dense:true,
-                title:Text(labelText('المحاولة ','Attempt ')+
-                  attempt['attempt_number'].toString()+' · '+
-                  attempt['score'].toString()+' / '+attempt['total'].toString()),
-                subtitle:Text((attempt['submitted_at']??'').toString()),
-              ),
-            ]),
-          ExpansionTile(
-            title:Text(labelText('مراجعة إجابات المحاولة الأخيرة','Review latest answers')),
-            children:[
-              for(int i=0;i<questions.length;i++)ListTile(
-                title:Text(questions[i]['body'].toString()),
-                subtitle:Text(
-                  labelText('إجابتك: ','Your answer: ')+
-                  _reviewAnswer(questions[i],
-                    previous?[questions[i]['id'].toString()], correct:false)+
-                  labelText('\nالصحيح: ','\nCorrect: ')+
-                  _reviewAnswer(questions[i],null,correct:true)),
-              ),
-            ]),
-        ]))),
+      if(canSubmit && questions.isNotEmpty)...[
+        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+          Text(labelText('السؤال ','Question ')+
+            (position+1).toString()+' / '+questions.length.toString(),
+            style:const TextStyle(fontWeight:FontWeight.bold)),
+          Text(labelText('تم: ','Answered: ')+answered.toString()+
+            labelText(' · باقي: ',' · Remaining: ')+(questions.length-answered).toString()),
+        ]),
+        const SizedBox(height:6),
+        LinearProgressIndicator(value:questions.isEmpty?0:answered/questions.length),
+        const SizedBox(height:8),
+      ],
+      if(submitted is Map)TextButton.icon(
+        onPressed:()=>showResultPopup({
+          'score':submitted['score'],'total':submitted['total']
+        },current),
+        icon:const Icon(Icons.assessment_outlined),
+        label:Text(labelText('عرض كل النتائج','View all results'))),
       if(canSubmit)Card(child:Padding(padding:const EdgeInsets.all(12),child:Text(
         submitted is Map ? labelText('جاوب من جديد؛ المحاولة القديمة ودرجتها محفوظة.',
           'Answer again; previous attempts and grades are retained.') :
           labelText('جاوب على جميع الأسئلة للتسليم.',
             'Answer all questions before submitting.'),
         style:const TextStyle(color:Brand.muted)))),
-      for(int i=0;i<questions.length;i++)
-        Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
+      if(canSubmit && questions.isNotEmpty)
+        Builder(builder:(context){
+          final i=position;
+          return GestureDetector(
+            onHorizontalDragEnd:(details){
+              final velocity=details.primaryVelocity??0;
+              if(velocity.abs()<180)return;
+              final forward=widget.english?velocity<0:velocity>0;
+              setState(()=>_questionIndex=(position+(forward?1:-1)).clamp(0,questions.length-1));
+            },
+            child:Card(key:ValueKey(questions[i]['id']),child:Padding(padding:const EdgeInsets.all(12),child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text((i+1).toString()+'. '+questions[i]['body'].toString(),
               style:const TextStyle(fontWeight:FontWeight.bold)),
@@ -468,8 +549,20 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
                       answers[questions[i]['id'].toString()]=value);
                   } : null,
                 ),
-          ]))),
-      if(canSubmit)FilledButton(onPressed:busy?null:submit,
+          ]))));}),
+      if(canSubmit && questions.length>1)Row(children:[
+        OutlinedButton.icon(
+          onPressed:position>0?()=>setState(()=>_questionIndex=position-1):null,
+          icon:const Icon(Icons.arrow_back),
+          label:Text(labelText('السابق','Previous'))),
+        const Spacer(),
+        if(position<questions.length-1)FilledButton.icon(
+          onPressed:()=>setState(()=>_questionIndex=position+1),
+          icon:const Icon(Icons.arrow_forward),
+          label:Text(labelText('التالي','Next'))),
+      ]),
+      if(canSubmit && questions.isNotEmpty && position==questions.length-1)
+        FilledButton(onPressed:busy?null:submit,
         child:Text(submitted is Map ?
           labelText('تسليم محاولة جديدة','Submit another attempt') :
           labelText('تسليم الواجب','Submit homework'))),

@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Homework;
 
 use App\Services\HomeworkQuestionSpreadsheet;
+use App\Services\HomeworkSubjects;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -75,12 +76,15 @@ class QuestionBankImportController {
         }
     }
 
-    private function duplicates(int $teacher, array $records): array {
+    private function duplicates(int $teacher, array $records, int $subjectId): array {
         if (!$records) return [];
         $bodies = array_values(array_unique(array_column($records, 'body')));
         $existing = DB::table('homework_bank_questions')
             ->where('teacher_id', $teacher)
             ->whereIn('body', $bodies)
+            ->when(DB::table('homework_subjects')->where('id',$subjectId)->where('name','General')->exists(),
+                fn($q)=>$q->where(fn($s)=>$s->where('subject_id',$subjectId)->orWhereNull('subject_id')),
+                fn($q)=>$q->where('subject_id',$subjectId))
             ->get(['body', 'category', 'type']);
         $known = [];
         foreach ($existing as $q) {
@@ -97,10 +101,13 @@ class QuestionBankImportController {
     public function preview(Request $request, HomeworkQuestionSpreadsheet $sheet): RedirectResponse {
         $validated = $request->validate([
             'file' => ['required', 'file', 'max:3072'],
+            'subject_id' => 'nullable|integer|min:1',
         ]);
         $data = $sheet->parse($validated['file']);
         $teacher = (int) Auth::id();
-        $dupRows = $this->duplicates($teacher, $data['records']);
+        $subjectId=HomeworkSubjects::resolve($teacher,$validated['subject_id']??null);
+        $data['subject_id']=$subjectId;
+        $dupRows = $this->duplicates($teacher, $data['records'],$subjectId);
         foreach ($dupRows as $row) {
             $data['errors'][] = ['row' => $row,
                 'message' => 'Already present in your bank / السؤال موجود مسبقًا في بنكك.'];
@@ -130,6 +137,7 @@ class QuestionBankImportController {
         $lang = $request->session()->get('homework_lang', 'ar');
         return response()->view('homework.question-import-review', [
             'lang' => $lang, 'preview' => $preview,
+            'subjectName'=>DB::table('homework_subjects')->where('teacher_id',Auth::id())->where('id',$preview['subject_id']??0)->value('name'),
             'canConfirm' => count($preview['errors']) === 0 && count($preview['records']) > 0,
         ])->header('Cache-Control', 'no-store, private');
     }
@@ -146,12 +154,13 @@ class QuestionBankImportController {
                 ->withErrors(['file' => 'Fix all spreadsheet errors before confirming.']);
         }
         $teacher = (int) Auth::id();
+        $subjectId=HomeworkSubjects::resolve($teacher,$preview['subject_id']??null);
         // Recheck under a teacher row lock to serialize concurrent import
         // confirmations. All-or-nothing: never partially save a bad workbook.
-        DB::transaction(function () use ($teacher, $preview): void {
+        DB::transaction(function () use ($teacher, $preview,$subjectId): void {
             $owner = DB::table('users')->where('id', $teacher)->lockForUpdate()->first();
             if (!$owner || $owner->role !== 'teacher' || !$owner->is_active) abort(403);
-            if ($this->duplicates($teacher, $preview['records'])) {
+            if ($this->duplicates($teacher, $preview['records'],$subjectId)) {
                 throw ValidationException::withMessages(['file' =>
                     'Some questions were added since preview. Reload and review the Excel file.']);
             }
@@ -160,7 +169,7 @@ class QuestionBankImportController {
             foreach ($preview['records'] as $q) {
                 $insert[] = [
                     // NEVER use a teacher_id supplied by Excel or the browser.
-                    'teacher_id' => $teacher,
+                    'teacher_id' => $teacher,'subject_id'=>$subjectId,
                     'category' => $q['category'],
                     'tags' => json_encode($q['tags'], JSON_UNESCAPED_UNICODE),
                     'type' => $q['type'], 'body' => $q['body'],

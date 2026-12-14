@@ -18,6 +18,18 @@ $dueValue=$assignment->due_at ? \Illuminate\Support\Carbon::parse($assignment->d
   <div class="grid">
    <div><label>{{ $en?'Homework title':'عنوان الواجب' }}</label>
     <input name="title" required maxlength="160" value="{{ old('title',$assignment->title) }}"></div>
+   <div><label>{{ $en?'Subject':'المادة' }}</label>
+    <select name="subject_id" required>
+    @foreach($subjects as $s)<option value="{{ $s->id }}" {{ (int)old('subject_id',$assignment->subject_id)===(int)$s->id?'selected':'' }}>{{ $s->name }}</option>@endforeach
+    </select>
+    <small class="muted">{{ $en?'Changing the subject moves this assignment without deleting previous scores.':'تغيير المادة ينقل الواجب مع الحفاظ على النتائج السابقة.' }}</small>
+   </div>
+   <div><label>{{ $en?'Type':'النوع' }}</label>
+    <select name="kind">
+      <option value="homework" {{ old('kind',$assignment->kind??'homework')==='homework'?'selected':'' }}>{{ $en?'Homework':'واجب' }}</option>
+      <option value="quiz" {{ old('kind',$assignment->kind??'homework')==='quiz'?'selected':'' }}>{{ $en?'Quiz':'اختبار' }}</option>
+    </select>
+   </div>
    <div><label>{{ $en?'Due date (optional)':'موعد التسليم (اختياري)' }}</label>
     <input type="datetime-local" name="due_at" value="{{ old('due_at',$dueValue) }}"></div>
    <div>
@@ -55,6 +67,7 @@ $dueValue=$assignment->due_at ? \Illuminate\Support\Carbon::parse($assignment->d
 @if(!$published)
 <div class="card">
  <h2>{{ $en?'Replace draft question selection':'تعديل أسئلة مسودة الواجب' }}</h2>
+<p class="muted">{{ $en?'Only questions in the assignment subject are accepted.':'تُقبل فقط الأسئلة التابعة لمادة الواجب.' }}</p>
  <p class="muted">{{ $en?'Choose all questions from one or more categories or tags, or pick individuals. Exclusions override bulk selection. Saving replaces the draft question list only. Maximum 50.':'اختار تصنيفات أو تاجات كاملة أو أسئلة فردية، واستبعد اللي مش عايزه. حفظ القائمة يستبدل أسئلة المسودة فقط. الحد الأقصى ٥٠ سؤال.' }}</p>
  <form method="post" action="{{ route('homework.assignments.update.questions',$assignment->id) }}">
   @csrf @method('PATCH')

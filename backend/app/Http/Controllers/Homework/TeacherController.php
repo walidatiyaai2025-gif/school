@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Homework;
 
 use App\Models\User;
+use App\Services\HomeworkSubjects;
 use App\Jobs\SendHomeworkNotice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -58,6 +59,8 @@ class TeacherController {
  }
  public function dashboard(Request $r) {
   $lang=$this->language($r);$teacher=Auth::id();
+  HomeworkSubjects::resolve((int)$teacher,null);
+  $subjects=DB::table('homework_subjects')->where('teacher_id',$teacher)->orderBy('name')->get();
   $groups=DB::table('homework_groups')->where('teacher_id',$teacher)->orderByDesc('id')->get();
   $students=DB::table('homework_students')->whereIn('group_id',$groups->pluck('id'))->orderBy('name')->get();
   $ownQuestionBank=DB::table('homework_bank_questions')->where('teacher_id',$teacher);
@@ -80,6 +83,7 @@ class TeacherController {
   $category=trim((string)$r->query('category',''));
   $tag=trim((string)$r->query('tag',''));
   $questionType=trim((string)$r->query('type',''));
+  $subjectFilter=trim((string)$r->query('subject_id',''));
   $sort=trim((string)$r->query('sort','newest'));
   $minPoints=trim((string)$r->query('min_points',''));
   $maxPoints=trim((string)$r->query('max_points',''));
@@ -95,6 +99,7 @@ class TeacherController {
    if(ctype_digit($search))$filteredQuery->where('id',(int)$search);
    else $filteredQuery->where('body','like','%'.$search.'%');
   }
+  if($subjectFilter!=='')HomeworkSubjects::scopeQuestions($filteredQuery,HomeworkSubjects::resolve((int)$teacher,$subjectFilter));
   if($category!=='')$filteredQuery->where('category',$category);
   if($tag!=='')$filteredQuery->whereJsonContains('tags',$tag);
   if($questionType!=='')$filteredQuery->where('type',$questionType);
@@ -116,7 +121,25 @@ class TeacherController {
   $assignments=DB::table('homework_assignments')->where('teacher_id',$teacher)->orderByDesc('id')->limit(150)->get();
   $items=DB::table('homework_items')->whereIn('assignment_id',$assignments->pluck('id'))->get();
   $submissions=DB::table('homework_submissions')->whereIn('assignment_id',$assignments->pluck('id'))->get();
-  return view('homework.teacher',compact('lang','groups','students','questions','filtered','assignments','items','submissions','category','tag','search','categoryCounts','tagCounts','questionCount','questionType','sort','minPoints','maxPoints','attemptSummary'));
+  return view('homework.teacher',compact('lang','groups','students','questions','filtered','assignments','items','submissions','category','tag','search','categoryCounts','tagCounts','questionCount','questionType','sort','minPoints','maxPoints','attemptSummary','subjects','subjectFilter'));
+ }
+ public function storeSubject(Request $r) {
+  $d=$r->validate(['name'=>'required|string|min:2|max:120']);
+  $name=trim($d['name']);
+  if(DB::table('homework_subjects')->where('teacher_id',Auth::id())->where('name',$name)->exists())
+   return back()->withErrors(['name'=>'Subject already exists / المادة موجودة مسبقًا']);
+  DB::table('homework_subjects')->insert(['teacher_id'=>Auth::id(),'name'=>$name,'created_at'=>now(),'updated_at'=>now()]);
+  return back()->with('ok','Subject added / تم إضافة المادة');
+ }
+ public function renameSubject(Request $r,int $subject) {
+  $d=$r->validate(['name'=>'required|string|min:2|max:120']);
+  $row=DB::table('homework_subjects')->where('teacher_id',Auth::id())->find($subject);
+  abort_unless($row,404);
+  $name=trim($d['name']);
+  if(DB::table('homework_subjects')->where('teacher_id',Auth::id())->where('name',$name)->where('id','!=',$subject)->exists())
+   return back()->withErrors(['name'=>'Subject already exists / المادة موجودة مسبقًا']);
+  DB::table('homework_subjects')->where('id',$subject)->update(['name'=>$name,'updated_at'=>now()]);
+  return back()->with('ok','Subject renamed / تم تعديل المادة');
  }
  public function storeGroup(Request $r) {
   $d=$r->validate(['name'=>'required|string|min:2|max:120']);
@@ -162,6 +185,7 @@ class TeacherController {
  }
  public function storeQuestion(Request $r, \App\Services\HomeworkQuestionFields $fields) {
   $question=$fields->validate($r);
+  $question['subject_id']=HomeworkSubjects::resolve((int)Auth::id(),$r->input('subject_id'));
   DB::table('homework_bank_questions')->insert($question+[
    'teacher_id'=>Auth::id(),'created_at'=>now(),'updated_at'=>now()
   ]);
@@ -177,6 +201,7 @@ class TeacherController {
   // or their union. Removal always wins over bulk selection.
   $d=$r->validate([
    'group_id'=>'required|integer','title'=>'required|string|max:160',
+   'subject_id'=>'nullable|integer|min:1','kind'=>'sometimes|in:homework,quiz',
    'due_at'=>'nullable|date|after:now',
    'question_ids'=>'sometimes|array|max:50',
    'question_ids.*'=>'integer|distinct',
@@ -189,6 +214,7 @@ class TeacherController {
    'allow_retakes'=>'sometimes|boolean',
   ]);
   $this->ownerGroup((int)$d['group_id']);
+  $subjectId=HomeworkSubjects::resolve((int)Auth::id(),$d['subject_id']??null);
   $manualIds=array_map('intval',$d['question_ids']??[]);
   $categories=$d['selected_categories']??[];
   $tags=$d['selected_tags']??[];
@@ -199,7 +225,8 @@ class TeacherController {
   // Explicit IDs must belong to the teacher even when bulk filters are used.
   $manual=collect();
   if($manualIds) {
-   $manual=DB::table('homework_bank_questions')->where('teacher_id',Auth::id())
+   $manual=HomeworkSubjects::scopeQuestions(
+     DB::table('homework_bank_questions')->where('teacher_id',Auth::id()),$subjectId)
     ->whereIn('id',$manualIds)->get()->keyBy('id');
    if($manual->count()!==count($manualIds))
     return back()->withErrors(['question_ids'=>'Invalid question selection'])->withInput();
@@ -209,7 +236,7 @@ class TeacherController {
    if(!isset($excluded[$id]))$selected[$id]=$manual[$id];
   }
   if($categories || $tags) {
-   $query=DB::table('homework_bank_questions')->where('teacher_id',Auth::id());
+   $query=HomeworkSubjects::scopeQuestions(DB::table('homework_bank_questions')->where('teacher_id',Auth::id()),$subjectId);
    $query->where(function($builder)use($categories,$tags) {
     if($categories)$builder->whereIn('category',$categories);
     foreach($tags as $value) {
@@ -228,9 +255,10 @@ class TeacherController {
    return back()->withErrors(['question_ids'=>'Maximum 50 questions per homework / الحد الأقصى ٥٠ سؤالاً للواجب. قلل التصنيفات أو استبعد بعض الأسئلة.'])->withInput();
   $questions=collect($selected);
   $ids=array_keys($selected);
-  DB::transaction(function()use($d,$ids,$questions) {
+  DB::transaction(function()use($d,$ids,$questions,$subjectId) {
    $id=DB::table('homework_assignments')->insertGetId([
     'teacher_id'=>Auth::id(),'group_id'=>$d['group_id'],'title'=>$d['title'],
+    'subject_id'=>$subjectId,'kind'=>$d['kind']??'homework',
     'due_at'=>$d['due_at']??null,'allow_retakes'=>(bool)($d['allow_retakes']??false),'created_at'=>now(),'updated_at'=>now()]);
    foreach($ids as $i=>$qid){$q=$questions[$qid];
     DB::table('homework_items')->insert([

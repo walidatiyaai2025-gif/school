@@ -17,6 +17,10 @@ $selected=(int)old('correct_index',$question->correct_index);
 <div class="card">
  <form method="post" action="{{ route('homework.questions.update',$question->id) }}">
  @csrf @method('PATCH')
+ <label>{{ $en?'Subject':'المادة' }}</label>
+ <select name="subject_id" required>
+ @foreach($subjects as $s)<option value="{{ $s->id }}" {{ (int)old('subject_id',$question->subject_id)===(int)$s->id?'selected':'' }}>{{ $s->name }}</option>@endforeach
+ </select>
  <label>{{ $en?'Category':'التصنيف' }}</label>
  <input name="category" maxlength="120" required value="{{ old('category',$question->category) }}">
  <label>{{ $en?'Tags (comma-separated)':'التاجات (افصل بينها بفاصلة)' }}</label>

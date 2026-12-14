@@ -12,6 +12,7 @@ class HomeworkQuestionFields {
         $interactive = in_array($type, ['matching', 'ordering'], true);
         $data = $request->validate([
             'category' => 'required|string|max:120',
+            'subject_id' => 'nullable|integer|min:1',
             'tags' => 'nullable|string|max:300',
             'type' => ['required', Rule::in(HomeworkInteractiveQuestions::TYPES)],
             'body' => 'required|string|max:2000',

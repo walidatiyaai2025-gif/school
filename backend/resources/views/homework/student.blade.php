@@ -1,4 +1,5 @@
 <x-homework-layout :lang="$lang" title="School PDF — Student Homework">
+<style>[hidden] { display:none !important; }</style>
 @php $en=$lang==='en'; @endphp
 @if($screen==='login')
 <div class="card" style="max-width:460px;margin:45px auto">
@@ -14,10 +15,19 @@
 <div><h1>{{ $en?'My homework':'واجباتي' }}</h1><p class="muted">{{ $student->name }}</p></div>
 <form method="post" action="{{ route('homework.student.logout') }}">@csrf<button class="secondary">{{ $en?'Sign out':'خروج' }}</button></form></div>
 <div class="grid">
-<div class="card"><h2>{{ $en?'Assignments':'الواجبات' }}</h2>
+<div class="card"><h2>{{ $en?'Choose a subject':'اختر المادة الدراسية' }}</h2>
+@php $bySubject=collect($assignments)->groupBy(fn($a)=>$a['subject_name']??'General'); @endphp
+<div id="schoolpdf-subject-chooser" class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:14px">
+@foreach($bySubject as $subject=>$tasks)
+<button type="button" class="secondary" data-subject="{{ $subject }}" onclick="schoolpdfSelectSubject(this)">{{ $subject }} ({{ count($tasks) }})</button>
+@endforeach
+</div>
+<p class="muted" id="schoolpdf-subject-hint">{{ $en?'Select a subject to see its homework and quizzes.':'اختر مادة أولاً لعرض واجباتها واختباراتها.' }}</p>
+<div id="schoolpdf-subject-assignments" hidden>
+<h3>{{ $en?'Homework and quizzes':'الواجبات والاختبارات' }}</h3>
 @forelse($assignments as $a)
-<div class="card" style="padding:12px">
-<div class="row" style="justify-content:space-between"><div><b>{{ $a['title'] }}</b>
+<div class="card" style="padding:12px" data-assignment-subject="{{ $a['subject_name']??'General' }}">
+<div class="row" style="justify-content:space-between"><div><b>{{ ($a['kind']??'homework')==='quiz'?($en?'Quiz: ':'اختبار: '):($en?'Homework: ':'واجب: ') }}{{ $a['title'] }}</b>
 <p class="muted">{{ $a['due_at']??($en?'No deadline':'بدون موعد تسليم') }}</p></div>
 <a class="btn sm" href="{{ route('homework.student.show',$a['id']) }}">{{ $a['can_retry']?($en?'View results / retry':'النتائج / إعادة المحاولة'):($a['submitted']?($en?'View grade':'عرض الدرجة'):($en?'Solve homework':'حل الواجب')) }}</a></div>
 @if($a['submitted'])
@@ -27,7 +37,7 @@
 @endif
 @if($a['allow_retakes'])<small class="muted">{{ $en?'Multiple attempts permitted':'يسمح بمحاولات متعددة' }}</small>@endif</div>
 @empty<p class="muted">{{ $en?'No homework assigned yet.':'لم ينشر المدرس واجبات بعد.' }}</p>@endforelse
-</div>
+</div></div>
 <div class="card"><h2>{{ $en?'Notifications':'الإشعارات' }}</h2>
 @forelse($notices as $notice)
 <div style="padding:10px 0;border-bottom:1px solid #EBF1FA">
@@ -35,29 +45,50 @@
 <p class="muted">{{ $en?$notice->body_en:$notice->body_ar }}</p></div>
 @empty<p class="muted">{{ $en?'No notifications yet':'لا توجد إشعارات' }}</p>@endforelse
 </div></div>
+<script>
+function schoolpdfSelectSubject(button){
+  document.querySelectorAll('[data-subject]').forEach(function(item){item.classList.toggle('active',item===button);});
+  document.querySelectorAll('[data-assignment-subject]').forEach(function(card){
+    card.hidden=card.dataset.assignmentSubject!==button.dataset.subject;
+  });
+  document.getElementById('schoolpdf-subject-assignments').hidden=false;
+  document.getElementById('schoolpdf-subject-hint').hidden=true;
+}
+</script>
 @elseif($screen==='solve')
 <div class="row" style="justify-content:space-between"><div><h1>{{ $assignment['title'] }}</h1>
 <p class="muted">{{ $assignment['due_at']??($en?'No deadline':'بدون موعد تسليم') }}</p></div>
 <a class="btn secondary" href="{{ route('homework.student.dashboard') }}">{{ $en?'Back':'رجوع' }}</a></div>
 @if($assignment['submitted'])
 <div class="card">
- <h2>{{ $en?'Your grade (latest)':'درجتك (آخر محاولة)' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</h2>
- <p>
-  <span class="tag">{{ $en?'Best grade':'أفضل درجة' }}: {{ $assignment['best_score'] }} / {{ $assignment['submitted']['total'] }}</span>
-  <span class="tag">{{ $en?'Attempts':'المحاولات' }}: {{ $assignment['attempts_count'] }}</span>
- </p>
+ <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+  <strong>{{ $en?'Your grade (latest)':'درجتك (آخر محاولة)' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</strong>
+  <button type="button" class="secondary" onclick="document.getElementById('schoolpdf-results-modal').showModal()">{{ $en?'View all results':'عرض كل النتائج' }}</button>
+ </div>
+</div>
+@endif
+@if($assignment['submitted'])
+<dialog id="schoolpdf-results-modal" aria-labelledby="schoolpdf-results-title" style="max-width:620px;width:calc(100% - 30px);max-height:85vh;overflow:auto;border:0;border-radius:18px;padding:22px;box-shadow:0 18px 55px #102b4b55">
+ <h2 id="schoolpdf-results-title">{{ $en?'Quiz results':'نتائج الواجب والاختبار' }}</h2>
+ <h3>{{ $en?'Latest grade':'الدرجة الأخيرة' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</h3>
+ <p><span class="tag">{{ $en?'Best grade':'أفضل درجة' }}: {{ $assignment['best_score'] }} / {{ $assignment['submitted']['total'] }}</span>
+ <span class="tag">{{ $en?'Total attempts':'إجمالي المحاولات' }}: {{ $assignment['attempts_count'] }}</span></p>
  <h3>{{ $en?'Your previous attempts':'سجل محاولاتك السابقة' }}</h3>
- <div class="wide"><table><tr><th>{{ $en?'Attempt':'المحاولة' }}</th><th>{{ $en?'Grade':'الدرجة' }}</th><th>{{ $en?'Submitted at':'تاريخ التسليم' }}</th></tr>
+ <div class="wide"><table><tr><th>#</th><th>{{ $en?'Result':'النتيجة' }}</th><th>{{ $en?'Date':'التاريخ' }}</th></tr>
  @foreach($assignment['attempts'] as $attempt)
  <tr><td>{{ $attempt['attempt_number'] }}</td><td>{{ $attempt['score'] }} / {{ $attempt['total'] }}</td><td>{{ $attempt['submitted_at'] }}</td></tr>
  @endforeach
  </table></div>
- <details style="margin-top:12px">
+<details style="margin-top:12px">
   <summary style="cursor:pointer">{{ $en?'Review latest answers':'مراجعة إجابات آخر محاولة' }}</summary>
   @foreach($assignment['questions'] as $index=>$q)
   @php $given=$assignment['submitted']['answers'][$q['id']]??null; @endphp
   <div class="card"><b>{{ $index+1 }}. {{ $q['body'] }}</b>
   @if(($q['type']??'mcq')==='matching')
+    @php $part=$assignment['matching_breakdown'][(string)$q['id']]??null; @endphp
+    @if($part)
+    <p class="tag">{{ $en?'Correct matches':'الأزواج الصحيحة' }}: {{ $part['correct_pairs'] }}/{{ $part['total_pairs'] }} · {{ $en?'Earned':'المكتسب' }}: {{ $part['awarded'] }}/{{ $part['possible'] }}</p>
+    @endif
     @foreach($q['options']['left'] as $i=>$left)
       <p class="muted">{{ $left }} — {{ isset($given[$i]) ? ($q['options']['right'][$given[$i]]??'—') : '—' }}
       <span style="color:#168651">({{ $en?'Correct':'الصحيح' }}: {{ $q['options']['right'][$q['answer_key'][$i]] }})</span></p>
@@ -78,7 +109,11 @@
   </div>
   @endforeach
  </details>
-</div>
+ <form method="dialog"><button style="width:100%">{{ $en?'Close':'إغلاق' }}</button></form>
+</dialog>
+@if(session('grade_result'))
+<script>document.addEventListener('DOMContentLoaded',function(){document.getElementById('schoolpdf-results-modal')?.showModal()});</script>
+@endif
 @endif
 @if($assignment['can_submit'])
 <div class="card">
@@ -86,9 +121,16 @@
  @if($assignment['submitted'])
  <p class="muted">{{ $en?'Your next submission will be saved as an additional attempt; previous grades remain in your history.':'تسليمك القادم هيتسجل كمحاولة جديدة، وكل الدرجات السابقة هتفضل محفوظة.' }}</p>
  @endif
- <form method="post" action="{{ route('homework.student.submit',$assignment['id']) }}">@csrf
+ <form id="schoolpdf-quiz-form" novalidate method="post" action="{{ route('homework.student.submit',$assignment['id']) }}">@csrf
+ <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0">
+  <strong>{{ $en?'Question':'السؤال' }} <span id="schoolpdf-quiz-position">1</span> / {{ count($assignment['questions']) }}</strong>
+  <span class="tag">{{ $en?'Answered':'تمت الإجابة' }}: <span id="schoolpdf-quiz-answered">0</span> / {{ count($assignment['questions']) }}</span>
+  <span class="tag">{{ $en?'Remaining':'المتبقي' }}: <span id="schoolpdf-quiz-remaining">{{ count($assignment['questions']) }}</span></span>
+ </div>
+ <progress id="schoolpdf-quiz-progress" max="{{ count($assignment['questions']) }}" value="0" style="width:100%"></progress>
+ <p id="schoolpdf-quiz-message" class="muted" role="status"></p>
  @foreach($assignment['questions'] as $index=>$q)
- <div class="card"><h3>{{ $index+1 }}. {{ $q['body'] }} <span class="tag">{{ $q['points'] }} {{ $en?'points':'درجات' }}</span></h3>
+ <div class="card schoolpdf-question-panel" data-question-index="{{ $index }}" {{ $index>0?'hidden':'' }}><h3 tabindex="-1">{{ $index+1 }}. {{ $q['body'] }} <span class="tag">{{ $q['points'] }} {{ $en?'points':'درجات' }}</span></h3>
  @if(($q['type']??'mcq')==='matching')
   <p class="muted">{{ $en?'For every item in the first column, choose its matching answer from the second column. Use each answer once.':'لكل عنصر في العمود الأول، اختار الإجابة المقابلة من العمود الثاني. استخدم كل إجابة مرة واحدة.' }}</p>
   <div class="wide"><table><tr><th>{{ $en?'First column':'العمود الأول' }}</th><th>{{ $en?'Second column — choose match':'العمود الثاني — اختر المقابل' }}</th></tr>
@@ -118,7 +160,11 @@
  @endif
  </div>
  @endforeach
- <p><button style="width:100%" onclick="return confirm(@json($en?'Submit this attempt now?':'تسليم المحاولة دي الآن؟'))">{{ $assignment['submitted']?($en?'Submit new attempt':'تسليم محاولة جديدة'):($en?'Submit homework':'تسليم الواجب') }}</button></p>
+ <div class="row" style="justify-content:space-between;gap:8px;margin-top:12px">
+ <button type="button" class="secondary" id="schoolpdf-quiz-previous" disabled>{{ $en?'← Previous':'السابق ←' }}</button>
+ <button type="button" id="schoolpdf-quiz-next">{{ $en?'Next →':'→ التالي' }}</button>
+ <button type="submit" id="schoolpdf-quiz-submit" hidden>{{ $assignment['submitted']?($en?'Submit new attempt':'تسليم محاولة جديدة'):($en?'Submit homework':'تسليم الواجب') }}</button>
+ </div>
  </form>
 </div>
 @else
@@ -126,6 +172,58 @@
 @endif
 
 <script>
+(function(){
+ const form=document.getElementById('schoolpdf-quiz-form');
+ if(!form)return;
+ const panels=Array.from(form.querySelectorAll('.schoolpdf-question-panel'));
+ if(!panels.length)return;
+ const previous=document.getElementById('schoolpdf-quiz-previous');
+ const next=document.getElementById('schoolpdf-quiz-next');
+ const submit=document.getElementById('schoolpdf-quiz-submit');
+ const position=document.getElementById('schoolpdf-quiz-position');
+ const answered=document.getElementById('schoolpdf-quiz-answered');
+ const remaining=document.getElementById('schoolpdf-quiz-remaining');
+ const bar=document.getElementById('schoolpdf-quiz-progress');
+ const status=document.getElementById('schoolpdf-quiz-message');
+ let index=0;
+ const complete=function(panel){
+   const radios=panel.querySelectorAll('input[type="radio"]');
+   if(radios.length)return Array.from(radios).some(r=>r.checked);
+   const selects=panel.querySelectorAll('select');
+   if(selects.length){
+     const values=Array.from(selects).map(s=>s.value);
+     return values.every(value=>value!=='')&&new Set(values).size===values.length;
+   }
+   return true;
+ };
+ const progress=function(){
+   const count=panels.filter(complete).length;
+   answered.textContent=count;remaining.textContent=panels.length-count;bar.value=count;
+ };
+ const show=function(target){
+   index=Math.min(Math.max(target,0),panels.length-1);
+   panels.forEach((panel,i)=>{panel.hidden=i!==index});
+   position.textContent=index+1;
+   previous.disabled=index===0;
+   next.hidden=index===panels.length-1;
+   submit.hidden=index!==panels.length-1;
+   progress();
+ };
+ previous.addEventListener('click',()=>show(index-1));
+ next.addEventListener('click',()=>show(index+1));
+ form.addEventListener('change',progress);
+ form.addEventListener('click',()=>requestAnimationFrame(progress));
+ form.addEventListener('submit',function(e){
+   const missing=panels.findIndex(panel=>!complete(panel));
+   if(missing>=0){
+     e.preventDefault();show(missing);
+     status.textContent=@json($en?'Complete this question before submitting.':'أكمل إجابة هذا السؤال قبل التسليم.');
+     return;
+   }
+   if(!confirm(@json($en?'Submit this attempt now?':'تسليم المحاولة الآن؟')))e.preventDefault();
+ });
+ show(0);
+})();
 document.querySelectorAll('.schoolpdf-order-list').forEach(function(list){
   list.addEventListener('click',function(e){
     const button=e.target.closest('button[data-move]');

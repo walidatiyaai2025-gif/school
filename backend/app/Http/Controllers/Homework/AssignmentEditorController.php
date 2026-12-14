@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Homework;
 
 use Illuminate\Http\Request;
+use App\Services\HomeworkSubjects;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +17,7 @@ class AssignmentEditorController {
         $record=$this->own($assignment);
         $teacher=(int)Auth::id();
         $groups=DB::table('homework_groups')->where('teacher_id',$teacher)->orderBy('name')->get();
+        $subjects=DB::table('homework_subjects')->where('teacher_id',$teacher)->orderBy('name')->get();
         $existing=DB::table('homework_items')->where('assignment_id',$assignment)
             ->orderBy('sort_order')->get();
         $questionIds=$existing->pluck('question_id')->filter()->map(fn($v)=>(int)$v)->all();
@@ -37,7 +39,7 @@ class AssignmentEditorController {
         uksort($tagCounts,'strnatcasecmp');
         return view('homework.edit-assignment',[
             'lang'=>$request->session()->get('homework_lang','ar'),
-            'assignment'=>$record,'groups'=>$groups,'questions'=>$questions,
+            'assignment'=>$record,'groups'=>$groups,'subjects'=>$subjects,'questions'=>$questions,
             'items'=>$existing,'selectedIds'=>$questionIds,'categoryCounts'=>$categoryCounts,
             'tagCounts'=>$tagCounts,
         ]);
@@ -49,6 +51,8 @@ class AssignmentEditorController {
             'title'=>'required|string|max:160',
             'due_at'=>'nullable|date',
             'group_id'=>'sometimes|required|integer',
+            'subject_id'=>'nullable|integer|min:1',
+            'kind'=>'sometimes|in:homework,quiz',
             'allow_retakes'=>'sometimes|boolean',
         ]);
         $teacher=(int)Auth::id();
@@ -58,6 +62,8 @@ class AssignmentEditorController {
             abort_unless($row,404);
             $changes=[
                 'title'=>trim($data['title']),
+                'subject_id'=>HomeworkSubjects::resolve($teacher,$data['subject_id']??$row->subject_id),
+                'kind'=>$data['kind']??($row->kind??'homework'),
                 'due_at'=>$data['due_at']??null,
                 'allow_retakes'=>(bool)($data['allow_retakes']??false),
                 'updated_at'=>now(),
@@ -78,7 +84,8 @@ class AssignmentEditorController {
     }
 
     public function replaceQuestions(Request $request, int $assignment) {
-        $this->own($assignment);
+        $current=$this->own($assignment);
+        abort_if($current->published_at,409,'PUBLISHED_QUESTIONS_IMMUTABLE');
         $data=$request->validate([
             'question_ids'=>'sometimes|array|max:50',
             'question_ids.*'=>'integer|distinct',
@@ -90,6 +97,7 @@ class AssignmentEditorController {
             'exclude_question_ids.*'=>'integer|distinct',
         ]);
         $teacher=(int)Auth::id();
+        $subjectId=HomeworkSubjects::resolve($teacher,$this->own($assignment)->subject_id);
         $manualIds=array_map('intval',$data['question_ids']??[]);
         $categories=$data['selected_categories']??[];
         $tags=$data['selected_tags']??[];
@@ -102,7 +110,7 @@ class AssignmentEditorController {
         // Resolve against this teacher only. Never trust IDs passed by the page.
         $manual=collect();
         if($manualIds) {
-            $manual=DB::table('homework_bank_questions')->where('teacher_id',$teacher)
+            $manual=HomeworkSubjects::scopeQuestions(DB::table('homework_bank_questions')->where('teacher_id',$teacher),$subjectId)
                 ->whereIn('id',$manualIds)->get()->keyBy('id');
             if($manual->count()!==count($manualIds)) {
                 throw ValidationException::withMessages([
@@ -115,7 +123,7 @@ class AssignmentEditorController {
             if(!isset($exclude[$id]))$selected[$id]=$manual[$id];
         }
         if($categories || $tags) {
-            $q=DB::table('homework_bank_questions')->where('teacher_id',$teacher)
+            $q=HomeworkSubjects::scopeQuestions(DB::table('homework_bank_questions')->where('teacher_id',$teacher),$subjectId)
                 ->where(function($builder)use($categories,$tags){
                     if($categories)$builder->whereIn('category',$categories);
                     foreach($tags as $tag)$builder->orWhereJsonContains('tags',$tag);
