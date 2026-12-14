@@ -61,19 +61,24 @@ function schoolpdfSelectSubject(button){
 <a class="btn secondary" href="{{ route('homework.student.dashboard') }}">{{ $en?'Back':'رجوع' }}</a></div>
 @if($assignment['submitted'])
 <div class="card">
- <button type="button" class="secondary" onclick="document.getElementById('schoolpdf-results-modal').showModal()">{{ $en?'View all results':'عرض كل النتائج' }}</button>
- <h2>{{ $en?'Your grade (latest)':'درجتك (آخر محاولة)' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</h2>
- <p>
-  <span class="tag">{{ $en?'Best grade':'أفضل درجة' }}: {{ $assignment['best_score'] }} / {{ $assignment['submitted']['total'] }}</span>
-  <span class="tag">{{ $en?'Attempts':'المحاولات' }}: {{ $assignment['attempts_count'] }}</span>
- </p>
- <h3>{{ $en?'Your previous attempts':'سجل محاولاتك السابقة' }}</h3>
- <div class="wide"><table><tr><th>{{ $en?'Attempt':'المحاولة' }}</th><th>{{ $en?'Grade':'الدرجة' }}</th><th>{{ $en?'Submitted at':'تاريخ التسليم' }}</th></tr>
+ <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+  <strong>{{ $en?'Latest result':'آخر نتيجة' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</strong>
+  <button type="button" class="secondary" onclick="document.getElementById('schoolpdf-results-modal').showModal()">{{ $en?'View all results':'عرض كل النتائج' }}</button>
+ </div>
+</div>
+@endif
+@if($assignment['submitted'])
+<dialog id="schoolpdf-results-modal" aria-labelledby="schoolpdf-results-title" style="max-width:620px;width:calc(100% - 30px);max-height:85vh;overflow:auto;border:0;border-radius:18px;padding:22px;box-shadow:0 18px 55px #102b4b55">
+ <h2 id="schoolpdf-results-title">{{ $en?'Quiz results':'نتائج الواجب والاختبار' }}</h2>
+ <h3>{{ $en?'Latest grade':'الدرجة الأخيرة' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</h3>
+ <p><span class="tag">{{ $en?'Best':'الأفضل' }}: {{ $assignment['best_score'] }} / {{ $assignment['submitted']['total'] }}</span>
+ <span class="tag">{{ $en?'Total attempts':'إجمالي المحاولات' }}: {{ $assignment['attempts_count'] }}</span></p>
+ <div class="wide"><table><tr><th>#</th><th>{{ $en?'Result':'النتيجة' }}</th><th>{{ $en?'Date':'التاريخ' }}</th></tr>
  @foreach($assignment['attempts'] as $attempt)
  <tr><td>{{ $attempt['attempt_number'] }}</td><td>{{ $attempt['score'] }} / {{ $attempt['total'] }}</td><td>{{ $attempt['submitted_at'] }}</td></tr>
  @endforeach
  </table></div>
- <details style="margin-top:12px">
+<details style="margin-top:12px">
   <summary style="cursor:pointer">{{ $en?'Review latest answers':'مراجعة إجابات آخر محاولة' }}</summary>
   @foreach($assignment['questions'] as $index=>$q)
   @php $given=$assignment['submitted']['answers'][$q['id']]??null; @endphp
@@ -99,19 +104,6 @@ function schoolpdfSelectSubject(button){
   </div>
   @endforeach
  </details>
-</div>
-@endif
-@if($assignment['submitted'])
-<dialog id="schoolpdf-results-modal" aria-labelledby="schoolpdf-results-title" style="max-width:620px;width:calc(100% - 30px);border:0;border-radius:18px;padding:22px;box-shadow:0 18px 55px #102b4b55">
- <h2 id="schoolpdf-results-title">{{ $en?'Quiz results':'نتائج الواجب والاختبار' }}</h2>
- <h3>{{ $en?'Latest grade':'الدرجة الأخيرة' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</h3>
- <p><span class="tag">{{ $en?'Best':'الأفضل' }}: {{ $assignment['best_score'] }} / {{ $assignment['submitted']['total'] }}</span>
- <span class="tag">{{ $en?'Total attempts':'إجمالي المحاولات' }}: {{ $assignment['attempts_count'] }}</span></p>
- <div class="wide"><table><tr><th>#</th><th>{{ $en?'Result':'النتيجة' }}</th><th>{{ $en?'Date':'التاريخ' }}</th></tr>
- @foreach($assignment['attempts'] as $attempt)
- <tr><td>{{ $attempt['attempt_number'] }}</td><td>{{ $attempt['score'] }} / {{ $attempt['total'] }}</td><td>{{ $attempt['submitted_at'] }}</td></tr>
- @endforeach
- </table></div>
  <form method="dialog"><button style="width:100%">{{ $en?'Close':'إغلاق' }}</button></form>
 </dialog>
 @if(session('grade_result'))

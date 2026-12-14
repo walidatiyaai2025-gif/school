@@ -432,42 +432,6 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         },current),
         icon:const Icon(Icons.assessment_outlined),
         label:Text(labelText('عرض كل النتائج','View all results'))),
-      if(submitted is Map)Card(child:Padding(padding:const EdgeInsets.all(12),
-        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(labelText('آخر درجة: ','Latest score: ')+
-            submitted['score'].toString()+' / '+submitted['total'].toString(),
-            style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),
-          const SizedBox(height:5),
-          Text(labelText('أفضل درجة: ','Best score: ')+
-            (current['best_score']??submitted['score']).toString()+
-            ' / '+submitted['total'].toString()),
-          Text(labelText('عدد المحاولات: ','Attempts: ')+
-            (current['attempts_count']??1).toString()),
-          if(attempts.isNotEmpty)ExpansionTile(
-            title:Text(labelText('سجل نتائج المحاولات','Attempt results history')),
-            children:[
-              for(final attempt in attempts)ListTile(
-                dense:true,
-                title:Text(labelText('المحاولة ','Attempt ')+
-                  attempt['attempt_number'].toString()+' · '+
-                  attempt['score'].toString()+' / '+attempt['total'].toString()),
-                subtitle:Text((attempt['submitted_at']??'').toString()),
-              ),
-            ]),
-          ExpansionTile(
-            title:Text(labelText('مراجعة إجابات المحاولة الأخيرة','Review latest answers')),
-            children:[
-              for(int i=0;i<questions.length;i++)ListTile(
-                title:Text(questions[i]['body'].toString()),
-                subtitle:Text(
-                  labelText('إجابتك: ','Your answer: ')+
-                  _reviewAnswer(questions[i],
-                    previous?[questions[i]['id'].toString()], correct:false)+
-                  labelText('\nالصحيح: ','\nCorrect: ')+
-                  _reviewAnswer(questions[i],null,correct:true)),
-              ),
-            ]),
-        ]))),
       if(canSubmit)Card(child:Padding(padding:const EdgeInsets.all(12),child:Text(
         submitted is Map ? labelText('جاوب من جديد؛ المحاولة القديمة ودرجتها محفوظة.',
           'Answer again; previous attempts and grades are retained.') :
