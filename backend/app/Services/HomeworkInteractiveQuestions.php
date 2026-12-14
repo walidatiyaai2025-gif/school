@@ -105,11 +105,12 @@ final class HomeworkInteractiveQuestions {
     }
 
     /**
-     * Return the exact number of awarded whole-question points, failing
-     * closed on incomplete/duplicate indices. No fractional mark rounding.
-     * A composite question is all-or-nothing, as explained in the teacher UI.
+     * Matching awards proportional credit for correctly connected pairs, rounded
+     * to two decimals. Ordering still requires the entire sequence to be correct.
+     * Always validate the complete one-to-one permutation before grading.
+     * A full match returns an integer to preserve the pre-existing API contract.
      */
-    public static function awarded(object $question, mixed $answer): int {
+    public static function awarded(object $question, mixed $answer): int|float {
         $type = $question->type ?? 'mcq';
         $options = json_decode($question->options ?? '', true);
         if (!is_array($options)) self::failure('answers', 'Invalid stored question.');
@@ -149,7 +150,38 @@ final class HomeworkInteractiveQuestions {
         if (count(array_unique($normalized)) !== $size) {
             self::failure('answers', 'Use each option exactly once / لا تكرر نفس الاختيار.');
         }
+        if ($type === 'matching') {
+            $correct = 0;
+            foreach ($normalized as $leftIndex => $rightIndex) {
+                if ($rightIndex === (int)$key[$leftIndex]) $correct++;
+            }
+            if ($correct === $size) return (int)$question->points;
+            if ($correct === 0) return 0;
+            return round((int)$question->points * $correct / $size, 2);
+        }
         return $normalized === array_map('intval', $key) ? (int)$question->points : 0;
+    }
+
+    /**
+     * Expose the breakdown only after a submission; use the same canonical
+     * answer key as the grading engine, never an untrusted displayed option.
+     */
+    public static function matchingBreakdown(object $question, mixed $answer): array {
+        if (($question->type ?? '') !== 'matching') {
+            self::failure('answers', 'Not a matching question.');
+        }
+        $earned = self::awarded($question, $answer);
+        $key = json_decode($question->answer_key, true);
+        $count = 0;
+        foreach ($answer as $i => $right) {
+            if ((int)$right === (int)$key[$i]) $count++;
+        }
+        return [
+            'correct_pairs' => $count,
+            'total_pairs' => count($key),
+            'awarded' => $earned,
+            'possible' => (int)$question->points,
+        ];
     }
 
     public static function teacherInput(object $question): array {

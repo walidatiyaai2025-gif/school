@@ -162,7 +162,7 @@
  <input class="grow" name="order_items[]" maxlength="400" placeholder="{{ $en?'Correct sentence ':'الجملة الصحيحة ' }}{{ $i+1 }}"></div>
  @endfor
 </div>
-<p class="muted">{{ $en?'Matching and ordering are graded automatically: the whole question gets its points only if every pair/position is correct.':'الوصل والترتيب بيتصححوا تلقائيًا: السؤال بياخد الدرجة كاملة فقط لو كل الأزواج أو الترتيب صحيح.' }}</p>
+<p class="muted">{{ $en?'Matching: earn proportional credit for each correct pair (to two decimals). Ordering: full points only when the entire order is correct.':'الوصل: الطالب بياخد جزء من درجة السؤال على كل زوج صحيح (لحد رقمين عشريين). الترتيب: لازم كل الجمل تكون صحيحة عشان ياخد الدرجة كاملة.' }}</p>
 <label>{{ $en?'Points':'الدرجة' }}</label><input type="number" name="points" min="1" max="100" value="1" required>
 <p><button>{{ $en?'Save question':'حفظ السؤال' }}</button></p></form>
 <script>

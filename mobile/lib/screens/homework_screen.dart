@@ -282,7 +282,18 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
             children:[
               for(final q in questions)ListTile(
                 dense:true,title:Text(q['body'].toString()),
-                subtitle:Text(labelText('إجابتك: ','Your answer: ')+
+                subtitle:Text(
+                  (q['type']=='matching' && current['matching_breakdown'] is Map &&
+                      (current['matching_breakdown'] as Map)[q['id'].toString()] is Map
+                    ? (() {
+                        final part=(current['matching_breakdown'] as Map)[q['id'].toString()] as Map;
+                        return labelText('أزواج صحيحة: ','Correct pairs: ')+
+                          part['correct_pairs'].toString()+' / '+part['total_pairs'].toString()+
+                          labelText(' · درجة: ',' · Points: ')+
+                          part['awarded'].toString()+' / '+part['possible'].toString()+'\n';
+                      })()
+                    : '')+
+                  labelText('إجابتك: ','Your answer: ')+
                   _reviewAnswer(q,previous?[q['id'].toString()],correct:false)+
                   labelText('\nالصحيح: ','\nCorrect: ')+
                   _reviewAnswer(q,null,correct:true))),

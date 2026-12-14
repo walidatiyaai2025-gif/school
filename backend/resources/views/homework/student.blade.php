@@ -85,6 +85,10 @@ function schoolpdfSelectSubject(button){
   @php $given=$assignment['submitted']['answers'][$q['id']]??null; @endphp
   <div class="card"><b>{{ $index+1 }}. {{ $q['body'] }}</b>
   @if(($q['type']??'mcq')==='matching')
+    @php $part=$assignment['matching_breakdown'][(string)$q['id']]??null; @endphp
+    @if($part)
+    <p class="tag">{{ $en?'Correct matches':'الأزواج الصحيحة' }}: {{ $part['correct_pairs'] }}/{{ $part['total_pairs'] }} · {{ $en?'Earned':'المكتسب' }}: {{ $part['awarded'] }}/{{ $part['possible'] }}</p>
+    @endif
     @foreach($q['options']['left'] as $i=>$left)
       <p class="muted">{{ $left }} — {{ isset($given[$i]) ? ($q['options']['right'][$given[$i]]??'—') : '—' }}
       <span style="color:#168651">({{ $en?'Correct':'الصحيح' }}: {{ $q['options']['right'][$q['answer_key'][$i]] }})</span></p>

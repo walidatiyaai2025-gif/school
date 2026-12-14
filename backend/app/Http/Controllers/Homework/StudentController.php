@@ -10,6 +10,11 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
 
 class StudentController {
+ private static function scoreNumber(int|float|string|null $value): int|float|null {
+  if($value===null)return null;
+  $rounded=round((float)$value,2);
+  return $rounded===(float)(int)$rounded?(int)$rounded:$rounded;
+ }
  private function lang(Request $r): string {
   $v=$r->query('lang');if(in_array($v,['ar','en'],true))$r->session()->put('homework_lang',$v);
   return $r->session()->get('homework_lang','ar');
@@ -54,9 +59,9 @@ class StudentController {
     'published_at'=>$a->published_at,'allow_retakes'=>(bool)$a->allow_retakes,
     'can_submit'=>$canSubmit,'can_retry'=>(bool)$submitted&&$canSubmit,
     'submitted'=>(bool)$submitted,
-    'score'=>$submitted->score??null,'total'=>$submitted->total??null,
+    'score'=>self::scoreNumber($submitted->score??null),'total'=>$submitted->total??null,
     'attempts_count'=>(int)($attempts[$a->id]->attempts_count??0),
-    'best_score'=>$attempts[$a->id]->best_score??null,
+    'best_score'=>self::scoreNumber($attempts[$a->id]->best_score??null),
    ];
   })->all();
  }
@@ -71,7 +76,9 @@ class StudentController {
    (!$a->due_at || now()->lessThanOrEqualTo($a->due_at));
   $attemptToDisplay=$canSubmit ? $attempts->count()+1 : max(1,$attempts->count());
   $rows=HomeworkQuestionOrder::arrange($this->items($a),(int)$s->id,(int)$id,$attemptToDisplay);
+  $matchBreakdown=[];
   if($submission){
+   $savedAnswers=json_decode($submission->answers,true);
    // Preserve current released API contract: old Android builds use
    // correct_index for submitted homework review.
    $keys=DB::table('homework_items')->where('assignment_id',$id)->get()
@@ -80,6 +87,12 @@ class StudentController {
     $item=$keys[$row['id']];
     if(in_array($row['type'],['matching','ordering'],true)){
      $row['answer_key']=json_decode($item->answer_key,true);
+     if($row['type']==='matching'){
+      $answer=$savedAnswers[(string)$row['id']]??null;
+      if($answer!==null){
+       $matchBreakdown[(string)$row['id']]=HomeworkInteractiveQuestions::matchingBreakdown($item,$answer);
+      }
+     }
     }else $row['correct_index']=$item->correct_index;
    }
    unset($row);
@@ -91,12 +104,13 @@ class StudentController {
    'kind'=>$a->kind??'homework',
    'allow_retakes'=>(bool)$a->allow_retakes,'can_submit'=>$canSubmit,
    'can_retry'=>(bool)$submission&&$canSubmit,'questions'=>$rows,
+   'matching_breakdown'=>$matchBreakdown,
    'attempts'=>$attempts->map(fn($attempt)=>[
-    'attempt_number'=>$attempt->attempt_number,'score'=>$attempt->score,
+    'attempt_number'=>$attempt->attempt_number,'score'=>self::scoreNumber($attempt->score),
     'total'=>$attempt->total,'submitted_at'=>$attempt->submitted_at,
    ])->all(),
-   'attempts_count'=>$attempts->count(),'best_score'=>$attempts->max('score'),
-   'submitted'=>$submission?['score'=>$submission->score,'total'=>$submission->total,
+   'attempts_count'=>$attempts->count(),'best_score'=>self::scoreNumber($attempts->max('score')),
+   'submitted'=>$submission?['score'=>self::scoreNumber($submission->score),'total'=>$submission->total,
       'answers'=>json_decode($submission->answers,true)]:null,
   ];
  }
@@ -159,7 +173,7 @@ class StudentController {
    ]);
    return $attempt;
   },3);
-  return ['score'=>$score,'total'=>$total,'attempt_number'=>$attemptNumber,
+  return ['score'=>self::scoreNumber($score),'total'=>$total,'attempt_number'=>$attemptNumber,
    'attempts_count'=>$attemptNumber];
  }
  public function loginPage(Request $r) {
