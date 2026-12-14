@@ -66,7 +66,7 @@ class StoreUpdateService {
 
       AppUpdateInfo? playInfo;
       bool availableInPlay=false;
-      if(Platform.isAndroid&&info.installerStore=='com.android.vending') {
+      if(Platform.isAndroid) {
         try {
           playInfo=await InAppUpdate.checkForUpdate()
             .timeout(const Duration(seconds:9));
