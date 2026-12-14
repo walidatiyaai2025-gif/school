@@ -31,15 +31,15 @@
    <p class="hw-promo-note"><span {!! 'data-i18n-ar="'.e($ar['note']).'" data-i18n-en="'.e($en['note']).'"' !!}>{{ $copy['note'] }}</span></p>
   </div>
   <div class="hw-promo-visual" aria-label="{{ $copy['preview'] }}">
-   <div class="hw-promo-visual-head"><div><span class="hw-promo-status"></span> School PDF <small>HOMEWORK STUDIO</small></div><span class="hw-promo-header-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3 2.5 7 2.5 10 0v-5M21 8v7"/></svg></span></div>
+   <div class="hw-promo-visual-head"><div><span class="hw-promo-status"></span> School PDF <small><span {!! 'data-i18n-ar="'.e($ar['studio']).'" data-i18n-en="'.e($en['studio']).'"' !!}>{{ $copy['studio'] }}</span></small></div><span class="hw-promo-header-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3 2.5 7 2.5 10 0v-5M21 8v7"/></svg></span></div>
    <div class="hw-promo-flow">
     <div class="hw-promo-mini-card"><span class="hw-promo-mini-icon excel" aria-hidden="true">X</span><div><b>SchoolPDF-QuestionBank-Template.xlsx</b><small>Questions · Examples · Instructions</small></div><span class="hw-promo-check" aria-hidden="true">✓</span></div>
     <div class="hw-promo-flow-arrow" aria-hidden="true">↓</div>
-    <div class="hw-promo-mini-card"><span class="hw-promo-mini-icon ai" aria-hidden="true">✧</span><div><b>ChatGPT / AI</b><small>XLSX • review answers</small></div><span class="hw-promo-check" aria-hidden="true">✓</span></div>
+    <div class="hw-promo-mini-card"><span class="hw-promo-mini-icon ai" aria-hidden="true">✧</span><div><b>ChatGPT / AI</b><small><span {!! 'data-i18n-ar="'.e($ar['step2']).'" data-i18n-en="'.e($en['step2']).'"' !!}>{{ $copy['step2'] }}</span></small></div><span class="hw-promo-check" aria-hidden="true">✓</span></div>
     <div class="hw-promo-flow-arrow" aria-hidden="true">↓</div>
-    <div class="hw-promo-mini-card"><span class="hw-promo-mini-icon bank" aria-hidden="true">▦</span><div><b>Question Bank</b><small>MCQ · True/False · Match · Order</small></div><span class="hw-promo-check" aria-hidden="true">✓</span></div>
+    <div class="hw-promo-mini-card"><span class="hw-promo-mini-icon bank" aria-hidden="true">▦</span><div><b><span {!! 'data-i18n-ar="'.e($ar['bank']).'" data-i18n-en="'.e($en['bank']).'"' !!}>{{ $copy['bank'] }}</span></b><small><span {!! 'data-i18n-ar="'.e($ar['types']).'" data-i18n-en="'.e($en['types']).'"' !!}>{{ $copy['types'] }}</span></small></div><span class="hw-promo-check" aria-hidden="true">✓</span></div>
     <div class="hw-promo-flow-arrow" aria-hidden="true">↓</div>
-    <div class="hw-promo-mini-card hw-promo-mini-last"><span class="hw-promo-mini-icon send" aria-hidden="true">➤</span><div><b>Homework / Practice</b><small>Student link • Web + Android</small></div><span class="hw-promo-check" aria-hidden="true">✓</span></div>
+    <div class="hw-promo-mini-card hw-promo-mini-last"><span class="hw-promo-mini-icon send" aria-hidden="true">➤</span><div><b><span {!! 'data-i18n-ar="'.e($ar['activity']).'" data-i18n-en="'.e($en['activity']).'"' !!}>{{ $copy['activity'] }}</span></b><small><span {!! 'data-i18n-ar="'.e($ar['student']).'" data-i18n-en="'.e($en['student']).'"' !!}>{{ $copy['student'] }}</span></small></div><span class="hw-promo-check" aria-hidden="true">✓</span></div>
    </div>
    <div class="hw-promo-visual-foot"><span class="hw-promo-pulse"></span><span {!! 'data-i18n-ar="'.e($ar['preview']).'" data-i18n-en="'.e($en['preview']).'"' !!}>{{ $copy['preview'] }}</span></div>
   </div>

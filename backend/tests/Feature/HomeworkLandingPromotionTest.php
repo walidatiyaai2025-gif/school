@@ -32,7 +32,7 @@ class HomeworkLandingPromotionTest extends TestCase
         $required = [
             'nav','badge','title','lead','step1','detail1','step2','detail2',
             'step3','detail3','types','mcq','tf','matching','ordering',
-            'primary','secondary','note','preview',
+            'primary','secondary','note','preview','bank','activity','student','studio',
         ];
 
         foreach ($locales as $locale) {

@@ -22,7 +22,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "سجّل كمدرس أو ولي أمر",
     "secondary": "لديك حساب؟ سجّل الدخول",
     "note": "قالب Excel يُحمّل من حسابك بعد التسجيل. أدوات الذكاء الاصطناعي خارجية، وراجع صحة الأسئلة قبل إرسالها.",
-    "preview": "من Excel إلى واجب قابل للحل"
+    "preview": "من Excel إلى واجب قابل للحل",
+    "bank": "بنك الأسئلة",
+    "activity": "الواجب أو التدريب",
+    "student": "رابط الطالب · الويب والتطبيق",
+    "studio": "استوديو الواجبات"
   },
   "en": {
     "nav": "Teachers & parents",
@@ -43,7 +47,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "Register as a teacher or parent",
     "secondary": "Already registered? Sign in",
     "note": "The Excel template is available inside your account after signup. AI tools are external; verify all content before assigning it.",
-    "preview": "Excel → questions → assignment"
+    "preview": "Excel → questions → assignment",
+    "bank": "Question Bank",
+    "activity": "Homework or Practice",
+    "student": "Student link · Web and app",
+    "studio": "HOMEWORK STUDIO"
   },
   "id": {
     "nav": "Guru & orang tua",
@@ -64,7 +72,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "Daftar sebagai guru atau orang tua",
     "secondary": "Sudah punya akun? Masuk",
     "note": "Templat Excel tersedia setelah mendaftar. AI adalah layanan eksternal; periksa semua jawaban.",
-    "preview": "Excel → soal → tugas"
+    "preview": "Excel → soal → tugas",
+    "bank": "Bank Soal",
+    "activity": "PR atau Latihan",
+    "student": "Tautan siswa · Web dan aplikasi",
+    "studio": "STUDIO TUGAS"
   },
   "hi": {
     "nav": "शिक्षक और अभिभावक",
@@ -85,7 +97,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "शिक्षक या अभिभावक के रूप में पंजीकरण",
     "secondary": "खाता है? साइन इन करें",
     "note": "Excel टेम्पलेट पंजीकरण के बाद मिलेगा। AI बाहरी टूल है; सामग्री जाँचें।",
-    "preview": "Excel → प्रश्न → होमवर्क"
+    "preview": "Excel → प्रश्न → होमवर्क",
+    "bank": "प्रश्न बैंक",
+    "activity": "होमवर्क या अभ्यास",
+    "student": "छात्र लिंक · वेब और ऐप",
+    "studio": "होमवर्क स्टूडियो"
   },
   "pt-BR": {
     "nav": "Professores e responsáveis",
@@ -106,7 +122,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "Cadastre-se como professor ou responsável",
     "secondary": "Já tem conta? Entre",
     "note": "O modelo Excel está disponível após o cadastro. Ferramentas de IA são externas; confira tudo.",
-    "preview": "Excel → questões → tarefa"
+    "preview": "Excel → questões → tarefa",
+    "bank": "Banco de questões",
+    "activity": "Tarefa ou exercício",
+    "student": "Link do aluno · Web e aplicativo",
+    "studio": "ESTÚDIO DE TAREFAS"
   },
   "es-419": {
     "nav": "Docentes y familias",
@@ -127,7 +147,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "Regístrate como docente o familiar",
     "secondary": "¿Ya tienes cuenta? Inicia sesión",
     "note": "La plantilla Excel está en tu cuenta tras registrarte. La IA es externa; verifica las respuestas.",
-    "preview": "Excel → preguntas → tarea"
+    "preview": "Excel → preguntas → tarea",
+    "bank": "Banco de preguntas",
+    "activity": "Tarea o práctica",
+    "student": "Enlace del estudiante · Web y app",
+    "studio": "ESTUDIO DE TAREAS"
   },
   "vi": {
     "nav": "Giáo viên và phụ huynh",
@@ -148,7 +172,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "Đăng ký cho giáo viên hoặc phụ huynh",
     "secondary": "Đã có tài khoản? Đăng nhập",
     "note": "Mẫu Excel có trong tài khoản sau đăng ký. AI là công cụ bên ngoài; hãy kiểm tra nội dung.",
-    "preview": "Excel → câu hỏi → bài tập"
+    "preview": "Excel → câu hỏi → bài tập",
+    "bank": "Ngân hàng câu hỏi",
+    "activity": "Bài tập hoặc luyện tập",
+    "student": "Liên kết học sinh · Web và ứng dụng",
+    "studio": "CÔNG CỤ BÀI TẬP"
   },
   "bn": {
     "nav": "শিক্ষক ও অভিভাবক",
@@ -169,7 +197,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "শিক্ষক বা অভিভাবক হিসেবে নিবন্ধন",
     "secondary": "অ্যাকাউন্ট আছে? লগইন",
     "note": "নিবন্ধনের পরে Excel টেমপ্লেট পাবেন। AI বাইরের টুল; উত্তর যাচাই করুন।",
-    "preview": "Excel → প্রশ্ন → কাজ"
+    "preview": "Excel → প্রশ্ন → কাজ",
+    "bank": "প্রশ্নব্যাংক",
+    "activity": "হোমওয়ার্ক বা অনুশীলন",
+    "student": "শিক্ষার্থী লিংক · ওয়েব ও অ্যাপ",
+    "studio": "হোমওয়ার্ক স্টুডিও"
   },
   "tr": {
     "nav": "Öğretmenler ve veliler",
@@ -190,7 +222,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "Öğretmen veya veli olarak kaydolun",
     "secondary": "Hesabınız var mı? Giriş yapın",
     "note": "Excel şablonu kayıttan sonra hesabınızda. Yapay zekâ haricidir; cevapları doğrulayın.",
-    "preview": "Excel → sorular → ödev"
+    "preview": "Excel → sorular → ödev",
+    "bank": "Soru Bankası",
+    "activity": "Ödev veya Alıştırma",
+    "student": "Öğrenci bağlantısı · Web ve uygulama",
+    "studio": "ÖDEV STÜDYOSU"
   },
   "ur": {
     "nav": "اساتذہ اور والدین",
@@ -211,7 +247,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "استاد یا والدین کے طور پر رجسٹر ہوں",
     "secondary": "اکاؤنٹ ہے؟ لاگ اِن کریں",
     "note": "Excel ٹیمپلیٹ رجسٹریشن کے بعد دستیاب ہے۔ AI بیرونی ٹول ہے؛ جواب چیک کریں۔",
-    "preview": "Excel → سوالات → اسائنمنٹ"
+    "preview": "Excel → سوالات → اسائنمنٹ",
+    "bank": "سوال بینک",
+    "activity": "ہوم ورک یا مشق",
+    "student": "طالب علم کا لنک · ویب اور ایپ",
+    "studio": "ہوم ورک اسٹوڈیو"
   },
   "th": {
     "nav": "ครูและผู้ปกครอง",
@@ -232,7 +272,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "สมัครเป็นครูหรือผู้ปกครอง",
     "secondary": "มีบัญชีแล้ว? เข้าสู่ระบบ",
     "note": "แม่แบบ Excel อยู่ในบัญชีหลังสมัคร AI เป็นเครื่องมือภายนอก โปรดตรวจคำตอบ",
-    "preview": "Excel → คำถาม → การบ้าน"
+    "preview": "Excel → คำถาม → การบ้าน",
+    "bank": "คลังคำถาม",
+    "activity": "การบ้านหรือแบบฝึกหัด",
+    "student": "ลิงก์นักเรียน · เว็บและแอป",
+    "studio": "สตูดิโอการบ้าน"
   },
   "fr": {
     "nav": "Enseignants et parents",
@@ -253,7 +297,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "S'inscrire comme enseignant ou parent",
     "secondary": "Déjà inscrit ? Se connecter",
     "note": "Le modèle Excel est accessible après inscription. L'IA est externe : vérifiez les réponses.",
-    "preview": "Excel → questions → devoir"
+    "preview": "Excel → questions → devoir",
+    "bank": "Banque de questions",
+    "activity": "Devoir ou exercice",
+    "student": "Lien élève · Web et appli",
+    "studio": "STUDIO DE DEVOIRS"
   },
   "de": {
     "nav": "Lehrkräfte und Eltern",
@@ -274,7 +322,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "Als Lehrkraft oder Elternteil registrieren",
     "secondary": "Bereits registriert? Anmelden",
     "note": "Die Excel-Vorlage gibt es nach der Registrierung. KI ist extern; Antworten bitte prüfen.",
-    "preview": "Excel → Fragen → Hausaufgabe"
+    "preview": "Excel → Fragen → Hausaufgabe",
+    "bank": "Fragenbank",
+    "activity": "Hausaufgabe oder Übung",
+    "student": "Schülerlink · Web und App",
+    "studio": "HAUSAUFGABEN-STUDIO"
   },
   "fil": {
     "nav": "Mga guro at magulang",
@@ -295,7 +347,11 @@ return json_decode(<<<'HOMEWORK_JSON'
     "primary": "Magrehistro bilang guro o magulang",
     "secondary": "May account ka na? Mag-sign in",
     "note": "Makukuha ang Excel template pagkatapos mag-sign up. External ang AI; tiyaking tama ang mga sagot.",
-    "preview": "Excel → mga tanong → assignment"
+    "preview": "Excel → mga tanong → assignment",
+    "bank": "Question Bank",
+    "activity": "Takdang-aralin o Practice",
+    "student": "Student link · Web at app",
+    "studio": "HOMEWORK STUDIO"
   }
 }
 HOMEWORK_JSON, true, 512, JSON_THROW_ON_ERROR);
