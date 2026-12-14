@@ -97,6 +97,7 @@ Route::middleware('installed')->group(function () {
   Route::delete('/questions/{question}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteQuestion'])->name('homework.questions.delete');
   Route::post('/assignments',[\App\Http\Controllers\Homework\TeacherController::class,'storeAssignment'])->name('homework.assignments.create');
   Route::post('/assignments/{assignment}/publish',[\App\Http\Controllers\Homework\TeacherController::class,'publish'])->name('homework.assignments.publish');
+  Route::post('/assignments/{assignment}/remind',[\App\Http\Controllers\Homework\TeacherController::class,'remindUnsubmitted'])->whereNumber('assignment')->middleware('throttle:5,1')->name('homework.assignments.remind');
   Route::delete('/assignments/{assignment}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteAssignment'])->name('homework.assignments.delete');
  });
  Route::get('/student/access/{token}',[\App\Http\Controllers\Homework\StudentAccessController::class,'landing'])->where('token','[a-f0-9]{64}')->middleware('throttle:30,1')->name('homework.student.access');
