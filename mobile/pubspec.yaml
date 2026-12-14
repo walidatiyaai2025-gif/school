@@ -33,7 +33,7 @@ dependencies:
   archive: ^4.0.7
   xml: ^7.0.1
   url_launcher: ^6.3.2
-  package_info_plus: ^10.2.2
+  package_info_plus: ^9.0.1
   in_app_update: ^5.0.0
   flutter_secure_storage: ^9.2.4
 
