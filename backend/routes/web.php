@@ -41,6 +41,8 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
   Route::post('firebase',[FirebaseSettingsController::class,'save'])->middleware('throttle:3,1')->name('firebase.save');
   Route::post('firebase/verify',[FirebaseSettingsController::class,'verify'])->middleware('throttle:3,1')->name('firebase.verify');
   Route::post('firebase/remove',[FirebaseSettingsController::class,'remove'])->middleware('throttle:3,1')->name('firebase.remove');
+  Route::get('mobile-updates',[\App\Http\Controllers\Admin\MobileUpdatePolicyController::class,'index'])->name('mobile-updates.index');
+  Route::post('mobile-updates',[\App\Http\Controllers\Admin\MobileUpdatePolicyController::class,'save'])->middleware('throttle:8,1')->name('mobile-updates.save');
   Route::get('system-updates',[SystemUpdateController::class,'index'])->name('updates');
   Route::post('system-updates/verify',[SystemUpdateController::class,'verify'])->middleware('throttle:5,1')->name('updates.verify');
   Route::post('system-updates/backup',[SystemUpdateController::class,'backup'])->middleware('throttle:2,1')->name('updates.backup');
@@ -97,6 +99,7 @@ Route::middleware('installed')->group(function () {
   Route::delete('/questions/{question}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteQuestion'])->name('homework.questions.delete');
   Route::post('/assignments',[\App\Http\Controllers\Homework\TeacherController::class,'storeAssignment'])->name('homework.assignments.create');
   Route::post('/assignments/{assignment}/publish',[\App\Http\Controllers\Homework\TeacherController::class,'publish'])->name('homework.assignments.publish');
+  Route::post('/assignments/{assignment}/remind',[\App\Http\Controllers\Homework\TeacherController::class,'remindUnsubmitted'])->whereNumber('assignment')->middleware('throttle:5,1')->name('homework.assignments.remind');
   Route::delete('/assignments/{assignment}',[\App\Http\Controllers\Homework\TeacherController::class,'deleteAssignment'])->name('homework.assignments.delete');
  });
  Route::get('/student/access/{token}',[\App\Http\Controllers\Homework\StudentAccessController::class,'landing'])->where('token','[a-f0-9]{64}')->middleware('throttle:30,1')->name('homework.student.access');

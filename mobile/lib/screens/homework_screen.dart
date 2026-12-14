@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../core/brand.dart';
 import '../services/notifications_service.dart';
 import '../services/student_access_links.dart';
+import '../services/homework_worksheet_pdf.dart';
 
 /// Isolated homework experience. Does not change existing PDF tools or games.
 class HomeworkScreen extends StatefulWidget {
@@ -186,6 +187,36 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     catch(_){if(mounted)setState(()=>error=labelText('تعذر فتح الواجب.','Failed to open homework.'));}
     finally{if(mounted)setState(()=>busy=false);}
   }
+  Future<void> showAssignmentHistory(int id) async {
+    if(busy)return;
+    setState((){busy=true;error=null;});
+    try {
+      final current=await request('/assignments/'+id.toString());
+      if(!mounted)return;
+      final sub=current['submitted'] as Map?;
+      await showResultPopup({
+        'score':sub?['score']??'—','total':sub?['total']??'—',
+      },current);
+    }on SessionReplaced{}
+    catch(_){if(mounted)setState(()=>error=labelText(
+      'تعذر تحميل نتائج المحاولات.','Unable to load attempt results.'));}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+
+  Future<void> shareAssignmentPdf(int id) async {
+    if(busy)return;
+    setState((){busy=true;error=null;});
+    try {
+      final current=detail!=null && detail!['id']==id
+        ? detail! : await request('/assignments/'+id.toString());
+      await HomeworkWorksheetPdf.share(current,english:widget.english);
+    }on SessionReplaced{}
+    catch(_){if(mounted)setState(()=>error=labelText(
+      'تعذر إنشاء أو مشاركة ملف PDF للواجب.',
+      'Could not create or share this assignment PDF.'));}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+
   bool _completeAnswer(dynamic question) {
     final id=question['id'].toString();
     final type=(question['type']??'mcq').toString();
@@ -381,18 +412,34 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         ]),
         for(final item in assignments)
           if((item['subject_id'] is int ? item['subject_id'] : 0)==selectedSubject)
-            Card(child:ListTile(leading:const Icon(Icons.assignment_outlined,
-              color:Brand.blue),
-              title:Text((item['kind']=='quiz'?labelText('اختبار: ','Quiz: '):
-                labelText('واجب: ','Homework: '))+item['title'].toString()),
-              subtitle:Text(item['submitted']==true
-                ? labelText('آخر درجة: ','Latest score: ')+item['score'].toString()+' / '+item['total'].toString()+
-                  labelText(' · أفضل: ',' · Best: ')+(item['best_score']??item['score']).toString()+
-                  labelText(' · محاولات: ',' · Attempts: ')+(item['attempts_count']??1).toString()+
-                  (item['can_retry']==true ? labelText(' · إعادة متاحة',' · Retry available') : '')
-                : labelText('موعد التسليم: ','Due: ')+(item['due_at']??'—').toString()),
-              trailing:const Icon(Icons.chevron_right),
-              onTap:()=>openAssignment(item['id'] as int))),
+            Card(child:Column(children:[
+              ListTile(leading:const Icon(Icons.assignment_outlined,color:Brand.blue),
+                title:Text((item['kind']=='quiz'?labelText('اختبار: ','Quiz: '):
+                  labelText('واجب: ','Homework: '))+item['title'].toString()),
+                subtitle:Text(
+                  labelText('مرات الحل: ','Attempts: ')+(item['attempts_count']??0).toString()+
+                  labelText(' · آخر درجة: ',' · Latest: ')+
+                    (item['submitted']==true
+                      ? item['score'].toString()+' / '+item['total'].toString() : '—')+
+                  (item['submitted']==true
+                    ? labelText(' · أفضل: ',' · Best: ')+(item['best_score']??item['score']).toString()
+                    : labelText(' · لم يتم التسليم',' · Not submitted'))+
+                  (item['can_retry']==true ? labelText(' · إعادة متاحة',' · Retry allowed') : '')),
+                trailing:const Icon(Icons.chevron_right),
+                onTap:()=>openAssignment(item['id'] as int)),
+              Padding(padding:const EdgeInsetsDirectional.only(start:10,end:10,bottom:7),
+                child:Wrap(alignment:WrapAlignment.end,spacing:8,runSpacing:4,children:[
+                  TextButton.icon(
+                    onPressed:busy||item['submitted']!=true ? null :
+                      ()=>showAssignmentHistory(item['id'] as int),
+                    icon:const Icon(Icons.bar_chart_outlined,size:19),
+                    label:Text(labelText('كل النتائج','All attempts'))),
+                  TextButton.icon(
+                    onPressed:busy?null:()=>shareAssignmentPdf(item['id'] as int),
+                    icon:const Icon(Icons.picture_as_pdf_outlined,color:Colors.red,size:22),
+                    label:Text(labelText('PDF ومشاركة','PDF / Share'))),
+                ])),
+            ])),
       ],
       if(assignments.isEmpty)Padding(padding:const EdgeInsets.all(20),
         child:Text(labelText('لا توجد واجبات منشورة.','No published homework yet.'))),
@@ -436,6 +483,9 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         LinearProgressIndicator(value:questions.isEmpty?0:answered/questions.length),
         const SizedBox(height:8),
       ],
+      TextButton.icon(onPressed:busy?null:()=>shareAssignmentPdf(current['id'] as int),
+        icon:const Icon(Icons.picture_as_pdf_outlined,color:Colors.red),
+        label:Text(labelText('واجب PDF للمشاركة أو الطباعة','Printable PDF / Share'))),
       if(submitted is Map)TextButton.icon(
         onPressed:()=>showResultPopup({
           'score':submitted['score'],'total':submitted['total']
@@ -554,12 +604,12 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         OutlinedButton.icon(
           onPressed:position>0?()=>setState(()=>_questionIndex=position-1):null,
           icon:const Icon(Icons.arrow_back),
-          label:Text(labelText('السابق','Previous'))),
+          label:Text(labelText('السؤال السابق','Previous question'))),
         const Spacer(),
         if(position<questions.length-1)FilledButton.icon(
           onPressed:()=>setState(()=>_questionIndex=position+1),
           icon:const Icon(Icons.arrow_forward),
-          label:Text(labelText('التالي','Next'))),
+          label:Text(labelText('السؤال التالي','Next question'))),
       ]),
       if(canSubmit && questions.isNotEmpty && position==questions.length-1)
         FilledButton(onPressed:busy?null:submit,

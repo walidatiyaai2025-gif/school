@@ -3,6 +3,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\AdApproval;
 use App\Models\AdSetting;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ConfigController {
     public function __invoke() {
@@ -24,10 +26,28 @@ class ConfigController {
                     'rewarded_unit_id'=>$row->rewarded_enabled ? $row->rewarded_unit_id : null,
                 ])
             : [];
+        // Never infer a mandatory update from the deployed dashboard version.
+        // Only an explicitly confirmed official-store release may require one.
+        $appUpdates=['android'=>['latest_build'=>0,'min_supported_build'=>0,'force'=>false,'published'=>false,'store_url'=>null],
+          'ios'=>['latest_build'=>0,'min_supported_build'=>0,'force'=>false,'published'=>false,'store_url'=>null]];
+        if(Schema::hasTable('mobile_update_policies')) {
+            foreach(DB::table('mobile_update_policies')->get() as $policy){
+                if(!isset($appUpdates[$policy->platform]))continue;
+                $published=(bool)$policy->release_published;
+                $appUpdates[$policy->platform]=[
+                  'latest_build'=>$published?(int)$policy->latest_build:0,
+                  'min_supported_build'=>$published?(int)$policy->min_supported_build:0,
+                  'force'=>$published && (bool)$policy->force_update,
+                  'published'=>$published,
+                  'store_url'=>$published?$policy->store_url:null,
+                ];
+            }
+        }
         return response()->json([
             'app'=>'School PDF','version'=>'1.1.5',
             'privacy_url'=>'https://sclpdf.50sols.com/privacy',
             'support_url'=>'https://sclpdf.50sols.com/support',
+            'app_updates'=>$appUpdates,
             'ads'=>[
                 'enabled'=>$enabled && count($providers)>0,
                 'families_safe'=>true,

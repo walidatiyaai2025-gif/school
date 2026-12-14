@@ -22,6 +22,7 @@ import 'services/pdf_reading_session.dart';
 import 'services/ads_service.dart';
 import 'widgets/footer_3d_icon.dart';
 import 'services/telemetry_service.dart';
+import 'services/store_update_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -136,6 +137,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     widget.notifications.onTokenRefresh=(_) {TelemetryService.sync(widget.store,widget.notifications);};
     WidgetsBinding.instance.addPostFrameCallback((_) {
       TelemetryService.sync(widget.store, widget.notifications);
+      StoreUpdateService.check(navKey,english:widget.store.settings.english);
       if (!widget.store.settings.ready) return;
       final initialId = widget.notifications.initialDocumentId;
       if (initialId != null) {
@@ -164,6 +166,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed){
+      StoreUpdateService.check(navKey,english:widget.store.settings.english);
       widget.notifications.refreshPermissionStatus().then((_) {
         TelemetryService.sync(widget.store,widget.notifications);
         if(mounted)setState((){});

@@ -413,6 +413,16 @@
 <form method="post" action="{{ route('homework.assignments.publish',$a->id) }}">@csrf<button class="sm">{{ $en?'Publish':'نشر' }}</button></form>
 @else
 <span class="tag">{{ $en?'Published':'منشور' }}</span>
+@php $groupStudentCount=$students->where('group_id',$a->group_id)->count();
+$submittedCount=$submissions->where('assignment_id',$a->id)->count();
+$pendingCount=max(0,$groupStudentCount-$submittedCount); @endphp
+@if($pendingCount>0)
+<form method="post" action="{{ route('homework.assignments.remind',$a->id) }}"
+ onsubmit="return confirm(@json($en?'Remind '.$pendingCount.' students who have not submitted yet?':'إرسال تذكير إلى '.$pendingCount.' طالب لم يسلّموا الواجب؟'))">
+@csrf<button class="sm secondary" title="{{ $en?'Notify only students who have not submitted. One reminder per student per 24 hours.':'تذكير الطلاب الذين لم يسلّموا فقط، مرة كل ٢٤ ساعة لكل طالب.' }}">
+🔔 {{ $en?'Remind pending ('.$pendingCount.')':'تذكير غير المسلّمين ('.$pendingCount.')' }}
+</button></form>
+@endif
 @php $shareMsg=($en?'New School PDF homework: ':'واجب جديد في School PDF: ').$a->title."\n".route('homework.student.login', ['assignment'=>$a->id]); @endphp
 <a class="btn sm secondary" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text={{ rawurlencode($shareMsg) }}">{{ $en?'Share via WhatsApp':'مشاركة واتساب' }}</a>
 @endif
