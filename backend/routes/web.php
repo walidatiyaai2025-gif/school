@@ -42,7 +42,7 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
   Route::post('firebase/verify',[FirebaseSettingsController::class,'verify'])->middleware('throttle:3,1')->name('firebase.verify');
   Route::post('firebase/remove',[FirebaseSettingsController::class,'remove'])->middleware('throttle:3,1')->name('firebase.remove');
   Route::get('mobile-updates',[\App\Http\Controllers\Admin\MobileUpdatePolicyController::class,'index'])->name('mobile-updates.index');
-  Route::post('mobile-updates',[\App\Http\Controllers\Admin\MobileUpdatePolicyController::class,'save'])->middleware('throttle:4,1')->name('mobile-updates.save');
+  Route::post('mobile-updates',[\App\Http\Controllers\Admin\MobileUpdatePolicyController::class,'save'])->middleware('throttle:8,1')->name('mobile-updates.save');
   Route::get('system-updates',[SystemUpdateController::class,'index'])->name('updates');
   Route::post('system-updates/verify',[SystemUpdateController::class,'verify'])->middleware('throttle:5,1')->name('updates.verify');
   Route::post('system-updates/backup',[SystemUpdateController::class,'backup'])->middleware('throttle:2,1')->name('updates.backup');
