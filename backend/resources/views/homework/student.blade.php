@@ -62,7 +62,7 @@ function schoolpdfSelectSubject(button){
 @if($assignment['submitted'])
 <div class="card">
  <div class="row" style="justify-content:space-between;flex-wrap:wrap">
-  <strong>{{ $en?'Latest result':'آخر نتيجة' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</strong>
+  <strong>{{ $en?'Your grade (latest)':'درجتك (آخر محاولة)' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</strong>
   <button type="button" class="secondary" onclick="document.getElementById('schoolpdf-results-modal').showModal()">{{ $en?'View all results':'عرض كل النتائج' }}</button>
  </div>
 </div>
@@ -73,6 +73,7 @@ function schoolpdfSelectSubject(button){
  <h3>{{ $en?'Latest grade':'الدرجة الأخيرة' }}: {{ $assignment['submitted']['score'] }} / {{ $assignment['submitted']['total'] }}</h3>
  <p><span class="tag">{{ $en?'Best':'الأفضل' }}: {{ $assignment['best_score'] }} / {{ $assignment['submitted']['total'] }}</span>
  <span class="tag">{{ $en?'Total attempts':'إجمالي المحاولات' }}: {{ $assignment['attempts_count'] }}</span></p>
+ <h3>{{ $en?'Your previous attempts':'سجل محاولاتك السابقة' }}</h3>
  <div class="wide"><table><tr><th>#</th><th>{{ $en?'Result':'النتيجة' }}</th><th>{{ $en?'Date':'التاريخ' }}</th></tr>
  @foreach($assignment['attempts'] as $attempt)
  <tr><td>{{ $attempt['attempt_number'] }}</td><td>{{ $attempt['score'] }} / {{ $attempt['total'] }}</td><td>{{ $attempt['submitted_at'] }}</td></tr>
