@@ -49,9 +49,6 @@ class StudentController {
     (!$a->due_at || now()->lessThanOrEqualTo($a->due_at));
    return [
     'id'=>$a->id,'title'=>$a->title,'due_at'=>$a->due_at,
-   'subject_id'=>$a->subject_id,
-   'subject_name'=>DB::table('homework_subjects')->where('id',$a->subject_id)->value('name')??'General',
-   'kind'=>$a->kind??'homework',
     'subject_id'=>$a->subject_id,'subject_name'=>$a->subject_name??'General',
     'kind'=>$a->kind??'homework',
     'published_at'=>$a->published_at,'allow_retakes'=>(bool)$a->allow_retakes,
@@ -72,7 +69,8 @@ class StudentController {
    ->orderBy('attempt_number')->get(['attempt_number','score','total','submitted_at']);
   $canSubmit=(!$submission||(bool)$a->allow_retakes) &&
    (!$a->due_at || now()->lessThanOrEqualTo($a->due_at));
-  $rows=HomeworkQuestionOrder::arrange($this->items($a),(int)$s->id,(int)$id,$attempts->count()+1);
+  $attemptToDisplay=$canSubmit ? $attempts->count()+1 : max(1,$attempts->count());
+  $rows=HomeworkQuestionOrder::arrange($this->items($a),(int)$s->id,(int)$id,$attemptToDisplay);
   if($submission){
    // Preserve current released API contract: old Android builds use
    // correct_index for submitted homework review.
@@ -88,6 +86,9 @@ class StudentController {
   }
   return [
    'id'=>$a->id,'title'=>$a->title,'due_at'=>$a->due_at,
+   'subject_id'=>$a->subject_id,
+   'subject_name'=>DB::table('homework_subjects')->where('id',$a->subject_id)->value('name')??'General',
+   'kind'=>$a->kind??'homework',
    'allow_retakes'=>(bool)$a->allow_retakes,'can_submit'=>$canSubmit,
    'can_retry'=>(bool)$submission&&$canSubmit,'questions'=>$rows,
    'attempts'=>$attempts->map(fn($attempt)=>[
