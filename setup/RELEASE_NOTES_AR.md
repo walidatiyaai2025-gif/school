@@ -1,3 +1,10 @@
+# Android v1.1.12 (Build 21) — Homework reliability hotfix (candidate)
+
+- Settings now shows the installed version and build from native package metadata.
+- Fixed persistent previous/next controls and visible answered/remaining counters; matching cannot reuse a selected choice. Validation identifies the incomplete question.
+- Attempt history remains accessible even when no attempts exist. A committed submission is not reported as failed if the subsequent results refresh fails.
+- Dashboard remains v1.1.22; no backend schema changes. Signed AAB requires exact-head CI and the protected Play upload key. Do not force an update before Play availability is verified.
+
 # School PDF Dashboard v1.1.22 + Android v1.1.11 (Build 20)
 
 ## العربية

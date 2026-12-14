@@ -12,6 +12,7 @@ import '../services/notifications_service.dart';
 import '../widgets/brand_widgets.dart';
 import '../services/telemetry_service.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key,required this.store,required this.notifications});
@@ -19,6 +20,7 @@ class SettingsScreen extends StatefulWidget {
   @override State<SettingsScreen> createState()=>_SettingsScreenState();
 }
 class _SettingsScreenState extends State<SettingsScreen> {
+  late final Future<PackageInfo> _packageInfo=PackageInfo.fromPlatform();
   late final TextEditingController name=TextEditingController(text:widget.store.settings.name);
   late final TextEditingController group=TextEditingController(text:widget.store.settings.schoolClass);
   @override void dispose(){name.dispose();group.dispose();super.dispose();}
@@ -375,8 +377,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'Scans stay locally on your device. Unexported files can be lost on uninstall.'),
           icon:Icons.shield_outlined),
       ])),
-      const SizedBox(height:15),const Center(child:Text('School PDF 1.1.4',
-        style:TextStyle(color:Brand.muted,fontSize:11))),
+      const SizedBox(height:15),Center(child:FutureBuilder<PackageInfo>(
+        future:_packageInfo,
+        builder:(context,snapshot){
+          final info=snapshot.data;
+          return Text(info==null?'School PDF':'School PDF ${info.version} (Build ${info.buildNumber})',
+            key:const Key('installed-app-version'),
+            style:const TextStyle(color:Brand.muted,fontSize:11));
+        },
+      )),
     ]);
   }
 }
