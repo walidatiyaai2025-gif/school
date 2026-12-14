@@ -80,8 +80,11 @@ class QuestionBankImportController {
         if (!$records) return [];
         $bodies = array_values(array_unique(array_column($records, 'body')));
         $existing = DB::table('homework_bank_questions')
-            ->where('teacher_id', $teacher)->where('subject_id',$subjectId)
+            ->where('teacher_id', $teacher)
             ->whereIn('body', $bodies)
+            ->when(DB::table('homework_subjects')->where('id',$subjectId)->where('name','General')->exists(),
+                fn($q)=>$q->where(fn($s)=>$s->where('subject_id',$subjectId)->orWhereNull('subject_id')),
+                fn($q)=>$q->where('subject_id',$subjectId))
             ->get(['body', 'category', 'type']);
         $known = [];
         foreach ($existing as $q) {
