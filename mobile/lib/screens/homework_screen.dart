@@ -206,7 +206,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         return;
       }
       await showResultPopup({
-        'score':sub?['score']??'—','total':sub?['total']??'—',
+        'score':sub['score']??'—','total':sub['total']??'—',
       },current);
     }on SessionReplaced{}
     catch(_){if(mounted)setState(()=>error=labelText(
@@ -289,7 +289,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
           ? <String,dynamic>{...Map<String,dynamic>.from(item as Map),
               'submitted':true,'score':result['score'],'total':result['total'],
               'attempts_count':result['attempts_count'],
-              'best_score':((item['best_score'] as num?)??0)>(result['score'] as num)
+              'best_score':(num.tryParse('${item['best_score']}')??0)>(num.tryParse('${result['score']}')??0)
                 ? item['best_score']:result['score']}
           : item).toList();
       });
