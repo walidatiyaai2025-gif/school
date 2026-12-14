@@ -18,11 +18,18 @@ void main() {
          'options':['step 3','step 1','step 2'],'answer_key':[1,2,0]},
       ],
     };
-    final arabic=await HomeworkWorksheetPdf.generate(assignment,english:false);
-    expect(arabic.length,greaterThan(1200));
+    // Canvas Picture.toImage / PNG encoding completes through the real async
+    // event loop. Flutter testWidgets uses FakeAsync by default, which
+    // otherwise deadlocks the renderer while this test awaits the image.
+    final arabic=await tester.runAsync(
+      () => HomeworkWorksheetPdf.generate(assignment,english:false));
+    expect(arabic,isNotNull);
+    expect(arabic!.length,greaterThan(1200));
     expect(ascii.decode(arabic.take(5).toList()),'%PDF-');
-    final english=await HomeworkWorksheetPdf.generate(assignment,english:true);
-    expect(english.length,greaterThan(1200));
+    final english=await tester.runAsync(
+      () => HomeworkWorksheetPdf.generate(assignment,english:true));
+    expect(english,isNotNull);
+    expect(english!.length,greaterThan(1200));
     expect(ascii.decode(english.take(5).toList()),'%PDF-');
   });
 }
