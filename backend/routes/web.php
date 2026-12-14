@@ -85,6 +85,9 @@ Route::middleware('installed')->group(function () {
   Route::get('/questions/import/review',[\App\Http\Controllers\Homework\QuestionBankImportController::class,'review'])->name('homework.questions.import.review');
   Route::post('/questions/import/confirm',[\App\Http\Controllers\Homework\QuestionBankImportController::class,'confirm'])->middleware('throttle:10,1')->name('homework.questions.import.confirm');
   Route::post('/questions/import/cancel',[\App\Http\Controllers\Homework\QuestionBankImportController::class,'cancel'])->name('homework.questions.import.cancel');
+  // Explicit preview and one-time confirmation before changing subject ownership in the teacher's bank.
+  Route::post('/questions/bulk-subjects/preview',[\App\Http\Controllers\Homework\BulkQuestionSubjectsController::class,'preview'])->middleware('throttle:12,1')->name('homework.questions.bulk.subjects.preview');
+  Route::post('/questions/bulk-subjects/confirm',[\App\Http\Controllers\Homework\BulkQuestionSubjectsController::class,'confirm'])->middleware('throttle:6,1')->name('homework.questions.bulk.subjects.confirm');
   Route::post('/questions',[\App\Http\Controllers\Homework\TeacherController::class,'storeQuestion'])->name('homework.questions.create');
   Route::get('/questions/{question}/edit',[\App\Http\Controllers\Homework\QuestionEditorController::class,'edit'])->whereNumber('question')->name('homework.questions.edit');
   Route::patch('/questions/{question}',[\App\Http\Controllers\Homework\QuestionEditorController::class,'update'])->whereNumber('question')->name('homework.questions.update');

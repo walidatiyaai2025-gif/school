@@ -117,6 +117,66 @@
  </form>
  <p class="muted">{{ $en?'The Excel sample now supports MCQ, True/False, Matching (left_1–left_8 paired with right_1–right_8), and Ordering (sentence_1–sentence_8 in correct order). Matching/order leave options and correct_option blank. Old 12-column Excel files remain valid for MCQ/TrueFalse. Examples are never imported.':'النموذج الجديد يدعم الاختيار من متعدد، صح/خطأ، وصل العمودين (left_1 إلى left_8 مع right_1 إلى right_8)، وترتيب ٨ جمل (sentence_1 إلى sentence_8 بالترتيب الصحيح). اترك أعمدة الاختيارات والإجابة الرقمية فارغة للوَصل والترتيب. ملفات Excel القديمة تظل مدعومة للاختيار والصح/خطأ، والأمثلة لا تُستورد.' }}</p>
 </div>
+<div class="card" id="bulk-question-subjects">
+ <h2>🗂️ {{ $en?'Bulk assign questions to a subject':'تعديل مادة الأسئلة بالتاجات أو التصنيفات' }}</h2>
+ <p class="muted">{{ $en?'Move all matching questions in your bank to another subject, based on one or more categories or tags. If both are chosen, any matching category OR tag is included. Preview the exact number before confirming.':'انقل جميع أسئلة بنكك المطابقة إلى مادة أخرى عن طريق اختيار تصنيف أو أكثر أو تاج أو أكثر. إذا اخترت الاثنين، ستشمل العملية الأسئلة المطابقة لأي تصنيف أو لأي تاج. ستظهر معاينة بالعدد والتفاصيل قبل تأكيد النقل.' }}</p>
+ <form method="post" action="{{ route('homework.questions.bulk.subjects.preview') }}">
+  @csrf
+  <div class="grid">
+   <div>
+    <label for="bulk-source-subject">{{ $en?'Current subject (optional)':'المادة الحالية (اختياري)' }}</label>
+    <select id="bulk-source-subject" name="source_subject_id">
+     <option value="">{{ $en?'All my subjects':'كل موادي' }}</option>
+     @foreach($subjects as $s)
+     <option value="{{ $s->id }}" {{ (string)old('source_subject_id')===(string)$s->id?'selected':'' }}>{{ $s->name }}</option>
+     @endforeach
+    </select>
+    <small class="muted">{{ $en?'Limit the selection to one existing subject, or include all subjects.':'اختر مادة حالية لتحديد الأسئلة بداخلها فقط، أو اتركها «كل موادي».' }}</small>
+   </div>
+   <div>
+    <label for="bulk-target-subject">{{ $en?'Move matching questions to subject':'انقل الأسئلة المطابقة إلى المادة' }}</label>
+    <select id="bulk-target-subject" name="target_subject_id" required>
+     <option value="" disabled {{ !old('target_subject_id')?'selected':'' }}>{{ $en?'Choose destination subject':'اختر المادة المستهدفة' }}</option>
+     @foreach($subjects as $s)
+     <option value="{{ $s->id }}" {{ (string)old('target_subject_id')===(string)$s->id?'selected':'' }}>{{ $s->name }}</option>
+     @endforeach
+    </select>
+   </div>
+  </div>
+  <div class="grid" style="margin-top:12px">
+   <div>
+    <h3>{{ $en?'Categories':'التصنيفات' }}</h3>
+    <div style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:9px">
+     @forelse($categoryCounts as $entry)
+     <label class="option" style="margin:5px 0">
+      <input type="checkbox" name="selected_categories[]" class="small-checkbox"
+       value="{{ $entry->category }}" {{ in_array($entry->category,old('selected_categories',[]),true)?'checked':'' }}>
+      <span>{{ $entry->category }} <small class="muted">({{ $entry->total }})</small></span>
+     </label>
+     @empty<p class="muted">{{ $en?'No categories yet.':'لا توجد تصنيفات.' }}</p>
+     @endforelse
+    </div>
+   </div>
+   <div>
+    <h3>{{ $en?'Tags':'التاجات' }}</h3>
+    <div style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:9px">
+     @forelse($tagCounts as $tagName=>$total)
+     <label class="option" style="margin:5px 0">
+      <input type="checkbox" name="selected_tags[]" class="small-checkbox"
+       value="{{ $tagName }}" {{ in_array($tagName,old('selected_tags',[]),true)?'checked':'' }}>
+      <span>{{ $tagName }} <small class="muted">({{ $total }})</small></span>
+     </label>
+     @empty<p class="muted">{{ $en?'No tags yet.':'لا توجد تاجات.' }}</p>
+     @endforelse
+    </div>
+   </div>
+  </div>
+  @error('selected_categories')<p role="alert" style="color:#b91c1c">{{ $message }}</p>@enderror
+  @error('target_subject_id')<p role="alert" style="color:#b91c1c">{{ $message }}</p>@enderror
+  <p class="muted">{{ $en?'Only the question bank subject changes; existing published/draft assignments and all attempt results remain unchanged.':'التغيير على تبعية الأسئلة في البنك فقط، ولا يعدّل الواجبات السابقة أو المسودات الموجودة أو درجات ومحاولات الطلاب.' }}</p>
+  <p><button type="submit">{{ $en?'Preview matching questions':'معاينة الأسئلة قبل النقل' }}</button></p>
+ </form>
+
 <div class="grid">
 <div class="card"><h2>{{ $en?'Add question':'إضافة سؤال' }}</h2>
 <form method="post" action="{{ route('homework.questions.create') }}" id="questionForm">@csrf

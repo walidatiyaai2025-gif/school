@@ -1,3 +1,20 @@
+# School PDF Web v1.1.21 — Bulk Assign Question Subjects by Category or Tag
+
+## العربية
+- إضافة أداة في **لوحة المدرس → بنك الأسئلة** لإعادة تعيين مادة جميع الأسئلة المطابقة لتصنيف أو تاج أو عدة تصنيفات/تاجات دفعة واحدة، مع خيار الاقتصار على مادة حالية محددة.
+- اختيار المادة المستهدفة ومعاينة عدد الأسئلة، توزيعها على المواد الحالية وعينات الأسئلة قبل تأكيد النقل. عند اختيار تصنيفات وتاجات معاً تكون المطابقة بطريقة «أو» مع إزالة التكرار.
+- التأكيد محمي بصلاحيات المدرس وCSRF ورمز لمرة واحدة؛ يُعاد التحقق من حالة بنك الأسئلة قبل أي تعديل ويُرفض التأكيد إذا تغيرت الأسئلة بين المعاينة والنقل.
+- إعادة التصنيف تغيّر عمود `subject_id` **في بنك الأسئلة فقط**؛ لا تلمس نص السؤال أو الإجابات أو نسخ الواجبات والاختبارات المنشورة أو درجات ومحاولات الطلاب.
+- الحزمة الموقّعة لهذا الإصدار تدعم التحديث **1.1.20 → 1.1.21**، وتُعتمد فقط بعد اختبار نفس ZIP على التثبيت النظيف والتحديث والحفاظ على البيانات والنسخ الاحتياطي والاسترجاع.
+
+## English
+- Teacher Question Bank now supports bulk subject reassignment using selected categories and/or tags, optionally scoped to an existing source subject.
+- Exact preview with counts, originating subjects and question samples; one-time explicit confirmation with owner-only access and stale-preview rejection.
+- Existing homework snapshots and grades remain immutable; only the question bank `subject_id` changes.
+- Production signed ZIP update targets **1.1.20 → 1.1.21** after exact-archive release gates.
+
+## Previous: v1.1.20
+
 # School PDF Web v1.1.20 — Quiz Question Count & Teacher Results
 
 ## العربية
