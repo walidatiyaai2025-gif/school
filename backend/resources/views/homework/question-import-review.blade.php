@@ -7,6 +7,7 @@
  </div>
  <a class="btn secondary" href="{{ route('homework.teacher.dashboard',['view'=>'questions']) }}">{{ $en?'Back to bank':'رجوع لبنك الأسئلة' }}</a>
 </div>
+<p class="muted">{{ $en?'Import subject':'مادة الاستيراد' }}: <strong>{{ $subjectName??'General' }}</strong></p>
 <div class="stats" style="margin-bottom:15px">
  <div class="stat"><strong>{{ (int)$preview['total'] }}</strong>{{ $en?'Excel rows':'صف في Excel' }}</div>
  <div class="stat"><strong>{{ count($preview['records']) }}</strong>{{ $en?'Valid questions':'أسئلة صحيحة' }}</div>

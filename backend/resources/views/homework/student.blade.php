@@ -14,10 +14,19 @@
 <div><h1>{{ $en?'My homework':'واجباتي' }}</h1><p class="muted">{{ $student->name }}</p></div>
 <form method="post" action="{{ route('homework.student.logout') }}">@csrf<button class="secondary">{{ $en?'Sign out':'خروج' }}</button></form></div>
 <div class="grid">
-<div class="card"><h2>{{ $en?'Assignments':'الواجبات' }}</h2>
+<div class="card"><h2>{{ $en?'Choose a subject':'اختر المادة الدراسية' }}</h2>
+@php $bySubject=collect($assignments)->groupBy(fn($a)=>$a['subject_name']??'General'); @endphp
+<div id="schoolpdf-subject-chooser" class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:14px">
+@foreach($bySubject as $subject=>$tasks)
+<button type="button" class="secondary" data-subject="{{ $subject }}" onclick="schoolpdfSelectSubject(this)">{{ $subject }} ({{ count($tasks) }})</button>
+@endforeach
+</div>
+<p class="muted" id="schoolpdf-subject-hint">{{ $en?'Select a subject to see its homework and quizzes.':'اختر مادة أولاً لعرض واجباتها واختباراتها.' }}</p>
+<div id="schoolpdf-subject-assignments" hidden>
+<h3>{{ $en?'Homework and quizzes':'الواجبات والاختبارات' }}</h3>
 @forelse($assignments as $a)
-<div class="card" style="padding:12px">
-<div class="row" style="justify-content:space-between"><div><b>{{ $a['title'] }}</b>
+<div class="card" style="padding:12px" data-assignment-subject="{{ $a['subject_name']??'General' }}">
+<div class="row" style="justify-content:space-between"><div><b>{{ ($a['kind']??'homework')==='quiz'?($en?'Quiz: ':'اختبار: '):($en?'Homework: ':'واجب: ') }}{{ $a['title'] }}</b>
 <p class="muted">{{ $a['due_at']??($en?'No deadline':'بدون موعد تسليم') }}</p></div>
 <a class="btn sm" href="{{ route('homework.student.show',$a['id']) }}">{{ $a['can_retry']?($en?'View results / retry':'النتائج / إعادة المحاولة'):($a['submitted']?($en?'View grade':'عرض الدرجة'):($en?'Solve homework':'حل الواجب')) }}</a></div>
 @if($a['submitted'])
@@ -27,7 +36,7 @@
 @endif
 @if($a['allow_retakes'])<small class="muted">{{ $en?'Multiple attempts permitted':'يسمح بمحاولات متعددة' }}</small>@endif</div>
 @empty<p class="muted">{{ $en?'No homework assigned yet.':'لم ينشر المدرس واجبات بعد.' }}</p>@endforelse
-</div>
+</div></div>
 <div class="card"><h2>{{ $en?'Notifications':'الإشعارات' }}</h2>
 @forelse($notices as $notice)
 <div style="padding:10px 0;border-bottom:1px solid #EBF1FA">
@@ -35,6 +44,16 @@
 <p class="muted">{{ $en?$notice->body_en:$notice->body_ar }}</p></div>
 @empty<p class="muted">{{ $en?'No notifications yet':'لا توجد إشعارات' }}</p>@endforelse
 </div></div>
+<script>
+function schoolpdfSelectSubject(button){
+  document.querySelectorAll('[data-subject]').forEach(function(item){item.classList.toggle('active',item===button);});
+  document.querySelectorAll('[data-assignment-subject]').forEach(function(card){
+    card.hidden=card.dataset.assignmentSubject!==button.dataset.subject;
+  });
+  document.getElementById('schoolpdf-subject-assignments').hidden=false;
+  document.getElementById('schoolpdf-subject-hint').hidden=true;
+}
+</script>
 @elseif($screen==='solve')
 <div class="row" style="justify-content:space-between"><div><h1>{{ $assignment['title'] }}</h1>
 <p class="muted">{{ $assignment['due_at']??($en?'No deadline':'بدون موعد تسليم') }}</p></div>

@@ -8,9 +8,11 @@
  <div class="stat"><strong>{{ $groups->count() }}</strong>{{ $en?'Groups':'المجموعات' }}</div>
  <div class="stat"><strong>{{ $students->count() }}</strong>{{ $en?'Students':'الطلاب' }}</div>
  <div class="stat"><strong>{{ $questionCount }}</strong>{{ $en?'Questions':'الأسئلة' }}</div>
+ <div class="stat"><strong>{{ $subjects->count() }}</strong>{{ $en?'Subjects':'المواد' }}</div>
  <div class="stat"><strong>{{ $assignments->count() }}</strong>{{ $en?'Homework':'الواجبات' }}</div>
 </div>
 <nav style="background:white;padding:10px;border-radius:15px;margin-bottom:18px">
+ <a class="{{ $tab==='subjects'?'active':'' }}" href="?view=subjects">{{ $en?'Subjects':'المواد الدراسية' }}</a>
  <a class="{{ $tab==='groups'?'active':'' }}" href="?view=groups">{{ $en?'Groups & students':'المجموعات والطلاب' }}</a>
  <a class="{{ $tab==='questions'?'active':'' }}" href="?view=questions">{{ $en?'Question bank':'بنك الأسئلة' }}</a>
  <a class="{{ $tab==='homework'?'active':'' }}" href="?view=homework">{{ $en?'Homework':'الواجبات' }}</a>
@@ -38,7 +40,25 @@
  <p class="muted">{{ $en?'This link contains no password. It works once, for up to 72 hours, and signs out the previous phone/browser. Generate a new link if it expires or is used.':'الرابط لا يحتوي الباسورد، صالح لمرة واحدة خلال ٧٢ ساعة، وبيعمل خروج للجهاز السابق. اعمل رابط جديد لو انتهت صلاحيته أو استُخدم.' }}</p>
 </div>
 @endif
-@if($tab==='groups')
+@if($tab==='subjects')
+<div class="grid">
+ <div class="card"><h2>{{ $en?'Add subject':'إضافة مادة' }}</h2>
+ <form method="post" action="{{ route('homework.subjects.create') }}">@csrf
+  <label>{{ $en?'Subject name':'اسم المادة' }}</label>
+  <input name="name" required minlength="2" maxlength="120" placeholder="Mathematics">
+  <p><button>{{ $en?'Add subject':'إضافة المادة' }}</button></p>
+ </form></div>
+ <div class="card"><h2>{{ $en?'Manage subjects':'إدارة المواد' }}</h2>
+  <p class="muted">{{ $en?'Rename subjects while preserving the attached questions, assignments and scores. Classify old records from General using Edit.':'يمكن تغيير أسماء المواد مع الحفاظ على الأسئلة والواجبات والدرجات. انقل المحتوى القديم من General باستخدام تعديل.' }}</p>
+  @foreach($subjects as $subject)
+  <form class="row" method="post" action="{{ route('homework.subjects.update',$subject->id) }}" style="margin:8px 0;gap:10px">@csrf @method('PATCH')
+   <input class="grow" name="name" minlength="2" maxlength="120" value="{{ $subject->name }}" required>
+   <button class="secondary sm">{{ $en?'Rename':'تغيير الاسم' }}</button>
+  </form>
+  @endforeach
+ </div>
+</div>
+@elseif($tab==='groups')
 <div class="grid">
  <div class="card"><h2>{{ $en?'Create group':'إنشاء مجموعة' }}</h2>
  <form method="post" action="{{ route('homework.groups.create') }}">@csrf
@@ -86,6 +106,10 @@
  </div>
  <form method="post" action="{{ route('homework.questions.import.preview') }}" enctype="multipart/form-data" style="margin-top:12px">
   @csrf
+  <label>{{ $en?'Subject for imported questions':'المادة الخاصة بالأسئلة المستوردة' }}</label>
+  <select name="subject_id" required>
+  @foreach($subjects as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
+  </select>
   <label for="teacher-question-excel">{{ $en?'Choose completed Excel file':'اختر ملف Excel بعد تعبئته' }}</label>
   <input id="teacher-question-excel" type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
   @error('file')<p class="muted" role="alert" style="color:#b91c1c">{{ $message }}</p>@enderror
@@ -96,6 +120,8 @@
 <div class="grid">
 <div class="card"><h2>{{ $en?'Add question':'إضافة سؤال' }}</h2>
 <form method="post" action="{{ route('homework.questions.create') }}" id="questionForm">@csrf
+<label>{{ $en?'Subject':'المادة' }}</label>
+<select name="subject_id" required>@foreach($subjects as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select>
 <label>{{ $en?'Category':'التصنيف' }}</label><input name="category" required maxlength="120" placeholder="Science / Chemistry">
 <label>{{ $en?'Tags (comma separated)':'الوسوم / التاجات (مفصولة بفواصل)' }}</label>
 <input name="tags" maxlength="300" placeholder="Grade 7, Unit 2, Easy">
@@ -167,6 +193,10 @@
 <form method="get"><input type="hidden" name="view" value="questions">
 <label>{{ $en?'Question text or question ID':'نص السؤال أو رقم السؤال (ID)' }}</label>
 <input name="search" value="{{ $search }}" maxlength="160" placeholder="{{ $en?'Search words or e.g. 123':'اكتب كلمة أو رقم السؤال مثل 123' }}">
+<label>{{ $en?'Subject':'المادة' }}</label>
+<select name="subject_id"><option value="">{{ $en?'All subjects':'كل المواد' }}</option>
+@foreach($subjects as $s)<option value="{{ $s->id }}" {{ $subjectFilter===(string)$s->id?'selected':'' }}>{{ $s->name }}</option>@endforeach
+</select>
 <label>{{ $en?'Category':'التصنيف' }}</label>
 <select name="category"><option value="">{{ $en?'All categories':'كل التصنيفات' }}</option>
 @foreach($categoryCounts as $entry)
@@ -200,11 +230,11 @@
 <p class="muted">{{ $filtered->total() }} {{ $en?'matching questions out of':'سؤال مطابق من أصل' }} {{ $questionCount }}</p></div>
 </div>
 <div class="card"><h2>{{ $en?'Questions':'الأسئلة' }}</h2><div class="wide"><table>
-<tr><th>{{ $en?'Question':'السؤال' }}</th><th>{{ $en?'Category / Tags':'التصنيف والتاجات' }}</th><th>{{ $en?'Type':'النوع' }}</th><th></th></tr>
-@forelse($filtered as $q)<tr><td>{{ $q->body }}</td>
+<tr><th>{{ $en?'Question':'السؤال' }}</th><th>{{ $en?'Subject':'المادة' }}</th><th>{{ $en?'Category / Tags':'التصنيف والتاجات' }}</th><th>{{ $en?'Type':'النوع' }}</th><th></th></tr>
+@forelse($filtered as $q)<tr><td>{{ $q->body }}</td><td>{{ $subjects->firstWhere('id',$q->subject_id)?->name??'General' }}</td>
 <td>{{ $q->category }}<br>@foreach(json_decode($q->tags,true)??[] as $tagName)<span class="tag">{{ $tagName }}</span> @endforeach</td>
 <td>{{ $q->type }} ({{ $q->points }})</td><td><a class="btn sm secondary" href="{{ route('homework.questions.edit',$q->id) }}">{{ $en?'Edit':'تعديل' }}</a> <form style="display:inline-block" method="post" action="{{ route('homework.questions.delete',$q->id) }}" onsubmit="return confirm(@json($en?'Delete bank question? Published homework stays unchanged.':'حذف السؤال من البنك؟ الواجبات المنشورة لن تتغير.'))">@csrf @method('DELETE')<button class="danger sm">{{ $en?'Delete':'حذف' }}</button></form></td></tr>
-@empty<tr><td colspan="4">{{ $en?'No matching questions':'لا توجد أسئلة مطابقة' }}</td></tr>@endforelse</table></div>
+@empty<tr><td colspan="5">{{ $en?'No matching questions':'لا توجد أسئلة مطابقة' }}</td></tr>@endforelse</table></div>
 @if($filtered->hasPages())
  <nav aria-label="{{ $en?'Question-bank pages':'صفحات بنك الأسئلة' }}" class="row" style="justify-content:center;margin:14px 0">
  @if($filtered->previousPageUrl())<a class="btn secondary sm" href="{{ $filtered->previousPageUrl() }}">{{ $en?'Previous':'السابق' }}</a>@endif
@@ -217,6 +247,13 @@
 <div class="card"><h2>{{ $en?'Create homework draft':'إنشاء مسودة واجب' }}</h2>
 <form method="post" action="{{ route('homework.assignments.create') }}">@csrf
 <div class="grid">
+<div><label>{{ $en?'Subject':'المادة' }}</label><select name="subject_id" required>
+@foreach($subjects as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
+</select></div>
+<div><label>{{ $en?'Type':'النوع' }}</label><select name="kind">
+<option value="homework">{{ $en?'Homework':'واجب' }}</option>
+<option value="quiz">{{ $en?'Quiz':'اختبار' }}</option>
+</select></div>
 <div><label>{{ $en?'Homework title':'عنوان الواجب' }}</label><input name="title" maxlength="160" required placeholder="Unit 2 Homework"></div>
 <div><label>{{ $en?'Group':'المجموعة' }}</label><select name="group_id" required>@foreach($groups as $g)<option value="{{ $g->id }}">{{ $g->name }}</option>@endforeach</select></div>
 <div><label>{{ $en?'Due date (optional)':'موعد التسليم (اختياري)' }}</label><input type="datetime-local" name="due_at"></div>
@@ -227,6 +264,7 @@
  <small class="muted" style="display:block">{{ $en?'Keep every attempt and grade; students see latest and best scores.':'كل محاولة ودرجتها محفوظة، والطالب يشوف آخر وأفضل درجة.' }}</small></span>
 </label>
 <h3 style="margin-top:18px">{{ $en?'Choose questions from your bank':'اختيار الأسئلة من بنكك' }}</h3>
+<p class="muted">{{ $en?'Only questions belonging to the selected subject can be used. A mismatched question will be rejected by the server.':'يمكن استخدام أسئلة المادة المحددة فقط؛ النظام يمنع تلقائيًا اختيار سؤال من مادة أخرى.' }}</p>
 <p class="muted">{{ $en?'Select whole categories, whole tags, or a combination. All matching questions from YOUR bank are added together automatically, with no duplicates — even beyond the recent questions shown below. Maximum 50 questions per homework.':'اختار تصنيف كامل أو تاج كامل أو أكثر من تصنيف وتاج. كل الأسئلة المطابقة من بنكك هتتضاف مرة واحدة بدون تكرار، حتى لو مش ظاهرة في قائمة الأسئلة الأخيرة بالأسفل. الحد الأقصى ٥٠ سؤال للواجب.' }}</p>
 <div class="grid" id="homework-bulk-picker">
  <div class="card">
@@ -274,7 +312,7 @@
 <div class="card"><h2>{{ $en?'Homework list':'قائمة الواجبات' }}</h2>
 <div class="wide"><table><tr><th>{{ $en?'Title':'العنوان' }}</th><th>{{ $en?'Group':'المجموعة' }}</th><th>{{ $en?'Questions':'الأسئلة' }}</th><th>{{ $en?'Status / Share':'الحالة / المشاركة' }}</th></tr>
 @forelse($assignments as $a)
-<tr><td>{{ $a->title }}</td><td>{{ $groups->firstWhere('id',$a->group_id)?->name }}</td>
+<tr><td>{{ $a->title }}<br><small class="muted">{{ $subjects->firstWhere('id',$a->subject_id)?->name??'General' }} · {{ $a->kind??'homework' }}</small></td><td>{{ $groups->firstWhere('id',$a->group_id)?->name }}</td>
 <td>{{ $items->where('assignment_id',$a->id)->count() }}<br><small class="muted">{{ $a->allow_retakes?($en?'Retries allowed':'إعادة التسليم متاحة'):($en?'One attempt':'محاولة واحدة') }}</small></td><td><div class="mini">
 <a class="btn sm secondary" href="{{ route('homework.assignments.edit',$a->id) }}">{{ $en?'Edit':'تعديل' }}</a>
 @if(!$a->published_at)
