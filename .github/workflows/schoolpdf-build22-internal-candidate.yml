@@ -1,0 +1,268 @@
+name: School PDF Build 22 - trusted Meta internal candidate
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/schoolpdf-build22-internal-candidate.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/schoolpdf-build22-internal-candidate.yml']
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: schoolpdf-build22-trusted-internal
+  cancel-in-progress: false
+env:
+  PINNED_SOURCE: 'e05bb34873c9a72d0b47c84234d3e7bace1eca9d'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check pinned source and eight successful exact-head checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,urllib.request
+          root='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']
+          def get(path):
+              req=urllib.request.Request(root+path,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','User-Agent':'schoolpdf-candidate-validation'})
+              with urllib.request.urlopen(req,timeout=30) as r: return json.load(r)
+          sha=os.environ['PINNED_SOURCE']
+          pr=get('/pulls/70')
+          assert pr['state']=='open' and pr['head']['sha']==sha and pr['base']['ref']=='main'
+          assert pr['head']['repo']['full_name']==os.environ['GITHUB_REPOSITORY']
+          for run_id in [49627227964,49627228106,49627228097,49627228045,49627227951,49627228071,49627228004,49627228091]:
+              run=get('/actions/runs/'+str(run_id))
+              assert run['head_sha']==sha and run['event']=='pull_request' and run['conclusion']=='success',run_id
+          print('All eight pinned source checks passed; source is not merged; no signing secrets accessed.')
+          PY
+  build-meta-enabled:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      ADMOB_ANDROID_APP_ID: 'ca-app-pub-3218037275900725~8048418854'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PINNED_SOURCE }}
+          persist-credentials: false
+      - name: Verify checkout is exact tested source
+        run: test "$(git rev-parse HEAD)" = "$PINNED_SOURCE"
+      - name: Verify all 12 bundled offline language catalogs
+        run: python3 mobile/tool/verify_translations.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+      - name: Source and native setup for Android release
+        env:
+          SCHOOLPDF_META_CLIENT_TOKEN: ${{ secrets.SCHOOLPDF_META_CLIENT_TOKEN }}
+        working-directory: mobile
+        run: |
+          test "$(cat ../VERSION)" = '1.1.13'
+          grep -Fxq 'version: 1.1.13+22' pubspec.yaml
+          python3 tool/verify_firebase_config.py
+          mkdir -p "$HOME/.gradle/init.d"
+          cp tool/gradle_repositories_init.gradle "$HOME/.gradle/init.d/schoolpdf-repos.gradle"
+          flutter create --project-name school_pdf --platforms android --org com.fiftysols .
+          python3 tool/patch_platforms.py
+          meta_enabled=false
+          if [ -n "${SCHOOLPDF_META_CLIENT_TOKEN:-}" ]; then meta_enabled=true; fi
+          echo "SCHOOLPDF_META_ENABLED=$meta_enabled" >> "$GITHUB_ENV"
+          echo "Meta build enabled: $meta_enabled (adult opt-in only)"
+          if [ "${GITHUB_REF}" = 'refs/heads/main' ] && [ "$meta_enabled" != true ]; then
+            echo '::error::Missing SCHOOLPDF_META_CLIENT_TOKEN for requested Meta release'
+            exit 1
+          fi
+          # Flutter 3.47 supports Android API 24+; guard Android 7 and ARM32
+          # against accidentally raising the minimum while shipping new builds.
+          grep -Eq 'minSdk[[:space:]]*=[[:space:]]*24' android/app/build.gradle.kts
+          grep -Fq 'proguardFiles("proguard-rules.pro")' android/app/build.gradle.kts
+          grep -Fq -- '-keep class * extends androidx.room.RoomDatabase { <init>(); }' android/app/proguard-rules.pro
+          grep -Fq -- '-keep class * extends androidx.work.InputMerger { <init>(); }' android/app/proguard-rules.pro
+          if [ -f test/widget_test.dart ] && grep -q MyApp test/widget_test.dart; then rm test/widget_test.dart; fi
+          flutter pub get
+          dart run flutter_launcher_icons -f tool/flutter_launcher_icons_android.yaml
+          flutter analyze --no-fatal-infos
+          flutter test
+          flutter test test/homework_navigation_release_test.dart test/pdf_reading_session_test.dart
+          grep -Eq 'targetSdk[[:space:]]*=[[:space:]]*36' android/app/build.gradle.kts
+          grep -Eq 'compileSdk[[:space:]]*=[[:space:]]*36' android/app/build.gradle.kts
+          grep -q 'tools:node="remove"' android/app/src/main/AndroidManifest.xml
+          grep -q 'com.fiftysols.schoolpdf' android/app/build.gradle.kts
+          grep -q 'ca-app-pub-3218037275900725~8048418854' android/app/src/main/AndroidManifest.xml
+      - name: Build release AAB with nonpersonalized child-safe banners
+        working-directory: mobile
+        run: |
+          flutter build appbundle --release --no-pub \
+            --build-name=1.1.13 --build-number=22 \
+            --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
+            --dart-define=SCHOOLPDF_TEST_ADS=false \
+            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED="$SCHOOLPDF_META_ENABLED" \
+            --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-3218037275900725/8379591348
+      - name: Audit Families-safe Flutter source and resolved Google SDK
+        working-directory: mobile
+        run: |
+          grep -q 'AgeRestrictedTreatment.child' lib/services/ads_service.dart
+          grep -q 'MaxAdContentRating.g' lib/services/ads_service.dart
+          grep -q 'nonPersonalizedAds: true' lib/services/ads_service.dart
+          grep -q 'tagForUnderAgeOfConsent:' lib/services/ads_service.dart
+          grep -q 'FamiliesAdPolicy.forAgeGroup' lib/services/ads_service.dart
+          (cd android && ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --console=plain) > /tmp/schoolpdf-deps.txt
+          grep -E 'com.google.android.gms:play-services-ads:2[0-9]' /tmp/schoolpdf-deps.txt
+          ! grep -Ei 'com.(applovin|unity3d.ads|facebook.android:audience-network|ironsource|mbridge)' /tmp/schoolpdf-deps.txt
+      - name: Validate bundle contents, 16KB native ELF, manifest & no Advertising ID
+        working-directory: mobile
+        run: |
+          test -s build/app/outputs/bundle/release/app-release.aab
+          python3 tool/check_android_16kb.py build/app/outputs/bundle/release/app-release.aab
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('build/app/outputs/bundle/release/app-release.aab') as z:
+            assert z.testzip() is None
+            assert 'base/manifest/AndroidManifest.xml' in z.namelist()
+            assert any(n.startswith('base/lib/') and n.endswith('.so') for n in z.namelist())
+            # Older Android 7 phones often use 32-bit ARM hardware.
+            # This is NOT compatibility with Android 4.x Galaxy Note II.
+            assert 'base/lib/armeabi-v7a/libflutter.so' in z.namelist(), 'Missing 32-bit ARM Flutter engine'
+            assert 'base/lib/armeabi-v7a/libapp.so' in z.namelist(), 'Missing 32-bit ARM application code'
+            assert b'com.google.android.gms.permission.AD_ID' not in z.read('base/manifest/AndroidManifest.xml'), 'Advertising ID permission present in Play AAB'
+            for permission in (
+                b'android.permission.READ_MEDIA_IMAGES',
+                b'android.permission.READ_MEDIA_VIDEO',
+                b'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+                b'android.permission.READ_EXTERNAL_STORAGE',
+            ):
+                assert permission not in z.read('base/manifest/AndroidManifest.xml'), f'Broad media permission present: {permission!r}'
+          print('AAB valid ZIP with native ELF and no merged advertising ID permission.')
+          PY
+          manifest="$(find build/app/intermediates/merged_manifests -type f -name AndroidManifest.xml | head -n 1)"
+          test -n "$manifest" && test -s "$manifest"
+          ! grep -q 'com.google.android.gms.permission.AD_ID' "$manifest"
+          python3 tool/verify_meta_manifest.py "$manifest"
+          ! grep -Eq 'android.permission.(READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_MEDIA_VISUAL_USER_SELECTED|READ_EXTERNAL_STORAGE)' "$manifest"
+      - name: Require enabled Meta and check resource values without printing token
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          test "$SCHOOLPDF_META_ENABLED" = true
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E
+          from pathlib import Path
+          p=Path('android/app/src/main/res/values/schoolpdf_meta.xml')
+          resources={e.attrib.get('name'):e.text for e in E.parse(p).getroot()}
+          assert resources['schoolpdf_meta_app_id']=='1891359038946523'
+          assert resources['schoolpdf_meta_client_token'] and resources['schoolpdf_meta_client_token'].strip()
+          PY
+      - name: Record exact unsigned candidate provenance
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          mkdir -p internal-out
+          cp build/app/outputs/bundle/release/app-release.aab internal-out/SchoolPDF-v1.1.13-build22-Meta-UNSIGNED.aab
+          (cd internal-out && sha256sum SchoolPDF-v1.1.13-build22-Meta-UNSIGNED.aab > SchoolPDF-v1.1.13-build22-Meta-UNSIGNED.aab.sha256)
+          python3 - <<'PY'
+          import json,os,zipfile
+          from pathlib import Path
+          p=Path('internal-out/SchoolPDF-v1.1.13-build22-Meta-UNSIGNED.aab')
+          with zipfile.ZipFile(p) as z:
+              assert not any(n.startswith('META-INF/') and n.endswith(('.RSA','.DSA','.EC')) for n in z.namelist()),'Unexpected signature'
+          Path('internal-out/BUILD_INFO.json').write_text(json.dumps({'source_commit':os.environ['PINNED_SOURCE'],'trusted_workflow_commit':os.environ['GITHUB_SHA'],'version_name':'1.1.13','version_code':22,'application_id':'com.fiftysols.schoolpdf','meta_build_enabled':True,'ad_id_permission':False,'portrait_requested':True,'type':'UNSIGNED_INTERNAL_BUILD_ONLY'},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SchoolPDF-build22-Meta-unsigned-trusted-input
+          path: mobile/internal-out/
+          if-no-files-found: error
+          retention-days: 3
+  sign-internal-candidate:
+    needs: build-meta-enabled
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: SchoolPDF-build22-Meta-unsigned-trusted-input
+          path: input
+      - name: Verify input provenance and AAB integrity (no checkout or execution of candidate code)
+        run: |
+          set -euo pipefail
+          cd input
+          sha256sum -c SchoolPDF-v1.1.13-build22-Meta-UNSIGNED.aab.sha256
+          python3 - <<'PY'
+          import json,os,zipfile
+          from pathlib import Path
+          info=json.loads(Path('BUILD_INFO.json').read_text())
+          assert info['source_commit']==os.environ['PINNED_SOURCE']
+          assert info['trusted_workflow_commit']==os.environ['GITHUB_SHA']
+          assert info['version_name']=='1.1.13' and info['version_code']==22
+          assert info['application_id']=='com.fiftysols.schoolpdf'
+          assert info['meta_build_enabled'] is True and info['ad_id_permission'] is False
+          assert info['portrait_requested'] is True
+          with zipfile.ZipFile('SchoolPDF-v1.1.13-build22-Meta-UNSIGNED.aab') as z:
+              assert z.testzip() is None
+              assert 'base/manifest/AndroidManifest.xml' in z.namelist()
+              assert b'com.google.android.gms.permission.AD_ID' not in z.read('base/manifest/AndroidManifest.xml')
+              assert not any(n.startswith('META-INF/') and n.endswith(('.RSA','.DSA','.EC')) for n in z.namelist())
+          PY
+      - name: Sign candidate with persistent Play upload key and verify previous release fingerprint
+        env:
+          KEYSTORE_B64: ${{ secrets.SCHOOLPDF_ANDROID_UPLOAD_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SCHOOLPDF_ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SCHOOLPDF_ANDROID_UPLOAD_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Missing upload keystore}"
+          : "${STORE_PASSWORD:?Missing store password}"
+          : "${KEY_ALIAS:?Missing alias}"
+          : "${KEY_PASSWORD:?Missing key password}"
+          key="$RUNNER_TEMP/schoolpdf-upload.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$key"
+          chmod 600 "$key"
+          mkdir -p release-out
+          signed=release-out/SchoolPDF-v1.1.13-build22-Meta-SIGNED-INTERNAL-CANDIDATE.aab
+          jarsigner -keystore "$key" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD -signedjar "$signed" input/SchoolPDF-v1.1.13-build22-Meta-UNSIGNED.aab "$KEY_ALIAS" > "$RUNNER_TEMP/sign.txt"
+          jarsigner -verify -strict -verbose -certs -keystore "$key" -storepass:env STORE_PASSWORD "$signed" > "$RUNNER_TEMP/verify.txt"
+          grep -Fq 'jar verified.' "$RUNNER_TEMP/verify.txt"
+          cert="$(keytool -printcert -jarfile "$signed" | awk '/SHA256:/{print $2; exit}')"
+          test "$cert" = 'CA:FA:36:F8:B1:08:64:D5:7F:FF:0C:29:5E:AA:9F:D4:6C:6C:0C:AD:7B:80:6A:11:EA:84:C5:B1:60:43:C8:7C'
+          echo "Verified matching previous release upload certificate SHA-256: $cert"
+          (cd release-out && sha256sum *.aab > SchoolPDF-v1.1.13-build22-Meta-SIGNED-INTERNAL-CANDIDATE.aab.sha256)
+          export VERIFIED_CERT="$cert"
+          python3 - <<'PY'
+          import json,os,zipfile
+          from pathlib import Path
+          p=Path('release-out/SchoolPDF-v1.1.13-build22-Meta-SIGNED-INTERNAL-CANDIDATE.aab')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              assert any(n.startswith('META-INF/') and n.endswith(('.RSA','.DSA','.EC')) for n in z.namelist())
+          info=json.loads(Path('input/BUILD_INFO.json').read_text())
+          info.update(type='SIGNED_INTERNAL_TEST_CANDIDATE',upload_certificate_sha256=os.environ['VERIFIED_CERT'],meta_real_install_attribution='NOT_VERIFIED',play_data_safety_and_families='OWNER_REVIEW_REQUIRED',play_console_upload_certificate_match='OWNER_CONFIRMATION_REQUIRED',live_privacy_policy='NOT_VERIFIED')
+          Path('release-out/BUILD_INFO.json').write_text(json.dumps(info,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SchoolPDF-v1.1.13-build22-Meta-SIGNED-INTERNAL-CANDIDATE
+          path: release-out/
+          if-no-files-found: error
+          retention-days: 30
