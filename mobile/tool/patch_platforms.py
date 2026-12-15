@@ -74,7 +74,7 @@ if manifest.exists():
     # does not prevent the provider from executing SDK startup code.
     if 'com.facebook.internal.FacebookInitProvider' not in x:
         x=x.replace('</application>', '    <provider android:name="com.facebook.internal.FacebookInitProvider" android:authorities="com.fiftysols.schoolpdf.FacebookInitProvider" tools:node="remove" />\n    </application>',1)
-    for flag in ('AutoInitEnabled','AutoLogAppEventsEnabled','AdvertiserIDCollectionEnabled','AutoLogMetaDataEnabled','AutoLogProductImprovementDataEnabled'):
+    for flag in ('AutoInitEnabled','AutoLogAppEventsEnabled','AdvertiserIDCollectionEnabled','AutoLogMetaDataEnabled','AutoLogProductImprovementEnabled'):
         name='com.facebook.sdk.'+flag
         if name not in x:
             x=x.replace('</application>', f'    <meta-data android:name="{name}" android:value="false" />\n    </application>',1)
@@ -369,7 +369,7 @@ class MainActivity : FlutterActivity() {
                         FacebookSdk.sdkInitialize(applicationContext)
                     }
                     FacebookSdk.setAutoLogAppEventsEnabled(false)
-                    FacebookSdk.setAdvertiserIdCollectionEnabled(false)
+                    FacebookSdk.setAdvertiserIDCollectionEnabled(false)
                     FacebookSdk.setLimitEventAndDataUsage(applicationContext, true)
                     FacebookSdk.fullyInitialize()
                     // The supported SDK activation path includes deduplicated install

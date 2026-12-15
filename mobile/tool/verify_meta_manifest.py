@@ -8,7 +8,8 @@ app = root.find('application')
 assert app is not None
 metadata = {e.get(ns+'name'): e.get(ns+'value') for e in app.findall('meta-data')}
 for flag in ('AutoInitEnabled', 'AutoLogAppEventsEnabled',
-             'AdvertiserIDCollectionEnabled', 'AutoLogMetaDataEnabled'):
+             'AdvertiserIDCollectionEnabled', 'AutoLogMetaDataEnabled',
+             'AutoLogProductImprovementEnabled'):
     assert metadata.get('com.facebook.sdk.'+flag) == 'false', flag
 assert not any(p.get(ns+'name') == 'com.facebook.internal.FacebookInitProvider'
                for p in app.findall('provider')), 'Meta startup provider merged'
