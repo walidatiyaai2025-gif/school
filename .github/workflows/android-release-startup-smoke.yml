@@ -188,7 +188,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash mobile/tool/ci_release_startup.sh
-      - name: Android 7.0 API 24 compatibility cold-launch regression
+      - name: Android 7.0 API 24 compatibility cold-launch regression (NoAds)
         timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -196,9 +196,24 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          avd-name: schoolpdf-api24-noads
+          force-avd-creation: true
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash mobile/tool/ci_release_startup.sh
+          script: bash mobile/tool/ci_release_startup.sh NoAds
+      - name: Android 7.0 API 24 compatibility cold-launch regression (PlayLike)
+        timeout-minutes: 20
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 24
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          avd-name: schoolpdf-api24-playlike
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash mobile/tool/ci_release_startup.sh PlayLike
       - name: Keep startup diagnostics as internal QA evidence
         if: always()
         uses: actions/upload-artifact@v4
