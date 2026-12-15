@@ -178,6 +178,7 @@ jobs:
             echo "::warning::/dev/kvm missing; emulator boot may fail for infrastructure reasons."
           fi
       - name: Emulator cold-launch and restart safety checks
+        timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -188,6 +189,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash mobile/tool/ci_release_startup.sh
       - name: Android 7.0 API 24 compatibility cold-launch regression
+        timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 24

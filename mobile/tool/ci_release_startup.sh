@@ -6,6 +6,20 @@ cd "$(dirname "$0")/../.."
 package="com.fiftysols.schoolpdf"
 activity="$package/.MainActivity"
 failures=0
+# A stalled emulator/ADB transport must fail explicitly rather than hold CI
+# until the whole job deadline. Do not turn a timeout into a passing check.
+adb_bounded() {
+  local deadline="$1" rc
+  shift
+  printf '[startup] adb %s (deadline %ss)\n' "$*" "$deadline" >&2
+  if timeout --kill-after=10s "${deadline}s" adb "$@"; then
+    return 0
+  else
+    rc=$?
+    echo "::error::ADB command failed (exit $rc): adb $*" >&2
+    return "$rc"
+  fi
+}
 version="$(awk '/^version: / {print $2; exit}' mobile/pubspec.yaml)"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]] || { echo "::error::Invalid mobile version: $version"; exit 1; }
 version="${version/+/-build}"
@@ -13,19 +27,20 @@ for variant in NoAds PlayLike; do
   apk="mobile/dist/SchoolPDF-v${version}-${variant}-QA-Release.apk"
   test -s "$apk" || { echo "::error::Expected release APK missing: $apk"; exit 1; }
   echo "::group::Android QA Release startup: $variant"
-  adb install -r "$apk"
-  adb shell pm clear "$package" >/dev/null
+  adb_bounded 180 install -r "$apk"
+  adb_bounded 60 shell pm clear "$package" >/dev/null
   for cycle in 1 2; do
-    adb shell am force-stop "$package" || true
-    adb logcat -c || true
+    echo "[startup] variant=$variant cycle=$cycle force-stop and launch"
+    adb_bounded 45 shell am force-stop "$package"
+    adb_bounded 30 logcat -c
     output="schoolpdf-release-${variant,,}-cycle-${cycle}.log"
-    if ! adb shell am start -W -n "$activity"; then
+    if ! adb_bounded 90 shell am start -W -n "$activity"; then
       echo "::error::Activity launch failed for $variant on cycle $cycle"
       failures=$((failures + 1))
     fi
     sleep 15
-    adb logcat -d -v time > "$output"
-    if ! adb shell pidof "$package" >/dev/null; then
+    adb_bounded 45 logcat -d -v time > "$output"
+    if ! adb_bounded 30 shell pidof "$package" >/dev/null; then
       echo "::error::Release process not alive for $variant cycle $cycle"
       failures=$((failures + 1))
     fi
