@@ -1,0 +1,32 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import '../data/models.dart';
+
+/// Android-only optional attribution, independent of anonymous analytics.
+/// Never call the SDK for minors, unknown ages or without explicit consent.
+class MetaAttributionService {
+  static const enabled = bool.fromEnvironment(
+    'SCHOOLPDF_META_APP_EVENTS_ENABLED', defaultValue: false);
+  static bool get available =>
+      enabled && !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static const _channel = MethodChannel('com.fiftysols.schoolpdf/meta_attribution');
+  static bool _sending = false;
+  static bool _activated = false;
+
+  static bool eligible(StudentSettings settings) =>
+      settings.ready && settings.ageGroup == 'adult' && settings.metaAdsConsent;
+
+  static Future<void> sync(StudentSettings settings) async {
+    if (!available || !eligible(settings) || _sending || _activated) return;
+    _sending = true;
+    try {
+      if (!eligible(settings)) return;
+      _activated = await _channel.invokeMethod<bool>(
+        'activate', {'adultConsent': true}) ?? false;
+    } catch (error) {
+      debugPrint('Optional Meta measurement unavailable: ${error.runtimeType}');
+    } finally {
+      _sending = false;
+    }
+  }
+}

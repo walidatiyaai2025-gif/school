@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'services/meta_attribution_service.dart';
 import 'services/incoming_documents.dart';
 import 'services/student_access_links.dart';
 import 'screens/incoming_document_screen.dart';
@@ -26,6 +28,7 @@ import 'services/store_update_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final store=await AppStore.load();
   // Optional privacy cleanup must not prevent the offline app from launching.
   // A failed deletion stays queued and is retried on a later launch.
@@ -137,6 +140,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     widget.notifications.onTokenRefresh=(_) {TelemetryService.sync(widget.store,widget.notifications);};
     WidgetsBinding.instance.addPostFrameCallback((_) {
       TelemetryService.sync(widget.store, widget.notifications);
+      unawaited(MetaAttributionService.sync(widget.store.settings));
       StoreUpdateService.check(navKey,english:widget.store.settings.english);
       if (!widget.store.settings.ready) return;
       final initialId = widget.notifications.initialDocumentId;
@@ -158,6 +162,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   void _updated(){
     if (!mounted) return;
     setState(() {});
+    unawaited(MetaAttributionService.sync(widget.store.settings));
     if (widget.store.settings.ready && pendingIncoming != null) {
       final path = pendingIncoming!;
       pendingIncoming = null;
@@ -166,6 +171,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed){
+      unawaited(MetaAttributionService.sync(widget.store.settings));
       StoreUpdateService.check(navKey,english:widget.store.settings.english);
       widget.notifications.refreshPermissionStatus().then((_) {
         TelemetryService.sync(widget.store,widget.notifications);

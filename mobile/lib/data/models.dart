@@ -76,6 +76,7 @@ class StudentSettings {
   bool notifyUpdates = true;
   String reminderTime = '18:00';
   bool introDone = false;
+  bool metaAdsConsent = false; // Separate, adult-only, defaults off.
   bool analyticsConsent = false; // Adult opt-in only; off by default
   List<String> customSubjects = [];
 
@@ -88,6 +89,7 @@ class StudentSettings {
     'pdfQuality':pdfQuality,'notifyReady':notifyReady,
     'notifyReminders':notifyReminders,'notifyUpdates':notifyUpdates,
     'reminderTime':reminderTime,'introDone':introDone,'analyticsConsent':analyticsConsent,
+    'metaAdsConsent':ageGroup=='adult' && metaAdsConsent,
     'customSubjects':customSubjects,
   };
   factory StudentSettings.fromJson(Map<String,dynamic> j) {
@@ -109,6 +111,7 @@ class StudentSettings {
     x.reminderTime = (j['reminderTime'] as String?)??'18:00';
     x.introDone = (j['introDone'] as bool?)??false;
     x.analyticsConsent = (j['analyticsConsent'] as bool?)??false;
+    x.metaAdsConsent = x.ageGroup=='adult' && j['metaAdsConsent']==true;
     x.customSubjects = ((j['customSubjects'] as List?)??[]).cast<String>();
     return x;
   }

@@ -6,6 +6,7 @@ import '../services/notifications_service.dart';
 import '../widgets/brand_widgets.dart';
 import '../widgets/language_toggle.dart';
 import '../services/telemetry_service.dart';
+import '../services/meta_attribution_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -20,6 +21,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late String age=widget.store.settings.ageGroup;
   int step=0;bool busy=false;
   bool analyticsAllowed=false;
+  bool metaAllowed=false;
   @override void dispose(){name.dispose();group.dispose();super.dispose();}
   Future<void> _continue()async{
     if(name.text.trim().isEmpty || group.text.trim().isEmpty || age=='unknown'){
@@ -27,7 +29,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     widget.store.settings
       ..name=name.text.trim()..schoolClass=group.text.trim()
-      ..level=level..ageGroup=age..analyticsConsent=(age=='adult' && analyticsAllowed);
+      ..level=level..ageGroup=age..analyticsConsent=(age=='adult' && analyticsAllowed)
+      ..metaAdsConsent=(age=='adult' && MetaAttributionService.available && metaAllowed);
     await widget.store.saveSettings();
     if(mounted)setState(()=>step=1);
   }
@@ -81,7 +84,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               DropdownMenuItem(value:'child',child:Text(s.t('أقل من 13 سنة','Under 13'))),
               DropdownMenuItem(value:'teen',child:Text(s.t('من 13 إلى 17 سنة','13 to 17'))),
               DropdownMenuItem(value:'adult',child:Text(s.t('18 سنة فأكثر','18 or older'))),
-            ],onChanged:(x){if(x!=null)setState(()=>age=x);}),
+            ],onChanged:(x){if(x!=null)setState((){age=x;if(x!='adult')metaAllowed=false;});}),
         ])),
         const SizedBox(height:12),
         if(age=='adult') CheckboxListTile(
@@ -90,6 +93,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           title:Text(s.t('أوافق على إحصاءات أجهزة مجهولة','Allow anonymous device analytics')),
           subtitle:Text(s.t('اختياري: نوع الجهاز وإصدار التطبيق والدولة التقريبية، بدون اسمك أو صورك.',
             'Optional: device platform, version and approximate country; never your name or files.')),
+        ),
+        if(age=='adult' && MetaAttributionService.available) CheckboxListTile(
+          value:metaAllowed,
+          onChanged:(v)=>setState(()=>metaAllowed=v??false),
+          title:Text(s.t('أوافق على قياس تثبيت التطبيق عبر Meta','Allow Meta app install measurement')),
+          subtitle:Text(s.t('اختياري: قد ترسل Meta بيانات تقنية للتثبيت والإسناد الإعلاني. لا نرسل اسمك أو واجباتك أو ملفاتك.','Optional: Meta may receive technical installation and ad attribution data. No names, homework or PDFs are sent by School PDF.')),
         ),
         TextButton.icon(onPressed:()=>launchUrl(Uri.https('sclpdf.50sols.com','/privacy',{'lang':widget.store.settings.english?'en':'ar'}),mode:LaunchMode.externalApplication),
           icon:const Icon(Icons.privacy_tip_outlined),label:Text(s.t('سياسة الخصوصية','Privacy policy'))),
