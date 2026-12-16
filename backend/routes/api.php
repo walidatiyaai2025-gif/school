@@ -33,6 +33,8 @@ Route::middleware('installed')->prefix('v1/homework')->group(function(){
 Route::middleware('installed')->prefix('v1/practice')->group(function(){
  $controller=\App\Http\Controllers\Api\PublicPracticeController::class;
  Route::get('catalog',[$controller,'catalog'])->middleware('throttle:60,1,practice-catalog');
+ Route::post('profile',[$controller,'deviceProfile'])->middleware('throttle:10,1,practice-device-profile');
+ Route::put('profile/email',[$controller,'changeDeviceEmail'])->middleware('throttle:5,1,practice-device-email');
  Route::post('email/request',[$controller,'requestCode'])->middleware('throttle:5,1,practice-email-send');
  Route::post('email/verify',[$controller,'verifyCode'])->middleware('throttle:10,1,practice-email-verify');
  Route::post('email/change/request',[$controller,'requestChange'])->middleware('throttle:5,1,practice-email-send');
