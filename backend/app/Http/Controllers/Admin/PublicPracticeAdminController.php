@@ -16,14 +16,52 @@ final class PublicPracticeAdminController
     public function index(Request $r)
     {
         $settings=DB::table('public_practice_settings')->where('id',1)->first();
-        $topics=DB::table('public_practice_topics')->orderBy('country')->orderBy('subject')->orderBy('topic')->paginate(30,['*'],'topics_page');
+        $filter=$r->validate([
+            'q'=>'nullable|string|max:120','topic_id'=>'nullable|integer|min:1',
+            'topic_q'=>'nullable|string|max:120','type'=>'nullable|in:mcq,true_false,matching,ordering',
+            'published'=>'nullable|in:0,1','sort'=>'nullable|in:id,subject,topic,body,type,points,published',
+            'direction'=>'nullable|in:asc,desc','topic_sort'=>'nullable|in:country,certificate,grade,term,subject,topic,published',
+            'topic_direction'=>'nullable|in:asc,desc',
+        ]);
+        foreach(PublicPracticeTopics::FIELDS as $field){
+            $filter[$field]=$r->validate([$field=>'nullable|string|max:120'])[$field]??null;
+        }
+        $topicQuery=DB::table('public_practice_topics');
+        if(!empty($filter['topic_q']))$topicQuery->where(function($q)use($filter){
+            foreach(PublicPracticeTopics::FIELDS as $field)$q->orWhere($field,'like','%'.$filter['topic_q'].'%');
+        });
+        $topics=$topicQuery->orderBy($filter['topic_sort']??'country',$filter['topic_direction']??'asc')
+            ->orderBy('id')->paginate(\App\Support\AdminGrid::size($r,'topics_page'),['*'],'topics_page')->withQueryString();
         $questions=DB::table('public_practice_questions as q')->join('public_practice_topics as t','t.id','=','q.topic_id')
             ->select('q.*','t.country','t.certificate','t.grade','t.term','t.subject','t.topic');
-        $filter=$r->validate(['q'=>'nullable|string|max:120','topic_id'=>'nullable|integer|min:1']);
         if(!empty($filter['q']))$questions->where(fn($q)=>$q->where('q.body','like','%'.$filter['q'].'%')->orWhere('q.category','like','%'.$filter['q'].'%')->orWhere('q.tags','like','%'.$filter['q'].'%'));
         if(!empty($filter['topic_id']))$questions->where('q.topic_id',$filter['topic_id']);
-        $questions=$questions->orderByDesc('q.id')->paginate(30,['*'],'questions_page')->withQueryString();
-        return view('admin.public-practice',compact('settings','topics','questions'));
+        foreach(PublicPracticeTopics::FIELDS as $field)if(!empty($filter[$field]))$questions->where('t.'.$field,$filter[$field]);
+        if(!empty($filter['type']))$questions->where('q.type',$filter['type']);
+        if(isset($filter['published']))$questions->where('q.published',(int)$filter['published']);
+        $sort=$filter['sort']??'id';$column=in_array($sort,['subject','topic'],true)?'t.'.$sort:'q.'.$sort;
+        $questions=$questions->orderBy($column,$filter['direction']??'desc')->orderByDesc('q.id')
+            ->paginate(\App\Support\AdminGrid::size($r,'questions_page'),['*'],'questions_page')->withQueryString();
+        $options=[];
+        foreach(PublicPracticeTopics::FIELDS as $field){
+            $options[$field]=DB::table('public_practice_topics')->distinct()->orderBy($field)->limit(500)->pluck($field);
+        }
+        return view('admin.public-practice',compact('settings','topics','questions','options'));
+    }
+    public function bulkQuestions(Request $r)
+    {
+        $data=$r->validate([
+            'question_ids'=>'required|array|min:1|max:100',
+            'question_ids.*'=>'required|integer|distinct|min:1|exists:public_practice_questions,id',
+            'action'=>'required|in:publish,unpublish',
+        ]);
+        $ids=array_map('intval',$data['question_ids']);sort($ids);
+        DB::transaction(function()use($ids,$data){
+            $locked=DB::table('public_practice_questions')->whereIn('id',$ids)->orderBy('id')->lockForUpdate()->pluck('id');
+            if($locked->count()!==count($ids))throw ValidationException::withMessages(['question_ids'=>'Question selection changed. Reload and try again.']);
+            DB::table('public_practice_questions')->whereIn('id',$ids)->update(['published'=>$data['action']==='publish','updated_at'=>now()]);
+        });
+        return back()->with('ok',count($ids).' selected questions updated.');
     }
     public function settings(Request $r)
     {
@@ -85,7 +123,7 @@ final class PublicPracticeAdminController
             ->selectRaw('student_id, COUNT(*) as attempts, SUM(score) as score, SUM(total) as total');
         $students=$query->leftJoinSub($attempts,'a',fn($j)=>$j->on('a.student_id','=','s.id'))
             ->select('s.id','s.email_encrypted','s.verified_at','a.attempts','a.score','a.total')
-            ->orderByDesc('s.id')->paginate(30)->withQueryString();
+            ->orderByDesc('s.id')->paginate(\App\Support\AdminGrid::size($r))->withQueryString();
         foreach($students as $s)$s->email=Crypt::decryptString($s->email_encrypted);
         $summary=[
             'students'=>DB::table('public_practice_students')->count(),
