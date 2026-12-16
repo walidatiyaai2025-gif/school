@@ -173,7 +173,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     navKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => Scaffold(
       appBar: AppBar(title: Text(S(widget.store.settings.english).settings)),
       body: SettingsScreen(
-        store: widget.store, notifications: widget.notifications),
+        store: widget.store, notifications: widget.notifications,
+        onPracticeDeleted:(){if(mounted)setState((){_openedPractice=false;_practiceFocus=false;if(tab==3)tab=0;});}),
     )));
   }
 
