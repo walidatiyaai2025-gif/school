@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Drafts are scoped to the verified server student ID, never email or question-bank IDs.
+/// Drafts are scoped to the authenticated server student ID, never email or question-bank IDs.
 /// Only answer indices and the current position are stored. Server snapshots remain authoritative.
 class PracticeDraftStore {
   PracticeDraftStore({FlutterSecureStorage storage = const FlutterSecureStorage()})

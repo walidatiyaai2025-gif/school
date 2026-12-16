@@ -35,7 +35,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   setState((){busy=true;error=null;});
   try{await job();}catch(e){
    if(mounted){
-    if(api.token==null&&account!=null){account=null;attempt=null;answers.clear();achievement=null;history=[];favorites=[];favoriteRequestId=null;page='catalog';initialized=false;available=false;}
+    if(api.token==null&&account!=null){account=null;attempt=null;answers.clear();achievement=null;history=[];favorites=[];favoriteRequestId=null;page='catalog';initialized=false;available=false;mode='normal';}
     final message=e is FormatException?e.message.toString():'';
     if(message.contains('(503)')){error=practiceText('Practice is temporarily unavailable.','التدريبات غير متاحة مؤقتًا.');}
     else if(message.contains('(429)')){error=practiceText('Too many requests. Try again later.','محاولات كثيرة. حاول لاحقًا.');}
@@ -223,7 +223,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     TextButton(onPressed:busy?null:()=>setState((){requestId=null;selected..clear()..addAll(options.take(100).map((e)=>e['id'] as int));}),child:Text(practiceText('Select all shown','اختيار الكل الظاهر'))),
     ...options.map((v)=>panel(CheckboxListTile(title:Text('${v['topic']}',style:const TextStyle(fontWeight:FontWeight.w600)),value:selected.contains(v['id']),onChanged:busy?null:(checked)=>setState((){requestId=null;if(checked==true&&selected.length<100){selected.add(v['id'] as int);}else{selected.remove(v['id']);}})),padding:EdgeInsets.zero)),
     if(moreTopics)TextButton(onPressed:busy?null:()=>run(()async{topicPage++;await catalog(append:true);}),child:Text(practiceText('More topics','موضوعات أخرى'))),
-    DropdownButton<int>(value:count,items:[5,10,20,30,50,100].map((n)=>DropdownMenuItem(value:n,child:Text('$n ${practiceText('questions','سؤال')}'))).toList(),onChanged:busy?null:(n)=>setState((){count=n!;requestId=null;})),
+    DropdownButtonFormField<int>(initialValue:count,isExpanded:true,decoration:InputDecoration(labelText:practiceText('questions','عدد الأسئلة'),prefixIcon:const Icon(Icons.quiz_outlined)),items:[5,10,20,30,50,100].map((n)=>DropdownMenuItem(value:n,child:Text('$n ${practiceText('questions','سؤال')}'))).toList(),onChanged:busy?null:(n)=>setState((){count=n!;requestId=null;})),
     SwitchListTile(title:Text(practiceText('Practice my mistakes','تدرب على أخطائي')),value:mode=='mistakes',onChanged:busy||account==null?null:(v)=>setState((){mode=v?'mistakes':'normal';requestId=null;})),
     action(practiceText('Start practice','ابدأ التدريب'),selected.isEmpty?null:start)
    ]
@@ -250,7 +250,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final answer=answers[id];
   return [
    action(practiceText('Printable PDF','PDF للطباعة'),shareWorksheet),
-   Text('${index+1} / ${questions.length}'),
+   section('${index+1} / ${questions.length}',Icons.quiz_outlined),
    LinearProgressIndicator(value:(index+1)/questions.length),
    panel(Text('${q['body']}',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w700))),
    favoriteButton(q),
@@ -283,7 +283,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   return '—';
  }
  List<Widget> resultWidgets()=>[
-  Text('${practiceText('Score','النتيجة')}: ${attempt!['score']} / ${attempt!['total']}',style:Theme.of(context).textTheme.headlineSmall),
+  panel(Column(children:[const Icon(Icons.emoji_events_rounded,size:40,color:Color(0xFF1265E6)),Text('${practiceText('Score','النتيجة')}: ${attempt!['score']} / ${attempt!['total']}',style:Theme.of(context).textTheme.headlineSmall)])),
   for(final q in attempt!['questions'] as List)ListTile(title:Text('${q['body']}'),subtitle:Text('${practiceText('Your answer','إجابتك')}: ${answerText(q,q['answer'])}\n${practiceText('Correct answer','الإجابة الصحيحة')}: ${answerText(q,q['answer_key']??q['correct_index'])}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text('${q['earned']}/${q['points']}'),favoriteButton(q as Map)])),
   action(practiceText('Printable PDF','PDF للطباعة'),shareWorksheet),
   action(practiceText('My achievement','تحصيلي الدراسي'),loadAchievement)
@@ -367,7 +367,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  ];
  @override Widget build(BuildContext context)=>Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ListView(padding:const EdgeInsets.fromLTRB(8,8,8,16),children:[
   Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(colors:[Color(0xFF14264D),Color(0xFF1265E6)])),child:Row(children:[const Icon(Icons.school_rounded,color:Colors.white,size:34),const SizedBox(width:12),Expanded(child:Text(PracticeCopy.label(widget.locale),style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)))])),
-  if(account!=null)Wrap(spacing:4,children:[
+  if(account!=null)Wrap(spacing:6,runSpacing:4,children:[
    if(attempt!=null&&attempt!['submitted_at']==null&&page!='quiz')TextButton(onPressed:busy?null:()=>setState(()=>page='quiz'),child:Text(practiceText('Resume practice','استكمال التدريب'))),
    TextButton(onPressed:busy?null:()=>run(()async{await catalog();available=true;}),child:Text(practiceText('Practice','اتدرب'))),
    TextButton(onPressed:busy?null:loadAchievement,child:Text(practiceText('My achievement','تحصيلي'))),

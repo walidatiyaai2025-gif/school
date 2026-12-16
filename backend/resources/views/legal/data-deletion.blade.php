@@ -9,7 +9,9 @@
 <p class="muted">ميزة المسح الشامل للملفات المحلية تتطلب تثبيت إصدار التطبيق الذي يتضمنها؛ في الإصدارات الأقدم يمكن حذف ملفات PDF من سجل الملفات وحذف التطبيق بعد حفظ النسخ المطلوبة.</p>
 <h2>٣. حذف حساب طالب الواجبات</h2>
 <p>يستطيع المدرس المسؤول حذف طالب بعينه أو المجموعة كاملة من لوحة المدرس، ما يحذف حسابات الواجبات وإجاباتها ونتائجها المرتبطة من قاعدة البيانات التشغيلية. يمكن أيضًا إرسال طلب خصوصية إلى البريد الرسمي مع إثبات مناسب للصلاحية دون مشاركة كلمة المرور. حذف حساب الواجبات لا يزيل ملفات PDF المحلية الموجودة على الهاتف.</p>
-<h2>٤. عند فقد الهاتف أو تعذر الوصول إلى التطبيق</h2>
+<h2>٤. حذف ملف التدريبات العامة</h2>
+<p>من تبويب اتدرب ← حسابي ← حذف بيانات التدريبات، أكّد الحذف لإزالة الملف ونتائج التدريبات المرتبطة من قاعدة البيانات التشغيلية. لا يكفي البريد غير المؤكد وحده لإثبات ملكية ملف أو طلب حذف ملف آخر؛ عند فقد الجهاز تواصل مع الدعم للتحقق من الصلاحية.</p>
+<h2>٥. عند فقد الهاتف أو تعذر الوصول إلى التطبيق</h2>
 <p>تواصل مع <a href="mailto:{{ config('schoolpdf.support_email') }}">{{ config('schoolpdf.support_email') }}</a> بعنوان «طلب حذف بيانات School PDF». لا نجمع بريدًا مرتبطًا بسجل التثبيت المجهول؛ لذلك قد يتعذر تحديد سجل جهاز بعينه من البريد وحده. لا ترسل مفتاح الجهاز السري أو صور الطلاب. سنوضح الخيارات المتاحة دون الادعاء بحذف سجل لم نستطع تحديده أو التحقق منه.</p>
 <p>تظل السجلات غير النشطة مرشحة للحذف بعد 90 يومًا <strong>عند تشغيل مهمة التنظيف المجدولة على الخادم</strong>؛ ولا نعتمد هذا بدل آلية طلب الحذف.</p>
 </div>
@@ -19,6 +21,7 @@
 <p><strong>Delete the server device record:</strong> In the app, open Settings → Language &amp; privacy → Delete server device record. This removes an optional adult opt-in installation record using a device-held credential. If offline, the request is queued for retry on next launch. Local PDFs remain.</p>
 <p><strong>Delete local profile and generated PDFs:</strong> Use Settings → Language &amp; privacy → Delete local profile and PDFs, then confirm. This does not remove original photos in your gallery or copies you previously exported or shared. On older versions, delete files individually or uninstall the app after backing up exports.</p>
 <p><strong>Delete a homework student account:</strong> The teacher can delete the relevant student or group from the teacher portal; the account and linked homework submissions and grades are deleted from the operational database. To request assistance, contact support with appropriate proof of authority, never the student password. This does not remove locally stored PDF files.</p>
+<p><strong>Delete a public practice profile:</strong> Open Practice → Account → Delete practice data and confirm. This removes the profile and associated practice results from the operational database. An unverified email alone does not prove ownership or authorize deletion of another profile; contact support if the device is unavailable.</p>
 <p><strong>Device unavailable?</strong> Email <a href="mailto:{{ config('schoolpdf.support_email') }}">{{ config('schoolpdf.support_email') }}</a> with the subject “School PDF data deletion”. Anonymous records may not be identifiable by email; never send secret device credentials or student documents.</p>
 <p>Inactive device records are eligible for pruning after 90 days only when the server scheduler is running. Review the <a href="{{ url('/privacy') }}">privacy policy</a> for data handling and third-party SDK details.</p>
 </div>

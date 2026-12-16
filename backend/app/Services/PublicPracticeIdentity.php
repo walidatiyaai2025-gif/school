@@ -52,6 +52,7 @@ final class PublicPracticeIdentity
         abort_unless(self::enabled(),503,'Practice unavailable');
         $data=$request->validate(['email'=>'required|email:rfc|max:254','device'=>'required|uuid']);
         $email=mb_strtolower(trim($data['email']));
+        if(!preg_match('/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/u',$email))throw ValidationException::withMessages(['email'=>'Enter a valid email address.']);
         $device=$data['device'];
         abort_unless(preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$device),422,'Invalid installation credential.');
         abort_unless(hash_equals($device,(string)$request->header('X-Practice-Device')),422);
@@ -127,7 +128,7 @@ final class PublicPracticeIdentity
             if($student && $existing && (int)$existing->id!==(int)$student->id)return null;
             $id=$student?->id??$existing?->id;
             $fields=['email_hash'=>$challenge->email_hash,'email_encrypted'=>$challenge->email_encrypted,
-                'token_hash'=>hash('sha256',$token),'device_hash'=>$device,'verified_at'=>now(),
+                'token_hash'=>hash('sha256',$token),'device_hash'=>$device,'verified_at'=>now(),'claimed_email_hash'=>null,
                 'session_expires_at'=>now()->addDays(180),'updated_at'=>now()];
             if($student){
                 $current=DB::table('public_practice_students')->where('id',$student->id)->lockForUpdate()->first();
