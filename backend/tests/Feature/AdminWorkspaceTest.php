@@ -26,7 +26,7 @@ class AdminWorkspaceTest extends TestCase
         [$topic,$ids]=$this->seedQuestions();
         $this->actingAs($this->user());
         $response=$this->get('/admin/practice?panel=questions&topic_id='.$topic)
-            ->assertOk()->assertSee('container-fluid admin-main',false)->assertSee('bootstrap.rtl.min.css',false)
+            ->assertOk()->assertSee('container-fluid admin-main',false)->assertSee('assets/schoolpdf/vendor/bootstrap/bootstrap.rtl.min.css',false)->assertSee('admin-sidebar',false)
             ->assertSee('practice-question-grid',false)->assertSee('size_questions_page',false);
         $questions=$response->viewData('questions');
         $this->assertSame(10,$questions->perPage());
@@ -37,8 +37,8 @@ class AdminWorkspaceTest extends TestCase
         $this->assertSame($ids[0],(int)$filtered->items()[0]->id);
         $this->get('/admin/practice?sort=invalid')->assertRedirect();
         $this->assertSame(10,$this->get('/admin/practice?size_questions_page=999999')->assertOk()->viewData('questions')->perPage());
-        $this->assertFileExists(public_path('vendor/bootstrap/bootstrap.rtl.min.css'));
-        $this->assertFileExists(public_path('css/admin-workspace.css'));
+        $this->assertFileExists(public_path('assets/schoolpdf/vendor/bootstrap/bootstrap.rtl.min.css'));
+        $this->assertFileExists(public_path('assets/schoolpdf/css/admin-workspace.css'));
 
     }
     public function test_bulk_actions_require_admin_validate_entire_selection_and_preserve_other_questions(): void

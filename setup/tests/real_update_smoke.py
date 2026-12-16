@@ -185,6 +185,9 @@ $m=$app->make(App\Services\SystemUpdateManager::class);
 try {$m->inspect($argv[2]);exit(10);}
 catch (RuntimeException $e) {echo "REPLAY_BLOCKED";}''',archive)
     assert replay.returncode == 0 and "REPLAY_BLOCKED" in replay.stdout
+    if semver(target) >= (1, 1, 25):
+        from admin_asset_smoke import assert_fixed_root_assets
+        assert_fixed_root_assets(app, php)
     print(f"PASS: exact signed ZIP upgraded actual verified base Setup {current}→{target}.")
     print("PASS: manifest signature, tamper/replay rejection, backup verified,")
     print("admin/device database records, .env, uploads, live app-ads.txt preserved.")

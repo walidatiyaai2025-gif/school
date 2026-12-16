@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'backend/resources/views/**'
+      - 'backend/public/assets/schoolpdf/**'
+      - 'setup/tests/admin_asset_smoke.py'
+      - 'setup/tests/admin_browser_smoke.py'
       - 'backend/public/js/site-i18n.js'
       - 'backend/public/js/admin-workspace.js'
       - 'backend/public/css/admin-workspace.css'
@@ -34,7 +37,9 @@ jobs:
       - name: Check browser language script
         run: |
           node --check backend/public/js/site-i18n.js
-          node --check backend/public/js/admin-workspace.js
+          node --check backend/public/assets/schoolpdf/js/admin-workspace.js
+          node --check backend/public/assets/schoolpdf/js/site-i18n.js
+          python3 setup/tests/admin_asset_smoke.py
       - name: Inspect real bilingual DOM with headless Chrome
         shell: bash
         run: |
@@ -73,6 +78,8 @@ jobs:
           assert 'Key Features' in home, 'Landing English copy missing'
           print('English and Arabic DOM/RTL/LTR acceptance passed')
           PY
+      - name: Verify authenticated fixed-root admin in Chrome
+        run: python3 setup/tests/admin_browser_smoke.py
       - name: Save language proof
         if: always()
         uses: actions/upload-artifact@v4

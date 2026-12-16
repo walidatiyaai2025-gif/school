@@ -32,8 +32,8 @@ class WebsiteI18nTest extends TestCase
     {
         $this->get('/admin/login')->assertOk()
             ->assertSee('data-site-languages', false);
-        $this->assertFileExists(public_path('js/site-i18n.js'));
-        $js = file_get_contents(public_path('js/site-i18n.js'));
+        $this->assertFileExists(public_path('assets/schoolpdf/js/site-i18n.js'));
+        $js = file_get_contents(public_path('assets/schoolpdf/js/site-i18n.js'));
         $this->assertStringContainsString('schoolpdf-language', $js);
         $this->assertStringContainsString('data-site-languages', $js);
     }
