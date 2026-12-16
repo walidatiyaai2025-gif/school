@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'services/incoming_documents.dart';
 import 'services/student_access_links.dart';
 import 'screens/incoming_document_screen.dart';
@@ -212,6 +213,15 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     final screens=<Widget>[
       HomeScreen(store:widget.store,scanner:ScanEngine(),notifications:widget.notifications,
         onGoFiles:_openFiles,
+        newsActive:tab==0,
+        onNewsDestination:(destination) {
+          if (destination=='device_pdf') setState(()=>tab=1);
+          if (destination=='games') setState(()=>tab=3);
+          if (destination=='teacher_signup') {
+            launchUrl(Uri.parse('https://sclpdf.50sols.com/teacher/signup'),
+              mode:LaunchMode.externalApplication).catchError((Object _) => false);
+          }
+        },
         onCaptureFlowChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
         }),
@@ -271,8 +281,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       body:SafeArea(bottom:false,child:IndexedStack(index:tab,children:screens)),
       bottomNavigationBar:Column(mainAxisSize:MainAxisSize.min,children:[
         NavigationBar(height:76,backgroundColor:Colors.white,
-          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-          indicatorColor:const Color(0xFFE5EFFF),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          indicatorColor:const Color(0xFF14264D),
           selectedIndex:tab,onDestinationSelected:(index)=>setState(()=>tab=index),
           destinations:[
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.home_outlined),
