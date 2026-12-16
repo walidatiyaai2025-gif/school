@@ -311,7 +311,6 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(12),
    borderSide:const BorderSide(color:Color(0xFFE2E9F4))));
  List<dynamic> get visibleTopics=>options;
- String topicPath(dynamic v)=>curriculumFields.map((f)=>'${v[f]??''}').where((v)=>v.isNotEmpty).join(' / ');
  String topicUnit(dynamic v){final name='${v['topic']}';final at=name.indexOf(' - ');return at>0?name.substring(0,at):practiceText('Topics','الموضوعات');}
  String topicLabel(dynamic v){final name='${v['topic']}';final at=name.indexOf(' - ');return at>0?name.substring(at+3):name;}
  List<Widget> topicRows(){
@@ -344,7 +343,6 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     for(final v in group.value)panel(ListTile(dense:true,contentPadding:const EdgeInsets.symmetric(horizontal:8),
       leading:const Icon(Icons.description_outlined,color:Brand.blue,size:20),
       title:Text(topicLabel(v),style:const TextStyle(fontWeight:FontWeight.w600)),
-      subtitle:filters.length==curriculumFields.length?null:Text(topicPath(v),maxLines:2,overflow:TextOverflow.ellipsis),
       trailing:Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
        decoration:BoxDecoration(color:const Color(0xFFEAF2FF),borderRadius:BorderRadius.circular(10)),
        child:Text('${topicCount(v)}',style:const TextStyle(color:Brand.blue,fontWeight:FontWeight.w800)))),
