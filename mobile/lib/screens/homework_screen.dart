@@ -719,6 +719,190 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     ]));
   }
 }
+String homeworkElapsedLabel(int seconds){
+  final n=seconds<0?0:seconds;
+  final hours=n~/3600,m=(n~/60)%60,sec=n%60;
+  final mm=m.toString().padLeft(2,'0'),ss=sec.toString().padLeft(2,'0');
+  return hours>0?'$hours:$mm:$ss':'$mm:$ss';
+}
+
+class _HomeworkClock extends StatefulWidget {
+  const _HomeworkClock({required this.startedAt,required this.label});
+  final DateTime? startedAt;
+  final String label;
+  @override State<_HomeworkClock> createState()=>_HomeworkClockState();
+}
+class _HomeworkClockState extends State<_HomeworkClock>{
+  Timer? _ticker;
+  @override void initState(){
+    super.initState();_ticker=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState((){});});
+  }
+  @override void dispose(){_ticker?.cancel();super.dispose();}
+  @override Widget build(BuildContext context){
+    final started=widget.startedAt;
+    final seconds=started==null?0:DateTime.now().toUtc().difference(started).inSeconds;
+    return Tooltip(message:widget.label,child:Row(mainAxisSize:MainAxisSize.min,children:[
+      const Icon(Icons.timer_outlined,color:Colors.white,size:17),const SizedBox(width:4),
+      Text(homeworkElapsedLabel(seconds),key:const Key('homework-elapsed-clock'),style:const TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.w800)),
+    ]));
+  }
+}
+
+class _HomeworkResultDialog extends StatefulWidget{
+  const _HomeworkResultDialog({required this.grading,required this.translate,required this.reviewAnswer});
+  final Future<Map<String,dynamic>?> grading;
+  final String Function(String,String) translate;
+  final String Function(dynamic,dynamic,{required bool correct}) reviewAnswer;
+  @override State<_HomeworkResultDialog> createState()=>_HomeworkResultDialogState();
+}
+class _HomeworkResultDialogState extends State<_HomeworkResultDialog>{
+  int section=0,position=0;
+  String t(String ar,String en)=>widget.translate(ar,en);
+  bool get reduced=>MediaQuery.disableAnimationsOf(context);
+  @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>?>(
+    future:widget.grading,builder:(context,snapshot){
+      final waiting=snapshot.connectionState!=ConnectionState.done;
+      return PopScope(canPop:!waiting,child:Dialog(
+        key:const Key('homework-result-dialog'),backgroundColor:Colors.white,clipBehavior:Clip.antiAlias,
+        insetPadding:const EdgeInsets.symmetric(horizontal:16,vertical:18),
+        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24)),
+        child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:420),
+          child:SingleChildScrollView(child:Padding(padding:const EdgeInsets.all(14),
+            child:AnimatedSwitcher(duration:reduced?Duration.zero:const Duration(milliseconds:300),
+              child:waiting?_loading():snapshot.data==null?_error():_result(snapshot.data!))))),
+      ));
+    });
+  Widget _loading()=>TweenAnimationBuilder<double>(
+    key:const ValueKey('homework-grading'),tween:Tween(begin:0.0,end:1.0),duration:const Duration(seconds:5),
+    builder:(context,value,_){
+      final remaining=(5*(1-value)).ceil().clamp(0,5);
+      return Padding(padding:const EdgeInsets.symmetric(vertical:20),child:Column(mainAxisSize:MainAxisSize.min,children:[
+        SizedBox(width:112,height:112,child:Stack(alignment:Alignment.center,children:[
+          SizedBox(width:106,height:106,child:CircularProgressIndicator(value:value>=1&&!reduced?null:value,strokeWidth:7,color:Brand.blue,backgroundColor:const Color(0xFFE5EDF7))),
+          Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.fact_check_outlined,color:Brand.blue,size:27),
+            Text(remaining>0?'$remaining':'…',style:const TextStyle(color:Brand.navy,fontSize:28,fontWeight:FontWeight.w900))]),
+        ])),
+        const SizedBox(height:17),
+        Text(remaining>0?t('جاري تصحيح الإجابات…','Checking your answers…'):t('في انتظار النتيجة…','Waiting for your result…'),
+          textAlign:TextAlign.center,style:const TextStyle(color:Brand.navy,fontSize:18,fontWeight:FontWeight.w800)),
+      ]));
+    });
+  Widget _error()=>Column(key:const ValueKey('homework-grading-error'),mainAxisSize:MainAxisSize.min,children:[
+    const Icon(Icons.info_outline_rounded,color:Color(0xFFB91C1C),size:42),
+    const SizedBox(height:10),Text(t('تعذر تأكيد التسليم. راجع سجل المحاولات.','Could not confirm submission. Check attempt history.'),
+      textAlign:TextAlign.center,style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w700)),
+    const SizedBox(height:12),FilledButton(onPressed:()=>Navigator.of(context).pop(),child:Text(t('إغلاق','Close'))),
+  ]);
+  Widget _metric(String title,String value,IconData icon,Color color)=>Container(
+    padding:const EdgeInsets.symmetric(horizontal:6,vertical:10),
+    decoration:BoxDecoration(color:const Color(0xFFF1F6FD),borderRadius:BorderRadius.circular(12)),
+    child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+      Icon(icon,size:21,color:color),const SizedBox(height:4),
+      FittedBox(fit:BoxFit.scaleDown,child:Text(value,style:TextStyle(color:color,fontSize:19,fontWeight:FontWeight.w800))),
+      Text(title,textAlign:TextAlign.center,style:const TextStyle(color:Brand.navy,fontSize:11,fontWeight:FontWeight.w600)),
+    ]));
+  Widget _result(Map<String,dynamic> data){
+    final result=data['result'] as Map,current=data['current'] as Map;
+    final questions=current['questions'] as List? ?? const [],attempts=current['attempts'] as List? ?? const [];
+    final previous=(current['submitted'] as Map?)?['answers'] as Map?;
+    final score=double.tryParse('${result['score']}'),total=double.tryParse('${result['total']}');
+    final ratio=score!=null&&total!=null&&total>0?(score/total).clamp(0.0,1.0).toDouble():null;
+    final seconds=data['seconds'];
+    final canReview=previous!=null&&questions.isNotEmpty;
+    final i=questions.isEmpty?0:position.clamp(0,questions.length-1).toInt();
+    return Column(key:const ValueKey('homework-result'),crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[
+      Row(children:[
+        Expanded(child:Text(t('نتيجة الواجب','Homework results'),style:const TextStyle(color:Brand.navy,fontSize:17,fontWeight:FontWeight.w800))),
+        IconButton(tooltip:t('إغلاق','Close'),onPressed:()=>Navigator.of(context).pop(),icon:const Icon(Icons.close_rounded,color:Brand.muted)),
+      ]),
+      Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),
+        gradient:const LinearGradient(colors:[Color(0xFF102443),Color(0xFF1756B2),Color(0xFF087A99)])),
+        child:TweenAnimationBuilder<double>(tween:Tween(begin:reduced?1.0:0.0,end:1.0),
+          duration:reduced?Duration.zero:const Duration(milliseconds:700),curve:Curves.easeOutCubic,
+          builder:(context,value,_)=>Column(children:[
+            Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+              Transform.rotate(angle:-0.3*value,child:const Icon(Icons.auto_awesome_rounded,color:Color(0xFF9FE8FF),size:25)),
+              const SizedBox(width:8),Transform.scale(scale:0.8+0.2*value,child:const Icon(Icons.emoji_events_rounded,color:Color(0xFFFFD68A),size:42)),
+              const SizedBox(width:8),Transform.rotate(angle:0.3*value,child:const Icon(Icons.auto_awesome_rounded,color:Color(0xFFFFD68A),size:25)),
+            ]),
+            const SizedBox(height:8),
+            SizedBox(width:94,height:94,child:Stack(alignment:Alignment.center,children:[
+              SizedBox(width:90,height:90,child:CircularProgressIndicator(value:(ratio??0)*value,strokeWidth:6,color:const Color(0xFF9FF5C6),backgroundColor:const Color(0x38FFFFFF))),
+              Text(ratio==null?'—':'${(ratio*100*value).round()}%',style:const TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900)),
+            ])),
+            const SizedBox(height:6),
+            Text('${result['score']??'—'} / ${result['total']??'—'}',style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w800)),
+          ]))),
+      const SizedBox(height:9),
+      IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Expanded(child:_metric(t('أفضل درجة','Best score'),'${current['best_score']??result['score']??'—'}',Icons.emoji_events_outlined,const Color(0xFF166534))),
+        const SizedBox(width:6),
+        Expanded(child:_metric(t('المحاولات','Attempts'),'${current['attempts_count']??attempts.length}',Icons.history_rounded,Brand.blue)),
+        if(seconds is int&&seconds>=0)...[const SizedBox(width:6),Expanded(child:_metric(t('الوقت','Elapsed time'),homeworkElapsedLabel(seconds),Icons.timer_outlined,const Color(0xFF92400E)))],
+      ])),
+      const SizedBox(height:10),
+      Row(children:[
+        for(final item in [(0,t('المحاولات','Attempts')),(1,t('مراجعة الإجابات','Review answers'))])
+          Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:ChoiceChip(
+            selected:section==item.$1,showCheckmark:false,selectedColor:const Color(0xFFE2EDFF),
+            label:Center(child:Text(item.$2,textAlign:TextAlign.center,maxLines:2)),onSelected:item.$1==1&&!canReview?null:(_)=>setState((){section=item.$1;position=0;})))),
+      ]),
+      const SizedBox(height:6),
+      if(section==0)...[
+        if(attempts.isEmpty)Text(t('لا توجد تفاصيل للمحاولات متاحة الآن.','Attempt details are not available right now.'),style:const TextStyle(color:Brand.muted,fontSize:12)),
+        for(final attempt in attempts)Container(margin:const EdgeInsets.only(bottom:5),decoration:BoxDecoration(color:const Color(0xFFF5F8FD),borderRadius:BorderRadius.circular(11)),child:ListTile(
+          dense:true,leading:const Icon(Icons.assessment_outlined,color:Brand.blue),
+          title:Text('${t('محاولة','Attempt')} ${attempt['attempt_number']}',style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w700)),
+          subtitle:Text('${attempt['submitted_at']??''}',style:const TextStyle(fontSize:11)),
+          trailing:Text('${attempt['score']} / ${attempt['total']}',style:const TextStyle(color:Brand.blue,fontWeight:FontWeight.w800)))),
+      ]else if(canReview)...[
+        _reviewQuestion(questions[i],previous,current,i),
+        const SizedBox(height:8),
+        Row(children:[
+          Expanded(child:OutlinedButton(onPressed:i>0?()=>setState(()=>position=i-1):null,child:Text(t('السابق','Previous')))),
+          const SizedBox(width:6),Text('${i+1}/${questions.length}',style:const TextStyle(color:Brand.muted,fontWeight:FontWeight.w700)),const SizedBox(width:6),
+          Expanded(child:FilledButton(onPressed:i<questions.length-1?()=>setState(()=>position=i+1):null,child:Text(t('التالي','Next')))),
+        ]),
+      ],
+      const SizedBox(height:5),
+      if(section==0&&canReview)FilledButton.icon(onPressed:()=>setState(()=>section=1),icon:const Icon(Icons.fact_check_outlined),label:Text(t('راجع إجاباتك','Review your answers'))),
+    ]);
+  }
+  Widget _reviewQuestion(dynamic q,Map previous,Map current,int index){
+    final chosen=previous[q['id'].toString()];
+    final type=q['type'];
+    final key=type=='matching'||type=='ordering'?q['answer_key']:q['correct_index'];
+    final correct=key!=null&&jsonEncode(chosen)==jsonEncode(key);
+    final studentColor=key==null?Brand.navy:correct?const Color(0xFF166534):const Color(0xFFB91C1C);
+    final part=(current['matching_breakdown'] as Map?)?[q['id'].toString()];
+    return Container(key:ValueKey('homework-review-${q['id']}'),padding:const EdgeInsets.all(12),
+      decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE0E8F4))),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[
+          Icon(key==null?Icons.info_outline_rounded:correct?Icons.check_circle_rounded:Icons.cancel_outlined,color:studentColor,size:20),
+          const SizedBox(width:6),Expanded(child:Text('${t('السؤال','Question')} ${index+1}',style:TextStyle(color:studentColor,fontWeight:FontWeight.w800))),
+        ]),
+        const SizedBox(height:9),Text('${q['body']}',style:const TextStyle(color:Brand.navy,fontSize:16,height:1.45,fontWeight:FontWeight.w700)),
+        const SizedBox(height:12),
+        _answerBox(t('إجابتك','Your answer'),widget.reviewAnswer(q,chosen,correct:false),studentColor,
+          key==null?const Color(0xFFF5F8FD):correct?const Color(0xFFE8F7EF):const Color(0xFFFFEEEE)),
+        if(key!=null&&!correct)...[
+          const SizedBox(height:8),_answerBox(t('الإجابة الصحيحة','Correct answer'),widget.reviewAnswer(q,null,correct:true),const Color(0xFF166534),const Color(0xFFE8F7EF)),
+        ],
+        if(part is Map)...[
+          const SizedBox(height:8),Text("${t('أزواج صحيحة','Correct pairs')}: ${part['correct_pairs']} / ${part['total_pairs']} · ${part['awarded']} / ${part['possible']}",
+            style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w600)),
+        ],
+      ]));
+  }
+  Widget _answerBox(String title,String value,Color color,Color background)=>Container(
+    padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:background,borderRadius:BorderRadius.circular(11)),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(title,style:TextStyle(color:color,fontSize:12,fontWeight:FontWeight.w800)),const SizedBox(height:4),
+      Text(value,style:TextStyle(color:color,fontSize:14,height:1.4,fontWeight:FontWeight.w600)),
+    ]));
+}
+
 /// Validate shape and bounds, not correctness: wrong answers are gradeable.
 bool isCompleteHomeworkAnswer(dynamic question,dynamic answer) {
   final type=question['type']??'mcq';
