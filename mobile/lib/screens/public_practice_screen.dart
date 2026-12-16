@@ -30,6 +30,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  Map<String,dynamic> facets={};
  int totalTopics=0,totalQuestions=0;
  bool allMatching=true;
+ bool showTopicDetails=false;
  final expandedFilters=<String>{};
  bool? _reportedFocus;
  final filters=<String,String>{};
@@ -99,7 +100,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   totalQuestions=(data['total_questions'] as num?)?.toInt()??list.fold<int>(0,(sum,v)=>sum+topicCount(v));
   level='topic';
   options=append?[...options,...list]:list;
-  if(!append){selected.clear();allMatching=true;requestId=null;}
+  if(!append){selected.clear();allMatching=true;requestId=null;showTopicDetails=false;}
   moreTopics=data['has_more']==true;page='catalog';available=true;
   syncCount();
  }
@@ -226,7 +227,6 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   tooltip:q['favorite']==true?practiceText('Remove favorite','إزالة من المفضلة'):practiceText('Add favorite','إضافة إلى المفضلة'),
   onPressed:busy?null:()=>toggleFavorite(q),icon:Icon(q['favorite']==true?Icons.favorite:Icons.favorite_border));
  List<Widget> favoritesWidgets()=>[
-  Text(practiceText('Favorites','المفضلة'),style:Theme.of(context).textTheme.titleLarge),
   if(favorites.isEmpty)Text(practiceText('No favorites yet','لا توجد مفضلة بعد')),
   DropdownButtonFormField<int>(initialValue:favoriteCount,isExpanded:true,decoration:InputDecoration(labelText:practiceText('questions','عدد الأسئلة'),prefixIcon:const Icon(Icons.quiz_outlined)),items:[5,10,20,30,50,100].map((n)=>DropdownMenuItem(value:n,child:Text('$n ${practiceText('questions','سؤال')}'))).toList(),onChanged:busy?null:(n)=>setState((){favoriteCount=n!;favoriteRequestId=null;})),
   for(final topic in favorites.map((q)=>q['topic_id'] as int).toSet())...[
@@ -287,9 +287,25 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   'country'=>practiceText('Country','الدولة'),'certificate'=>practiceText('Certificate','الشهادة'),
   'grade'=>practiceText('Grade','الصف الدراسي'),'term'=>practiceText('Term','الفصل الدراسي'),
   'subject'=>practiceText('Subject','المادة'),'topic'=>practiceText('Topics','الموضوعات'),_=>name};
- Widget action(String label,VoidCallback? onTap)=>Padding(padding:const EdgeInsets.symmetric(vertical:5),child:FilledButton(onPressed:busy?null:onTap,style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(46),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10))),child:Text(label)));
- Widget panel(Widget child,{EdgeInsetsGeometry padding=const EdgeInsets.all(10)})=>Card(elevation:0,color:Theme.of(context).colorScheme.surface,margin:const EdgeInsets.symmetric(vertical:4),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:BorderSide(color:Theme.of(context).colorScheme.outlineVariant)),child:Padding(padding:padding,child:child));
- Widget section(String title,IconData icon)=>Padding(padding:const EdgeInsets.only(top:12,bottom:6),child:Row(children:[Icon(icon,color:Theme.of(context).colorScheme.primary,size:22),const SizedBox(width:8),Expanded(child:Text(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)))]));
+ Widget action(String label,VoidCallback? onTap)=>Padding(
+  padding:const EdgeInsets.symmetric(vertical:4),
+  child:FilledButton(onPressed:busy?null:onTap,style:FilledButton.styleFrom(
+   minimumSize:const Size.fromHeight(46),backgroundColor:const Color(0xFF1756B2),
+   foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
+   child:Text(label,textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w700))));
+ Widget panel(Widget child,{EdgeInsetsGeometry padding=const EdgeInsets.all(12)})=>Container(
+  margin:const EdgeInsets.symmetric(vertical:4),
+  decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),
+   border:Border.all(color:const Color(0xFFE0E8F4))),
+  padding:padding,child:child);
+ InputDecoration practiceField(String label,{IconData? icon})=>InputDecoration(
+  labelText:label,isDense:true,filled:true,fillColor:const Color(0xFFF5F8FD),
+  prefixIcon:icon==null?null:Icon(icon,size:19,color:Brand.blue),
+  prefixIconConstraints:const BoxConstraints(minWidth:38,minHeight:40),
+  contentPadding:const EdgeInsets.symmetric(horizontal:10,vertical:12),
+  border:OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:BorderSide.none),
+  enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(12),
+   borderSide:const BorderSide(color:Color(0xFFE2E9F4))));
  List<dynamic> get visibleTopics=>options;
  String topicPath(dynamic v)=>curriculumFields.map((f)=>'${v[f]??''}').where((v)=>v.isNotEmpty).join(' / ');
  String topicUnit(dynamic v){final name='${v['topic']}';final at=name.indexOf(' - ');return at>0?name.substring(0,at):practiceText('Topics','الموضوعات');}
@@ -299,52 +315,98 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final shown=allMatching?visibleTopics:visibleTopics.where((v)=>selected.contains(v['id']));
   for(final v in shown){groups.putIfAbsent(topicUnit(v),()=>[]).add(v);}
   return [
+   TextField(controller:searchController,enabled:!busy,maxLength:120,textInputAction:TextInputAction.search,
+    onSubmitted:(v)=>run(()=>catalog(nextSearch:v.trim())),
+    decoration:practiceField(practiceText('Search topics','ابحث عن موضوع'),icon:Icons.search_rounded).copyWith(
+     counterText:'',suffixIcon:IconButton(tooltip:practiceText('Search topics','ابحث عن موضوع'),
+      onPressed:busy?null:()=>run(()=>catalog(nextSearch:searchController.text.trim())),icon:const Icon(Icons.arrow_forward_rounded)))),
+   const SizedBox(height:8),
    DropdownButtonFormField<int>(
     key:ValueKey('topic-filter:${allMatching?0:(selected.isEmpty?0:selected.first)}:${options.length}'),
     initialValue:allMatching?0:(selected.isEmpty?0:selected.first),isExpanded:true,
-    decoration:InputDecoration(labelText:field('topic')),
-    items:[DropdownMenuItem(value:0,child:Text('${practiceText('All topics','كل الموضوعات')} · $totalQuestions')),
-     for(final v in visibleTopics)DropdownMenuItem(value:v['id'] as int,child:Text('${topicLabel(v)} · ${topicCount(v)}',overflow:TextOverflow.ellipsis))],
+    decoration:practiceField(field('topic'),icon:Icons.menu_book_outlined),
+    items:[DropdownMenuItem(value:0,child:Text('${practiceText('All topics','كل الموضوعات')} · $totalQuestions',overflow:TextOverflow.ellipsis)),
+     for(final v in visibleTopics)DropdownMenuItem(value:v['id'] as int,
+      child:Text('${topicLabel(v)} · ${topicCount(v)}',overflow:TextOverflow.ellipsis))],
     onChanged:busy?null:(id)=>setState((){allMatching=id==0;selected.clear();if(id!=null&&id!=0)selected.add(id);syncCount();})),
-   TextField(controller:searchController,enabled:!busy,maxLength:120,textInputAction:TextInputAction.search,onSubmitted:(v)=>run(()=>catalog(nextSearch:v.trim())),decoration:InputDecoration(counterText:'',suffixIcon:IconButton(tooltip:practiceText('Search topics','ابحث عن موضوع'),onPressed:busy?null:()=>run(()=>catalog(nextSearch:searchController.text.trim())),icon:const Icon(Icons.search)),hintText:practiceText('Search topics','ابحث عن موضوع'))),
-   if(groups.isEmpty)Padding(padding:const EdgeInsets.all(12),child:Text(practiceText('No matching topics','لا توجد موضوعات مطابقة'))),
-   for(final group in groups.entries)...[
-    Padding(padding:const EdgeInsets.only(top:10,bottom:4),child:Text(group.key,style:const TextStyle(color:Brand.muted,fontWeight:FontWeight.w700))),
-    for(final v in group.value)panel(ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:8),
-      title:Text(topicLabel(v),style:const TextStyle(fontWeight:FontWeight.w600)),subtitle:Text(topicPath(v)),trailing:Chip(label:Text('${topicCount(v)} ${practiceText('questions','سؤال')}'))),padding:EdgeInsets.zero),
+   if(groups.isEmpty)Padding(padding:const EdgeInsets.all(10),child:Text(practiceText('No matching topics','لا توجد موضوعات مطابقة'))),
+   if(groups.isNotEmpty)TextButton.icon(
+    onPressed:()=>setState(()=>showTopicDetails=!showTopicDetails),
+    icon:Icon(showTopicDetails?Icons.expand_less:Icons.expand_more),
+    label:Text('$totalTopics ${practiceText('Topics','الموضوعات')} · $totalQuestions ${practiceText('questions','سؤال')}')),
+   if(showTopicDetails)for(final group in groups.entries)...[
+    Padding(padding:const EdgeInsets.only(top:6,bottom:3),child:Text(group.key,
+     style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w700))),
+    for(final v in group.value)panel(ListTile(dense:true,contentPadding:const EdgeInsets.symmetric(horizontal:8),
+      leading:const Icon(Icons.description_outlined,color:Brand.blue,size:20),
+      title:Text(topicLabel(v),style:const TextStyle(fontWeight:FontWeight.w600)),
+      subtitle:filters.length==curriculumFields.length?null:Text(topicPath(v),maxLines:2,overflow:TextOverflow.ellipsis),
+      trailing:Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
+       decoration:BoxDecoration(color:const Color(0xFFEAF2FF),borderRadius:BorderRadius.circular(10)),
+       child:Text('${topicCount(v)}',style:const TextStyle(color:Brand.blue,fontWeight:FontWeight.w800)))),
+      padding:EdgeInsets.zero),
    ],
-   if(moreTopics)TextButton(onPressed:busy?null:()=>run(()=>catalog(append:true)),child:Text(practiceText('More topics','موضوعات أخرى'))),
+   if(moreTopics)TextButton(onPressed:busy?null:()=>run(()=>catalog(append:true)),
+    child:Text(practiceText('More topics','موضوعات أخرى'))),
   ];
  }
  Widget practiceOptions()=>panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-   Text(practiceText('Number of questions','عدد الأسئلة'),style:const TextStyle(fontWeight:FontWeight.w600)),
-   const SizedBox(height:6),
+   Row(children:[
+    const Icon(Icons.quiz_outlined,color:Brand.blue,size:19),const SizedBox(width:7),
+    Expanded(child:Text(practiceText('Number of questions','عدد الأسئلة'),
+      style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w800,fontSize:14))),
+   ]),
+   const SizedBox(height:8),
    if(countChoices.isEmpty)Text(practiceText('Select topics','اختر الموضوعات')),
-   Wrap(spacing:6,runSpacing:2,children:[for(final n in countChoices)ChoiceChip(label:Text('$n'),selected:count==n,onSelected:busy?null:(_)=>setState((){count=n;requestId=null;}))]),
-   const Divider(),
-   SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(practiceText('Practice my mistakes','تدرب على أخطائي')),value:mode=='mistakes',onChanged:busy||account==null?null:(v)=>run(()=>catalog(nextMode:v?'mistakes':'normal'))),
+   Wrap(spacing:6,runSpacing:6,children:[for(final n in countChoices)
+    ChoiceChip(label:Text('$n'),selected:count==n,
+     selectedColor:const Color(0xFFDDEBFF),backgroundColor:const Color(0xFFF5F8FD),
+     shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10),
+      side:BorderSide(color:count==n?Brand.blue:const Color(0xFFE0E8F4))),
+     labelStyle:TextStyle(color:count==n?Brand.blue:Brand.navy,fontWeight:FontWeight.w700),
+     showCheckmark:false,onSelected:busy?null:(_)=>setState((){count=n;requestId=null;}))]),
+   if(account!=null)...[
+    const Divider(height:14),
+    SwitchListTile(dense:true,contentPadding:EdgeInsets.zero,
+     title:Text(practiceText('Practice my mistakes','تدرب على أخطائي'),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
+     value:mode=='mistakes',onChanged:busy?null:(v)=>run(()=>catalog(nextMode:v?'mistakes':'normal'))),
+   ],
  ]));
  Widget curriculumFilter(String name){
   final values=(facets[name] as List? ?? []).map((v)=>v.toString()).toSet();
   if(filters[name]!=null)values.add(filters[name]!);
-  return Padding(padding:const EdgeInsets.symmetric(vertical:3),child:DropdownButtonFormField<String>(
+  return DropdownButtonFormField<String>(
    key:ValueKey('$name:${filters[name]??''}:${values.join('|')}'),
-   initialValue:filters[name]??'',isExpanded:true,decoration:InputDecoration(labelText:field(name)),
-   items:[DropdownMenuItem(value:'',child:Text(practiceText('All','الكل'))),for(final v in values)DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))],
-   onChanged:busy?null:(v)=>selectFilter(name,v)));
+   initialValue:filters[name]??'',isExpanded:true,
+   decoration:practiceField(field(name)),
+   items:[DropdownMenuItem(value:'',child:Text(practiceText('All','الكل'))),
+    for(final v in values)DropdownMenuItem(value:v,child:Text(v,maxLines:1,overflow:TextOverflow.ellipsis))],
+   onChanged:busy?null:(v)=>selectFilter(name,v));
  }
  List<Widget> catalogWidgets()=>[
-  if(!available)action(practiceText('Retry','إعادة المحاولة'),initialize),
+  if(!available&&!busy)action(practiceText('Retry','إعادة المحاولة'),initialize),
   if(available)...[
-   panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    if(filters.isNotEmpty)Wrap(spacing:4,runSpacing:4,children:[
-     for(final name in curriculumFields.where(filters.containsKey))InputChip(label:Text(filters[name]!),onPressed:busy?null:()=>setState(()=>expandedFilters.add(name)),onDeleted:busy?null:()=>selectFilter(name,null)),
-    ]),
-    for(final name in curriculumFields)if(!filters.containsKey(name)||expandedFilters.contains(name))curriculumFilter(name),
-    if(filters.isNotEmpty||topicSearch.isNotEmpty)TextButton(onPressed:busy?null:resetFilters,child:Text(practiceText('Clear filters','مسح الفلاتر'))),
-   ])),
-   Text('$totalTopics ${practiceText('Topics','الموضوعات')} · $totalQuestions ${practiceText('questions','سؤال')}'),
-   ...topicRows(),
+   Container(
+    key:const Key('practice-curriculum-grid'),
+    padding:const EdgeInsets.all(12),
+    decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),
+     border:Border.all(color:const Color(0xFFE0E8F4))),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     LayoutBuilder(builder:(context,bounds){
+      final twoColumns=bounds.maxWidth>=260&&MediaQuery.textScalerOf(context).scale(14)<=18;
+      final width=twoColumns?(bounds.maxWidth-8)/2:bounds.maxWidth;
+      return Wrap(spacing:8,runSpacing:10,children:[
+       for(final name in curriculumFields)SizedBox(
+        width:name=='subject'?bounds.maxWidth:width,child:curriculumFilter(name)),
+      ]);
+     }),
+     if(filters.isNotEmpty||topicSearch.isNotEmpty)
+      Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:busy?null:resetFilters,
+       icon:const Icon(Icons.filter_alt_off_outlined,size:17),
+       label:Text(practiceText('Clear filters','مسح الفلاتر')))),
+    ])),
+   const SizedBox(height:5),
+   panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:topicRows())),
   ]
  ];
  List<Widget> emailWidgets()=>[
@@ -374,7 +436,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    ]),
    LinearProgressIndicator(value:questions.where((v)=>isCompleteHomeworkAnswer(v,answers['${v['id']}'])).length/questions.length,minHeight:4),
    panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Row(children:[Expanded(child:Text(type=='matching'?practiceText('Matching','توصيل'):type=='ordering'?practiceText('Ordering','ترتيب'):practiceText('Question','سؤال'),style:const TextStyle(fontSize:12,color:Brand.blue,fontWeight:FontWeight.w600))),favoriteButton(q)]),
+    Row(children:[Expanded(child:Text(type=='matching'?practiceText('Matching','توصيل'):type=='ordering'?practiceText('Ordering','ترتيب'):'',style:const TextStyle(fontSize:12,color:Brand.blue,fontWeight:FontWeight.w600))),favoriteButton(q)]),
     Text('${q['body']}',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)),
    ])),
    if(type=='matching'&&opts is Map)...[
@@ -557,18 +619,32 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&_reportedFocus==focus)widget.onFocusChanged?.call(focus);});
   }
   final topics=page=='catalog'&&available&&level=='topic';
-  return Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:Column(children:[
-   Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(8,8,8,12),children:[
+  return Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ColoredBox(color:Brand.bg,child:Column(children:[
+   Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(10,8,10,8),children:[
     if(account!=null&&page!='quiz')...[
-     Row(children:[
-      for(final item in <(IconData,String,VoidCallback)>[
-       (Icons.school_outlined,practiceText('Practice','التدريب'),()=>run(()async{await catalog();available=true;})),
-       (Icons.bar_chart_outlined,practiceText('Progress','تحصيلي'),loadAchievement),
-       (Icons.favorite_border,practiceText('Favorites','المفضلة'),()=>loadFavorites()),
-       (Icons.history,practiceText('History','السجل'),loadHistory),
-       (Icons.account_circle_outlined,practiceText('Account','حسابي'),()=>setState(()=>page='account')),
-      ])Expanded(child:IconButton(tooltip:item.$2,onPressed:busy?null:item.$3,icon:Icon(item.$1,color:Brand.blue,size:23))),
-     ]),
+     Container(padding:const EdgeInsets.all(5),
+      decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),
+       border:Border.all(color:const Color(0xFFE0E8F4))),
+      child:Row(children:[
+       for(final item in <(String,IconData,String,VoidCallback)>[
+        ('catalog',Icons.school_outlined,practiceText('Practice','التدريب'),()=>run(()async{await catalog();available=true;})),
+        ('achievement',Icons.bar_chart_outlined,practiceText('Progress','تحصيلي'),loadAchievement),
+        ('favorites',Icons.favorite_border,practiceText('Favorites','المفضلة'),()=>loadFavorites()),
+        ('history',Icons.history,practiceText('History','السجل'),loadHistory),
+        ('account',Icons.account_circle_outlined,practiceText('Account','حسابي'),()=>setState(()=>page='account')),
+       ])Expanded(child:Semantics(selected:page==item.$1,button:true,child:Material(
+        color:page==item.$1?const Color(0xFFE5EFFF):Colors.transparent,
+        borderRadius:BorderRadius.circular(11),child:InkWell(
+         borderRadius:BorderRadius.circular(11),onTap:busy?null:item.$4,
+         child:Padding(padding:const EdgeInsets.symmetric(vertical:8,horizontal:2),
+          child:Column(mainAxisSize:MainAxisSize.min,children:[
+           Icon(item.$2,color:page==item.$1?Brand.blue:Brand.muted,size:21),
+           const SizedBox(height:4),
+           Text(item.$3,maxLines:1,overflow:TextOverflow.ellipsis,
+            style:TextStyle(fontSize:10,color:page==item.$1?Brand.blue:Brand.muted,fontWeight:FontWeight.w700)),
+          ])))))),
+      ])),
+     const SizedBox(height:6),
      if(attempt!=null&&attempt!['submitted_at']==null)Row(children:[
       Expanded(child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white),onPressed:busy?null:()=>setState(()=>page='quiz'),icon:const Icon(Icons.play_arrow),label:Text(practiceText('Resume practice','استكمال التدريب')))),
       IconButton(tooltip:practiceText('Discard','إنهاء'),onPressed:busy?null:discardPractice,icon:const Icon(Icons.close,color:Color(0xFFB91C1C))),
@@ -587,11 +663,11 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     },
     if(topics)practiceOptions(),
    ])),
-   if(topics)Material(color:Colors.white,child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:Column(mainAxisSize:MainAxisSize.min,children:[
-    Text('${allMatching?totalTopics:selected.length} ${practiceText('topics selected','موضوع محدد')} · $selectedCount ${practiceText('questions','سؤال')}',style:Theme.of(context).textTheme.bodySmall),
+   if(topics)Material(color:Colors.white,elevation:3,child:Padding(padding:const EdgeInsets.fromLTRB(12,7,12,4),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    Text('${allMatching?totalTopics:selected.length} ${practiceText('topics selected','موضوع محدد')} · $selectedCount ${practiceText('questions','سؤال')}',style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w600,fontSize:12)),
     action(practiceText('Start practice','ابدأ التدريب'),selectedCount==0||!countChoices.contains(count)?null:start),
    ]))),
    if(page=='quiz'&&attempt!=null&&(attempt!['questions'] as List).isNotEmpty)quizFooter(),
-  ]));
+  ])));
  }
 }
