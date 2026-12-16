@@ -78,6 +78,8 @@ jobs:
           assert 'Key Features' in home, 'Landing English copy missing'
           print('English and Arabic DOM/RTL/LTR acceptance passed')
           PY
+      - name: Verify authenticated fixed-root admin in Chrome
+        run: python3 setup/tests/admin_browser_smoke.py
       - name: Save language proof
         if: always()
         uses: actions/upload-artifact@v4
