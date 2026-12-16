@@ -191,13 +191,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final selected=subjects.contains(selectedSubject);
     return LayoutBuilder(builder:(context,bounds){
       final compact=bounds.maxHeight<580;
-      final ultraCompact=bounds.maxHeight<385;
+      final ultraCompact=bounds.maxHeight<500;
+      final textScale=MediaQuery.textScalerOf(context).scale(14)/14;
+      final needsAccessibilityScroll=bounds.maxHeight<340||textScale>1.2;
       final gap=compact?8.0:14.0;
       final inset=compact?10.0:16.0;
       final ready=selected&&!picking;
-      return SingleChildScrollView(
-        key:const Key('home-fit-canvas'),
-        child:SizedBox(width:bounds.maxWidth,child:ConstrainedBox(
+      final content=SizedBox(width:bounds.maxWidth,child:ConstrainedBox(
           constraints:BoxConstraints(minHeight:bounds.maxHeight),
           child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             Container(
@@ -210,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child:Stack(children:[
                 const PositionedDirectional(end:-78,top:-90,child:_HomeOrbit(size:250)),
                 const PositionedDirectional(start:-65,bottom:-108,child:_HomeOrbit(size:210)),
-                Padding(padding:EdgeInsets.fromLTRB(inset,compact?9:17,inset,compact?14:22),
+                Padding(padding:EdgeInsets.fromLTRB(inset,compact?6:15,inset,compact?10:18),
                   child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
                     MotionReveal(order:0,distance:8,fromScale:1,child:Row(children:[
                       Container(width:compact?36:44,height:compact?36:44,
@@ -228,7 +228,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         style:IconButton.styleFrom(backgroundColor:const Color(0x20FFFFFF),foregroundColor:Colors.white),
                         icon:const Icon(Icons.folder_open_rounded)),
                     ])),
-                    SizedBox(height:compact?5:12),
+                    SizedBox(height:compact?3:10),
                     MotionReveal(order:1,distance:8,fromScale:1,child:Row(children:[
                       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
                         Text(s.t('واجبك جاهز في دقائق!','Homework ready in minutes!'),
@@ -241,9 +241,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width:8),
                       MotionReveal(order:2,distance:10,fromScale:.92,child:Image.asset(
                         'assets/branding/home_promo.webp',key:const Key('home-promo-image'),
-                        width:compact?64:108,height:compact?64:108,fit:BoxFit.contain)),
+                        width:compact?48:100,height:compact?48:100,fit:BoxFit.contain)),
                     ])),
-                    SizedBox(height:compact?8:15),
+                    SizedBox(height:compact?5:12),
                     Column(key:const Key('home-capture-workspace'),crossAxisAlignment:CrossAxisAlignment.stretch,children:[
                       Row(children:[
                         Expanded(child:Text(s.subject,style:const TextStyle(color:Colors.white,fontSize:14,fontWeight:FontWeight.w800))),
@@ -254,14 +254,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         'من فضلك اختر المادة لتستطيع تجهيز الواجب أو الملف',
                         'Please select a subject to prepare your homework or file'),
                         key:const Key('subject-required-warning'),maxLines:2,overflow:TextOverflow.ellipsis,
-                        style:TextStyle(color:selected?const Color(0xFF9FF5C6):const Color(0xFFD6E6FA),fontSize:11,fontWeight:FontWeight.w600)),
-                      const SizedBox(height:7),
+                        style:TextStyle(color:selected?const Color(0xFF9FF5C6):const Color(0xFFFFC5C5),fontSize:11,fontWeight:FontWeight.w600)),
+                      const SizedBox(height:4),
       DropdownButtonFormField<Object>(
         key: ValueKey('home-subject-picker-$_subjectPickerRevision'),
         initialValue: subjects.contains(selectedSubject) ? selectedSubject : null,
         isExpanded: true,
-        decoration: InputDecoration(filled:true,fillColor:Colors.white,isDense:true,prefixIcon:const Icon(Icons.school_outlined,color:Brand.blue,size:20),contentPadding:const EdgeInsets.symmetric(horizontal:10,vertical:9),border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:BorderSide.none),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:BorderSide.none)),
-        hint: Text(s.t('اختر المادة أولًا','Choose a subject first'),maxLines:1,overflow:TextOverflow.ellipsis),
+        decoration: InputDecoration(filled:true,fillColor:Colors.white,isDense:true,prefixIcon:Icon(Icons.school_outlined,color:selected?Brand.blue:const Color(0xFFB91C1C),size:20),prefixIconConstraints:const BoxConstraints(minWidth:38,minHeight:40),contentPadding:const EdgeInsets.symmetric(horizontal:10,vertical:8),border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:BorderSide.none),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:selected?BorderSide.none:const BorderSide(color:Color(0xFFEF4444),width:1.5))),
+        hint: Text(s.t('اختر المادة أولًا','Choose a subject first'),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFB91C1C),fontWeight:FontWeight.w800)),
         items: <DropdownMenuItem<Object>>[
           for (final subject in subjects)
             DropdownMenuItem<Object>(
@@ -293,7 +293,7 @@ class _HomeScreenState extends State<HomeScreen> {
           }
         },
       ),
-                      SizedBox(height:compact?8:13),
+                      SizedBox(height:compact?6:12),
                       Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
                         Expanded(child:_LaunchCard(icon:Icons.camera_alt_rounded,
                           label:s.camera,actionKey:const Key('home-camera-action'),compact:compact,active:ready,
@@ -309,9 +309,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ]),
             ),
             if(widget.newsActive&&widget.onNewsDestination!=null)
-              Padding(padding:EdgeInsets.symmetric(horizontal:inset,vertical:gap),
+              Padding(padding:EdgeInsets.symmetric(horizontal:inset,vertical:compact?3:gap),
                 child:AppNewsTicker(locale:S.activeLanguageCode,onDestination:widget.onNewsDestination!)),
-            Padding(padding:EdgeInsets.fromLTRB(inset,0,inset,gap),
+            if(!ultraCompact)Padding(padding:EdgeInsets.fromLTRB(inset,0,inset,gap),
               child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               if(!ultraCompact)...[
                 SizedBox(height:gap),
@@ -342,8 +342,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
               ])),
           ]),
-        )),
-      );
+        ));
+      return SizedBox(key:const Key('home-fit-canvas'),width:bounds.maxWidth,height:bounds.maxHeight,
+        child:needsAccessibilityScroll?SingleChildScrollView(child:content):content);
     });
   }
 }
@@ -372,8 +373,16 @@ class _LaunchCard extends StatelessWidget {
         border:Border.all(color:active?const Color(0x55FFFFFF):const Color(0x25FFFFFF))),
         child:InkWell(key:actionKey,onTap:active?onTap:null,
           splashColor:const Color(0x30FFFFFF),
-          child:Padding(padding:EdgeInsets.symmetric(horizontal:9,vertical:compact?9:14),
-            child:Column(mainAxisSize:MainAxisSize.min,children:[
+          child:Padding(padding:EdgeInsets.symmetric(horizontal:9,vertical:compact?7:12),
+            child:compact?Row(children:[
+              Container(width:30,height:30,alignment:Alignment.center,
+                decoration:BoxDecoration(color:primary?const Color(0x24FFFFFF):const Color(0xAAFFFFFF),
+                  borderRadius:BorderRadius.circular(10)),
+                child:Icon(icon,size:21,color:foreground)),
+              const SizedBox(width:6),
+              Expanded(child:Text(label,maxLines:2,overflow:TextOverflow.ellipsis,
+                style:TextStyle(color:foreground,fontSize:12,height:1.2,fontWeight:FontWeight.w800))),
+            ]):Column(mainAxisSize:MainAxisSize.min,children:[
               Container(width:compact?30:40,height:compact?30:40,alignment:Alignment.center,
                 decoration:BoxDecoration(color:primary?const Color(0x24FFFFFF):const Color(0xAAFFFFFF),
                   borderRadius:BorderRadius.circular(12)),
