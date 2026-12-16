@@ -19,6 +19,7 @@ final class PublicPracticeAdminController
         $filter=$r->validate([
             'q'=>'nullable|string|max:120','topic_id'=>'nullable|integer|min:1',
             'topic_q'=>'nullable|string|max:120','type'=>'nullable|in:mcq,true_false,matching,ordering',
+            'category'=>'nullable|string|max:120','tag'=>'nullable|string|max:120',
             'published'=>'nullable|in:0,1','sort'=>'nullable|in:id,subject,topic,body,type,points,published',
             'direction'=>'nullable|in:asc,desc','topic_sort'=>'nullable|in:country,certificate,grade,term,subject,topic,published',
             'topic_direction'=>'nullable|in:asc,desc',
@@ -37,6 +38,8 @@ final class PublicPracticeAdminController
         if(!empty($filter['q']))$questions->where(fn($q)=>$q->where('q.body','like','%'.$filter['q'].'%')->orWhere('q.category','like','%'.$filter['q'].'%')->orWhere('q.tags','like','%'.$filter['q'].'%'));
         if(!empty($filter['topic_id']))$questions->where('q.topic_id',$filter['topic_id']);
         foreach(PublicPracticeTopics::FIELDS as $field)if(!empty($filter[$field]))$questions->where('t.'.$field,$filter[$field]);
+        if(isset($filter['category']))$questions->where('q.category',$filter['category']);
+        if(isset($filter['tag']))$questions->whereJsonContains('q.tags',$filter['tag']);
         if(!empty($filter['type']))$questions->where('q.type',$filter['type']);
         if(isset($filter['published']))$questions->where('q.published',(int)$filter['published']);
         $sort=$filter['sort']??'id';$column=in_array($sort,['subject','topic'],true)?'t.'.$sort:'q.'.$sort;
@@ -44,9 +47,16 @@ final class PublicPracticeAdminController
             ->paginate(\App\Support\AdminGrid::size($r,'questions_page'),['*'],'questions_page')->withQueryString();
         $options=[];
         foreach(PublicPracticeTopics::FIELDS as $field){
-            $options[$field]=DB::table('public_practice_topics')->distinct()->orderBy($field)->limit(500)->pluck($field);
+            $options[$field]=DB::table('public_practice_topics')->distinct()->orderBy($field)->pluck($field);
         }
-        return view('admin.public-practice',compact('settings','topics','questions','options'));
+        $options['category']=DB::table('public_practice_questions')->distinct()->orderBy('category')->pluck('category');
+        $tags=[];
+        foreach(DB::table('public_practice_questions')->select('id','tags')->lazyById(500) as $row){
+            foreach(json_decode($row->tags,true)?:[] as $tag)if(is_string($tag)&&$tag!=='')$tags[$tag]=true;
+        }
+        $options['tag']=array_keys($tags);sort($options['tag'],SORT_NATURAL|SORT_FLAG_CASE);
+        $topicChoices=DB::table('public_practice_topics')->orderBy('subject')->orderBy('topic')->orderBy('id')->get(['id','country','certificate','grade','term','subject','topic']);
+        return view('admin.public-practice',compact('settings','topics','questions','options','topicChoices'));
     }
     public function bulkQuestions(Request $r)
     {
@@ -108,7 +118,11 @@ final class PublicPracticeAdminController
     {
         $data=$r->validate(['topic_id'=>'required|integer|exists:public_practice_topics,id']);
         $question=$fields->validate($r);
-        DB::table('public_practice_questions')->insert($question+['topic_id'=>$data['topic_id'],'published'=>false,'created_at'=>now(),'updated_at'=>now()]);
+        DB::transaction(function()use($question,$data){
+            \App\Services\QuestionBankDuplicates::lock();
+            \App\Services\QuestionBankDuplicates::assertNew($question);
+            DB::table('public_practice_questions')->insert($question+['topic_id'=>$data['topic_id'],'published'=>false,'created_at'=>now(),'updated_at'=>now()]);
+        },3);
         return back()->with('ok','Draft question created.');
     }
     public function publishQuestion(Request $r,int $question)

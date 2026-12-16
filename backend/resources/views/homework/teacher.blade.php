@@ -250,9 +250,11 @@
 </script></div>
 <div class="card"><h2>{{ $en?'Advanced question-bank search':'البحث المتقدم في بنك الأسئلة' }}</h2>
 <p class="muted">{{ $en?'Search across your entire bank, not just the latest 250 questions. Results are paginated (20 per page).':'ابحث في كل بنك أسئلتك مهما كان كبيرًا، مش بس آخر ٢٥٠ سؤال. النتائج مقسمة صفحات (٢٠ سؤال في الصفحة).' }}</p>
-<form method="get"><input type="hidden" name="view" value="questions">
+<form method="get" role="search"><input type="hidden" name="view" value="questions">
+@foreach(request()->only(['subject_id','category','tag','type','min_points','max_points','sort']) as $field=>$value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
 <label>{{ $en?'Question text or question ID':'نص السؤال أو رقم السؤال (ID)' }}</label>
-<input name="search" value="{{ $search }}" maxlength="160" placeholder="{{ $en?'Search words or e.g. 123':'اكتب كلمة أو رقم السؤال مثل 123' }}">
+<input type="search" name="search" value="{{ $search }}" maxlength="160" placeholder="{{ $en?'Search words or e.g. 123':'اكتب كلمة أو رقم السؤال مثل 123' }}"><button>{{ $en?'Search':'بحث' }}</button></form>
+<form method="get"><input type="hidden" name="view" value="questions"><input type="hidden" name="search" value="{{ $search }}">
 <label>{{ $en?'Subject':'المادة' }}</label>
 <select name="subject_id"><option value="">{{ $en?'All subjects':'كل المواد' }}</option>
 @foreach($subjects as $s)<option value="{{ $s->id }}" {{ $subjectFilter===(string)$s->id?'selected':'' }}>{{ $s->name }}</option>@endforeach
@@ -276,8 +278,8 @@
 <option value="ordering" {{ $questionType==='ordering'?'selected':'' }}>{{ $en?'Order sentences':'رتب الجمل' }}</option>
 </select>
 <div class="row">
- <div class="grow"><label>{{ $en?'Minimum points':'أقل درجة' }}</label><input name="min_points" type="number" min="1" max="100" value="{{ $minPoints }}"></div>
- <div class="grow"><label>{{ $en?'Maximum points':'أعلى درجة' }}</label><input name="max_points" type="number" min="1" max="100" value="{{ $maxPoints }}"></div>
+ <div class="grow"><label>{{ $en?'Minimum points':'أقل درجة' }}</label><select name="min_points"><option value="">{{ $en?'Any':'الكل' }}</option>@for($point=1;$point<=100;$point++)<option value="{{ $point }}" @selected((string)$minPoints===(string)$point)>{{ $point }}</option>@endfor</select></div>
+ <div class="grow"><label>{{ $en?'Maximum points':'أعلى درجة' }}</label><select name="max_points"><option value="">{{ $en?'Any':'الكل' }}</option>@for($point=1;$point<=100;$point++)<option value="{{ $point }}" @selected((string)$maxPoints===(string)$point)>{{ $point }}</option>@endfor</select></div>
 </div>
 <label>{{ $en?'Sort results':'ترتيب النتائج' }}</label>
 <select name="sort">

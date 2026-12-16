@@ -198,4 +198,29 @@ class QuestionBankExcelImportTest extends TestCase {
         $this->assertSame([], Storage::disk('local')->allFiles('teacher-question-imports/'.$teacher->id));
         $this->assertDatabaseCount('homework_bank_questions', 0);
     }
+    public function test_repeat_workbook_and_manual_duplicate_are_rejected_across_categories(): void {
+        $teacher=$this->teacher();
+        $this->actingAs($teacher)->post('/teacher/questions/import/preview',['file'=>$this->workbook($this->goodRows())])->assertRedirect();
+        $this->post('/teacher/questions/import/confirm')->assertRedirect('/teacher?view=questions');
+        $this->post('/teacher/questions/import/preview',['file'=>$this->workbook($this->goodRows())])->assertRedirect();
+        $this->get('/teacher/questions/import/review')->assertOk()->assertSee('Already present in your bank');
+        $this->post('/teacher/questions/import/confirm')->assertRedirect('/teacher/questions/import/review');
+        $data=['category'=>'Other','type'=>'mcq','body'=>'WHICH  of these is a compound?', 'options'=>['Water','Iron'],'correct_index'=>0,'points'=>1];
+        $this->postJson('/teacher/questions',$data)->assertUnprocessable()->assertJsonValidationErrors('body');
+        $this->assertDatabaseCount('homework_bank_questions',2);
+        $other=$this->teacher('independent@example.test');
+        $this->actingAs($other)->post('/teacher/questions',$data)->assertRedirect();
+        $this->assertDatabaseCount('homework_bank_questions',3);
+    }
+    public function test_duplicate_rows_in_same_workbook_even_with_different_category(): void {
+        $teacher=$this->teacher();
+        $rows=$this->goodRows();
+        $duplicate=$rows[0];$duplicate[0]='Other';$duplicate[3]='Which  of these is a compound?';
+        $rows[]=$duplicate;
+        $this->actingAs($teacher)->post('/teacher/questions/import/preview',['file'=>$this->workbook($rows)])->assertRedirect();
+        $this->get('/teacher/questions/import/review')->assertOk()->assertSee('Duplicate of row');
+        $this->post('/teacher/questions/import/confirm')->assertRedirect('/teacher/questions/import/review');
+        $this->assertDatabaseCount('homework_bank_questions',0);
+    }
+
 }

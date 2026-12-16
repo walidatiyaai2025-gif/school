@@ -272,9 +272,14 @@ class TeacherController {
  public function storeQuestion(Request $r, \App\Services\HomeworkQuestionFields $fields) {
   $question=$fields->validate($r);
   $question['subject_id']=HomeworkSubjects::resolve((int)Auth::id(),$r->input('subject_id'));
-  DB::table('homework_bank_questions')->insert($question+[
-   'teacher_id'=>Auth::id(),'created_at'=>now(),'updated_at'=>now()
-  ]);
+  DB::transaction(function()use($question){
+   $teacher=(int)Auth::id();
+   \App\Services\QuestionBankDuplicates::lock($teacher);
+   \App\Services\QuestionBankDuplicates::assertNew($question,$teacher);
+   DB::table('homework_bank_questions')->insert($question+[
+    'teacher_id'=>$teacher,'created_at'=>now(),'updated_at'=>now()
+   ]);
+  },3);
   return back()->with('ok','Question saved / تم حفظ السؤال');
  }
  public function deleteQuestion(int $question) {

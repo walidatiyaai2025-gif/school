@@ -61,4 +61,21 @@ class AdminWorkspaceTest extends TestCase
         $this->assertDatabaseHas('public_practice_questions',['id'=>$ids[0],'published'=>false]);
         $this->assertDatabaseHas('public_practice_topics',['id'=>$topic,'published'=>true]);
     }
+    public function test_public_question_bank_filters_and_manual_duplicate_guard(): void
+    {
+        [$topic,$ids]=$this->seedQuestions();
+        $this->actingAs($this->user());
+        $response=$this->get('/admin/practice?category=Energy&country=Kuwait')->assertOk();
+        $this->assertSame(27,$response->viewData('questions')->total());
+        foreach(['country','certificate','grade','term','subject','topic','topic_id','category','tag','type','published','sort','direction'] as $name){
+            $response->assertSee('<select name="'.$name.'"',false);
+        }
+        $data=['topic_id'=>$topic,'category'=>'Different','type'=>'mcq','body'=>'GRID  QUESTION 01','options'=>['A','B'],'correct_index'=>1,'points'=>1];
+        $this->postJson('/admin/practice/questions',$data)->assertUnprocessable()->assertJsonValidationErrors('body');
+        $this->assertDatabaseCount('public_practice_questions',27);
+        $data['body']='Genuinely new question';
+        $this->post('/admin/practice/questions',$data)->assertRedirect();
+        $this->assertDatabaseCount('public_practice_questions',28);
+    }
+
 }

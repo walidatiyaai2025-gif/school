@@ -38,12 +38,9 @@ final class PublicPracticeImportController
     {
         $errors=[];
         foreach($records as $row){
-            if(empty($row['academic'])){$errors[]=['row'=>$row['row'],'message'=>'Use the universal template and fill all six curriculum columns.'];continue;}
-            $hash=PublicPracticeTopics::hash($row['academic']);
-            $found=DB::table('public_practice_questions as q')->join('public_practice_topics as t','t.id','=','q.topic_id')
-                ->where('t.path_hash',$hash)->where('q.type',$row['type'])->where('q.body',$row['body'])->where('q.category',$row['category'])->exists();
-            if($found)$errors[]=['row'=>$row['row'],'message'=>'Already present in the public question bank.'];
+            if(empty($row['academic']))$errors[]=['row'=>$row['row'],'message'=>'Use the universal template and fill all six curriculum columns.'];
         }
+        foreach(\App\Services\QuestionBankDuplicates::rows($records) as $row)$errors[]=['row'=>$row,'message'=>'Already present in the public question bank / السؤال موجود مسبقًا في بنك الأسئلة.'];
         return $errors;
     }
     public function preview(Request $r,HomeworkQuestionSpreadsheet $sheet)
@@ -67,7 +64,7 @@ final class PublicPracticeImportController
         if(!$preview||!empty($preview['errors'])||empty($preview['records']))throw ValidationException::withMessages(['file'=>'Fix all import errors and preview again.']);
         DB::transaction(function()use($preview){
             // Serialize public imports across administrators, then revalidate duplicates.
-            DB::table('public_practice_settings')->where('id',1)->lockForUpdate()->first();
+            \App\Services\QuestionBankDuplicates::lock();
             if($this->duplicates($preview['records']))throw ValidationException::withMessages(['file'=>'Duplicate or invalid rows. Preview again.']);
             foreach($preview['records'] as $q){
                 $topic=PublicPracticeTopics::resolve($q['academic']);
