@@ -1,3 +1,4 @@
+import '../widgets/loading_popup.dart';
 import '../core/strings.dart';
 import 'dart:io';
 import '../widgets/clean_3d_dialog.dart';
@@ -117,7 +118,7 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
           future: OfficeTextReader.read(path),
           builder: (context, snapshot) {
             if (!snapshot.hasData && !snapshot.hasError) {
-              return const Center(child: CircularProgressIndicator());
+              return const LoadingPopup(active:true,child:SizedBox.expand());
             }
             if (snapshot.hasError) {
               return Center(child: Padding(
@@ -172,7 +173,7 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
       }
     }
     if (const {'doc','docx','xls','xlsx','ppt','pptx'}.contains(ext) && !localSelected && convertedPath == null) {
-      content = converting ? const Center(child: CircularProgressIndicator()) : SingleChildScrollView(child: Column(children: [
+      content = converting ? const LoadingPopup(active:true,child:SizedBox.expand()) : SingleChildScrollView(child: Column(children: [
         if (conversionError != null) Padding(padding: const EdgeInsets.all(12), child: Text(conversionError!)),
         OfficePreviewChoice(
         english: english,
@@ -220,7 +221,7 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
         future: file.exists(),
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const LoadingPopup(active:true,child:SizedBox.expand());
           }
           if (snapshot.data != true || ext == null) {
             return Center(child: Text(S(english).t('الملف غير موجود أو غير مدعوم', 'File unavailable or unsupported')));

@@ -29,7 +29,8 @@ jobs:
     timeout-minutes: 40
     services:
       mariadb:
-        image: mariadb:11.4
+        # Docker Official Image, MariaDB 11.4.14, pinned to verified OCI index via ECR Public.
+        image: public.ecr.aws/docker/library/mariadb@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
         env:
           MARIADB_ROOT_PASSWORD: isolated-ci-root-only
           MARIADB_DATABASE: schoolpdf_ci
@@ -43,7 +44,8 @@ jobs:
           --health-timeout=5s
           --health-retries=20
       mariadb_restore:
-        image: mariadb:11.4
+        # Docker Official Image, MariaDB 11.4.14, pinned to verified OCI index via ECR Public.
+        image: public.ecr.aws/docker/library/mariadb@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
         env:
           MARIADB_ROOT_PASSWORD: isolated-ci-root-only
           MARIADB_DATABASE: schoolpdf_restore_ci

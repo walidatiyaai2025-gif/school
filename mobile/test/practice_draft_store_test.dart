@@ -26,6 +26,20 @@ void main(){
     expect(await restarted.read(2,21),isNotNull);
     expect(await restarted.latest(2),21);
   });
+  test('practice timing survives draft restore and is scoped to its student and attempt',()async{
+    final store=PracticeDraftStore();
+    await store.save(student:1,attempt:11,position:2,answers:{'8':1},startedAtMillis:1797450000000);
+    final restored=PracticeDraftStore();
+    expect((await restored.read(1,11))!['started_at_millis'],1797450000000);
+    await restored.saveDuration(1,11,95);
+    await restored.remove(1,11);
+    expect(await restored.read(1,11),isNull);
+    expect(await restored.readDuration(1,11),95);
+    expect(await restored.readDuration(2,11),isNull);
+    expect(await restored.readDuration(1,12),isNull);
+    await restored.clearStudent(1);
+    expect(await restored.readDuration(1,11),isNull);
+  });
   test('queued snapshots cannot be mutated and latest saved edit wins',()async{
     final store=PracticeDraftStore();
     final answers=<String,dynamic>{'5':[0,null]};

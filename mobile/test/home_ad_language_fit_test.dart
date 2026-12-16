@@ -70,6 +70,14 @@ void main() {
   void assertHomeFits(WidgetTester tester, Size screen) {
     expect(find.byKey(const Key('home-fit-canvas')), findsOneWidget);
     expect(find.byType(ListView), findsNothing);
+    expect(find.byKey(const Key('home-premium-hero')), findsOneWidget);
+    expect(find.byKey(const Key('home-capture-workspace')), findsOneWidget);
+    final camera = tester.getRect(find.byKey(const Key('home-camera-action')));
+    final gallery = tester.getRect(find.byKey(const Key('home-gallery-action')));
+    expect(camera.top, closeTo(gallery.top, 1));
+    expect(camera.overlaps(gallery), isFalse);
+    expect(find.text('Learning tools'), findsNothing);
+
     final canvas = tester.getRect(find.byKey(const Key('home-fit-canvas')));
     expect(canvas.width, closeTo(screen.width, 1));
     for (final key in ['home-camera-action','home-gallery-action',

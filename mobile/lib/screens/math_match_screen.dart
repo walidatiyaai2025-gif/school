@@ -17,9 +17,10 @@ import '../services/game_rewarded_assist.dart';
 
 class MathMatchScreen extends StatefulWidget {
   const MathMatchScreen({super.key, required this.store,
-    this.onRewardedVisibilityChanged});
+    this.onRewardedVisibilityChanged,this.rewardRequest=GameRewardedAssist.request});
   final AppStore store;
   final ValueChanged<bool>? onRewardedVisibilityChanged;
+  final GameRewardRequest rewardRequest;
   @override State<MathMatchScreen> createState() => _MathMatchScreenState();
 }
 
@@ -108,7 +109,7 @@ class _MathMatchScreenState extends State<MathMatchScreen>
     _startClock();
   }
   void _selectStage(int stage) {
-    if (_resultOpen || stage > widget.store.unlockedGameStage('math')) return;
+    if (_resultOpen || _assisting || stage > widget.store.unlockedGameStage('math')) return;
     setState(() {
       _stage = stage;
       game = _createGame(stage);
@@ -119,13 +120,13 @@ class _MathMatchScreenState extends State<MathMatchScreen>
   bool get _passed => GameStages.mathPassed(
     correct: game.score, total: game.totalRounds);
   void _choose(int value) {
-    if (_resultOpen || _timedOut || !game.choose(value)) return;
+    if (_resultOpen || _assisting || _timedOut || !game.choose(value)) return;
     GameAudio.play(game.correct ? GameSound.correct : GameSound.incorrect);
     setState(() {});
     if (game.finished) unawaited(_finishStage());
   }
   void _advance() {
-    if (_resultOpen || game.finished || _timedOut || !game.answered) return;
+    if (_resultOpen || _assisting || game.finished || _timedOut || !game.answered) return;
     setState(game.next);
   }
 
@@ -135,14 +136,14 @@ class _MathMatchScreenState extends State<MathMatchScreen>
     setState(() => _assisting = true);
     _clock.pause();
     try {
-      final granted = await GameRewardedAssist.request(
+      final granted = await widget.rewardRequest(
         context: context,
         ageGroup: widget.store.settings.ageGroup,
         english: widget.store.settings.english,
         game: 'math',
         rewardDescription: S(widget.store.settings.english).t(
             'حل السؤال الحالي', 'solve this question'),
-        canApply: () => mounted && _stage == originalStage &&
+        canApply: () => mounted && (ModalRoute.of(context)?.isCurrent ?? false) && _stage == originalStage &&
             !_resultOpen && !_timedOut && !game.answered,
         onFullscreenVisibilityChanged: widget.onRewardedVisibilityChanged,
       );
@@ -151,11 +152,14 @@ class _MathMatchScreenState extends State<MathMatchScreen>
       game.choose(game.question.answer);
       _assistedStage = true;
       setState(() {});
-      if (game.finished) await _finishStage();
+      if (game.finished) {
+        setState(()=>_assisting=false);
+        await _finishStage();
+      }
     } finally {
       if (mounted) {
         setState(() => _assisting = false);
-        if (!_resultOpen && !_timedOut) _clock.resume();
+        if (!_resultOpen && !_timedOut && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _clock.resume();
       }
     }
   }

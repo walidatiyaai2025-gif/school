@@ -9,6 +9,14 @@ void main() {
   final ordering = {'type':'ordering','options':['A','B','C']};
   final mcq = {'type':'mcq','options':['A','B']};
 
+  test('homework elapsed time is formatted for seconds, minutes and hours', () {
+    expect(homeworkElapsedLabel(-1), '00:00');
+    expect(homeworkElapsedLabel(0), '00:00');
+    expect(homeworkElapsedLabel(59), '00:59');
+    expect(homeworkElapsedLabel(95), '01:35');
+    expect(homeworkElapsedLabel(3661), '1:01:01');
+  });
+
   test('matching cannot reuse a position already selected in another row', () {
     expect(matchingChoiceAvailable([0,null],1,0), isFalse);
     expect(matchingChoiceAvailable([0,null],1,1), isTrue);

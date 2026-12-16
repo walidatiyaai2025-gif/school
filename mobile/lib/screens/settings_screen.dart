@@ -1,3 +1,4 @@
+import '../widgets/loading_popup.dart';
 import '../widgets/clean_3d_dialog.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -28,7 +29,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController name=TextEditingController(text:widget.store.settings.name);
   late final TextEditingController group=TextEditingController(text:widget.store.settings.schoolClass);
   @override void dispose(){name.dispose();group.dispose();super.dispose();}
-  bool _deletingPractice=false;
+  bool _deletingPractice=false,_deletingLocal=false,_savingProfile=false;
   Future<void> _deletePractice() async {
     if(_deletingPractice)return;
     final s=S(widget.store.settings.english);
@@ -51,12 +52,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     finally{if(mounted)setState(()=>_deletingPractice=false);}
   }
   Future<void> _save() async {
+    if(_savingProfile)return;
     if(name.text.trim().isEmpty||group.text.trim().isEmpty){
       feedback(context,S(widget.store.settings.english).t('الاسم والفصل مطلوبان','Name and class are required'));return;
     }
-    widget.store.settings..name=name.text.trim()..schoolClass=group.text.trim();
-    await widget.store.saveSettings();
-    if(mounted)feedback(context,S(widget.store.settings.english).t('تم حفظ الإعدادات','Settings saved'));
+    setState(()=>_savingProfile=true);
+    try{
+      widget.store.settings..name=name.text.trim()..schoolClass=group.text.trim();
+      await widget.store.saveSettings();
+      if(mounted)feedback(context,S(widget.store.settings.english).t('تم حفظ الإعدادات','Settings saved'));
+    }finally{if(mounted)setState(()=>_savingProfile=false);}
   }
   Future<void> _notificationPermission()async{
     try{
@@ -140,6 +145,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() {});
   }
   Future<void> _deleteLocalProfileAndPdfs() async {
+    if(_deletingLocal)return;
     final s = S(widget.store.settings.english);
     final confirmed = await showClean3DDialog<bool>(
       context: context,
@@ -163,7 +169,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true||!mounted) return;
+    setState(()=>_deletingLocal=true);
     try {
       // Remote deletion is attempted before local reset. If offline, the
       // pending-delete marker and secret are intentionally retained for retry.
@@ -200,7 +207,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         'تعذر إكمال حذف البيانات. حاول مرة أخرى.',
         'Could not finish deleting local data. Please retry.',
       ));
-    }
+    }finally{if(mounted)setState(()=>_deletingLocal=false);}
   }
 
   Future<void> _showAdPrivacyOptions() async {
@@ -230,7 +237,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override Widget build(BuildContext context){
     final s=S(widget.store.settings.english),u=widget.store.settings;
-    return ListView(padding:const EdgeInsets.fromLTRB(17,18,17,30),children:[
+    return LoadingPopup(active:_deletingPractice||_deletingLocal||_savingProfile,child:ListView(padding:const EdgeInsets.fromLTRB(17,18,17,30),children:[
       Row(children:[const Icon(Icons.settings_rounded,color:Brand.blue,size:31),
         const SizedBox(width:9),Text(s.settings,style:const TextStyle(
           color:Brand.navy,fontWeight:FontWeight.w900,fontSize:27))]),
@@ -431,6 +438,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style:const TextStyle(color:Brand.muted,fontSize:11));
         },
       )),
-    ]);
+    ]));
   }
 }

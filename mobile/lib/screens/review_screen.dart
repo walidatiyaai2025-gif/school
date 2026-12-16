@@ -1,3 +1,4 @@
+import '../widgets/loading_popup.dart';
 import '../services/public_pdf_service.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -77,7 +78,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
   @override Widget build(BuildContext context){
     final s=S(widget.store.settings.english);
-    return Scaffold(appBar:AppBar(title:Text(s.t('الصور المحددة','Selected photos')),
+    return LoadingPopup(active:busy,progress:pages.isEmpty?null:completed/(pages.length+1),title:s.t('جاري إنشاء PDF...','Creating PDF...'),detail:'$completed / ${pages.length} ${s.pages}',child:Scaffold(appBar:AppBar(title:Text(s.t('الصور المحددة','Selected photos')),
       actions:[LanguageToggle(store:widget.store,onChanged:()=>setState((){}))]),
       body:SafeArea(child:Column(children:[
         Padding(padding:const EdgeInsets.fromLTRB(18,6,18,12),child:InfoBanner(
@@ -133,13 +134,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
             icon:const Icon(Icons.add_photo_alternate_outlined),label:Text(s.add))),
         ])),
         Padding(padding:const EdgeInsets.fromLTRB(18,5,18,16),child:Column(children:[
-          if(busy)...[LinearProgressIndicator(value:pages.isNotEmpty?completed/pages.length:0),
-            const SizedBox(height:7),Text('$completed / ${pages.length}')],
           FilledButton.icon(onPressed:busy||pages.isEmpty?null:_generate,
             icon:const Icon(Icons.picture_as_pdf_rounded),
             label:Text(busy?s.t('جاري إنشاء PDF...','Creating PDF...'):
               s.t('إنشاء ملف PDF','Create PDF'))),
         ])),
-      ])));
+      ]))));
   }
 }
