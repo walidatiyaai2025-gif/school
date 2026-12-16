@@ -21,11 +21,12 @@ import '../data/app_store.dart';
 class TicTacToeScreen extends StatefulWidget {
   const TicTacToeScreen({super.key, required this.mode,
     required this.english, required this.store,
-    this.onInterstitialVisibilityChanged});
+    this.onInterstitialVisibilityChanged,this.rewardRequest=GameRewardedAssist.request});
   final GameMode mode;
   final bool english;
   final AppStore store;
   final ValueChanged<bool>? onInterstitialVisibilityChanged;
+  final GameRewardRequest rewardRequest;
 
   @override
   State<TicTacToeScreen> createState() => _TicTacToeScreenState();
@@ -198,14 +199,14 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
     setState(() => _assisting = true);
     _clock.pause();
     try {
-      final granted = await GameRewardedAssist.request(
+      final granted = await widget.rewardRequest(
         context: context,
         ageGroup: widget.store.settings.ageGroup,
         english: widget.english,
         game: 'xo',
         rewardDescription: S(widget.english).t(
             'فتح المرحلة التالية بدون نجوم', 'unlock the next XO stage without stars'),
-        canApply: () => mounted && !_resultOpen &&
+        canApply: () => mounted && (ModalRoute.of(context)?.isCurrent ?? false) && !_resultOpen &&
             !_replayPending && _stage == originalStage &&
             originalStage == widget.store.unlockedGameStage('xo') &&
             originalStage < GameStages.count,
@@ -226,7 +227,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
     } finally {
       if (mounted) {
         setState(() => _assisting = false);
-        if (!_resultOpen) _clock.resume();
+        if (!_resultOpen && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _clock.resume();
       }
     }
   }

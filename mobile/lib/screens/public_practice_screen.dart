@@ -1224,15 +1224,9 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    else if(progressTab=='topics')...topicMasteryWidgets(topics,a)
    else dailyChart(daily),
    const SizedBox(height:4),
-   Row(children:[
-    Expanded(child:OutlinedButton.icon(onPressed:busy?null:shareAchievement,
-     icon:const Icon(Icons.picture_as_pdf_outlined,size:18),
-     label:Text(practiceText('Achievement report PDF','تقرير التحصيل PDF'),textAlign:TextAlign.center))),
-    const SizedBox(width:8),
-    Expanded(child:OutlinedButton.icon(onPressed:busy?null:()=>loadHistory(),
-     icon:const Icon(Icons.history_rounded,size:18),
-     label:Text(practiceText('History','السجل'),textAlign:TextAlign.center))),
-   ]),
+   SizedBox(width:double.infinity,child:OutlinedButton.icon(onPressed:busy?null:shareAchievement,
+    icon:const Icon(Icons.picture_as_pdf_outlined,size:18),
+    label:Text(practiceText('Achievement report PDF','تقرير التحصيل PDF'),textAlign:TextAlign.center))),
   ];
  }
  Map historyCurriculum(dynamic value){

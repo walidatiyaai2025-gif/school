@@ -19,9 +19,10 @@ import '../services/game_rewarded_assist.dart';
 /// Pencil notes, undo and two optional hints support actual puzzle solving.
 class SudokuScreen extends StatefulWidget {
   const SudokuScreen({super.key, required this.store,
-    this.onRewardedVisibilityChanged});
+    this.onRewardedVisibilityChanged,this.rewardRequest=GameRewardedAssist.request});
   final AppStore store;
   final ValueChanged<bool>? onRewardedVisibilityChanged;
+  final GameRewardRequest rewardRequest;
 
   @override State<SudokuScreen> createState() => _SudokuScreenState();
 }
@@ -141,7 +142,7 @@ class _SudokuScreenState extends State<SudokuScreen>
 
   void _enter(int digit) {
     final index = _selected;
-    if (_resultOpen || index == null) return;
+    if (_resultOpen || _assisting || index == null) return;
     final changed = game.put(index, digit, pencil: _pencil);
     if (!changed) return;
     GameAudio.play(_pencil || digit == 0 ? GameSound.tap :
@@ -151,7 +152,7 @@ class _SudokuScreenState extends State<SudokuScreen>
   }
 
   void _hint() {
-    if (_resultOpen) return;
+    if (_resultOpen || _assisting) return;
     final index = game.revealHint();
     if (index == null) return;
     setState(() => _selected = index);
@@ -165,13 +166,13 @@ class _SudokuScreenState extends State<SudokuScreen>
     setState(() => _assisting = true);
     _clock.pause();
     try {
-      final granted = await GameRewardedAssist.request(
+      final granted = await widget.rewardRequest(
         context: context,
         ageGroup: widget.store.settings.ageGroup,
         english: _english,
         game: 'sudoku',
         rewardDescription: _t('حل لغز Sudoku كاملًا', 'solve this Sudoku puzzle'),
-        canApply: () => mounted && !_resultOpen &&
+        canApply: () => mounted && (ModalRoute.of(context)?.isCurrent ?? false) && !_resultOpen &&
             _stage == originalStage && !game.completed,
         onFullscreenVisibilityChanged: widget.onRewardedVisibilityChanged,
       );
@@ -179,11 +180,12 @@ class _SudokuScreenState extends State<SudokuScreen>
           _stage != originalStage || game.completed) return;
       game.completeWithAssistance();
       setState(() {});
+      setState(()=>_assisting=false);
       await _finish();
     } finally {
       if (mounted) {
         setState(() => _assisting = false);
-        if (!_resultOpen) _clock.resume();
+        if (!_resultOpen && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _clock.resume();
       }
     }
   }

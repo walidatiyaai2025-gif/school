@@ -17,9 +17,10 @@ import '../services/game_rewarded_assist.dart';
 
 class WordHuntScreen extends StatefulWidget {
   const WordHuntScreen({super.key, required this.store,
-    this.onRewardedVisibilityChanged});
+    this.onRewardedVisibilityChanged,this.rewardRequest=GameRewardedAssist.request});
   final AppStore store;
   final ValueChanged<bool>? onRewardedVisibilityChanged;
+  final GameRewardRequest rewardRequest;
   @override State<WordHuntScreen> createState() => _WordHuntScreenState();
 }
 
@@ -48,7 +49,7 @@ class _WordHuntScreenState extends State<WordHuntScreen>
     super.dispose();
   }
   Future<void> _hint() async {
-    if (_resultOpen || game.finished ||
+    if (_resultOpen || _assisting || game.finished ||
         widget.store.hasUsedWordHint(_stage)) return;
     final cell = game.hintCell;
     if (cell == null || !await widget.store.useWordHint(_stage) || !mounted) {
@@ -174,14 +175,14 @@ class _WordHuntScreenState extends State<WordHuntScreen>
     setState(() => _assisting = true);
     _clock.pause();
     try {
-      final granted = await GameRewardedAssist.request(
+      final granted = await widget.rewardRequest(
         context: context,
         ageGroup: widget.store.settings.ageGroup,
         english: widget.store.settings.english,
         game: 'words',
         rewardDescription: S(widget.store.settings.english).t(
             'إكمال كلمات المرحلة', 'complete this word puzzle'),
-        canApply: () => mounted && !_resultOpen &&
+        canApply: () => mounted && (ModalRoute.of(context)?.isCurrent ?? false) && !_resultOpen &&
             _stage == originalStage && !game.finished,
         onFullscreenVisibilityChanged: widget.onRewardedVisibilityChanged,
       );
@@ -190,11 +191,12 @@ class _WordHuntScreenState extends State<WordHuntScreen>
       game.completeWithAssistance();
       _assistedStage = true;
       setState(() {});
+      setState(()=>_assisting=false);
       await _finish();
     } finally {
       if (mounted) {
         setState(() => _assisting = false);
-        if (!_resultOpen) _clock.resume();
+        if (!_resultOpen && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _clock.resume();
       }
     }
   }

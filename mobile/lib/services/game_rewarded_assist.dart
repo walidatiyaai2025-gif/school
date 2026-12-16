@@ -11,6 +11,29 @@ import 'ads_service.dart';
 import 'families_ad_policy.dart';
 import 'remote_ads_config.dart';
 
+/// Tracks only the SDK reward event. Dismissal alone is not a reward.
+/// Terminal callbacks are idempotent; a late event cannot change the outcome.
+class RewardedCompletion {
+  bool _earned=false,_finished=false;
+  void earn(){if(!_finished)_earned=true;}
+  bool? finish({required bool dismissed}){
+    if(_finished)return null;
+    _finished=true;
+    return dismissed&&_earned;
+  }
+}
+
+/// Injectable UI boundary for deterministic game-flow tests.
+typedef GameRewardRequest = Future<bool> Function({
+  required BuildContext context,
+  required String ageGroup,
+  required bool english,
+  required String rewardDescription,
+  required String game,
+  required bool Function() canApply,
+  ValueChanged<bool>? onFullscreenVisibilityChanged,
+});
+
 /// One opt-in action per game, no automatic or blocking ad. Users with
 /// CHILD/unknown treatment get the same assistance free: rewarded formats may
 /// not satisfy Play Families' close-within-five-seconds requirement.
@@ -142,10 +165,12 @@ class GameRewardedAssist {
     ValueChanged<bool>? onFullscreenVisibilityChanged,
   }) async {
     // Deliberately not offered to children / teens / unknown age.
-    if (isFreeHelp(ageGroup) || !canApply()) return false;
-    String? unit = await _approvedUnit();
+    if (isFreeHelp(ageGroup) || !canApply() || (!Platform.isAndroid && !Platform.isIOS)) return false;
     final debugOverride = kDebugMode && _debugAds;
+    final unit = debugOverride ? null : await _approvedUnit();
     if (unit == null && !debugOverride) return false;
+    // Debug builds must never request live rewarded ads.
+    final testMode = kDebugMode;
     try {
       await MobileAds.instance.updateRequestConfiguration(RequestConfiguration(
         maxAdContentRating: MaxAdContentRating.g,
@@ -154,12 +179,12 @@ class GameRewardedAssist {
       if (!await SchoolAdPrivacy.privacyEligible(ageGroup) || !canApply()) {
         return false;
       }
-      await MobileAds.instance.initialize();
+      await MobileAds.instance.initialize().timeout(const Duration(seconds:15));
       if (!canApply()) return false;
       final ready = Completer<RewardedAd?>();
       var abandoned = false;
       await RewardedAd.load(
-        adUnitId: debugOverride
+        adUnitId: testMode
             ? (Platform.isAndroid
                 ? 'ca-app-pub-3940256099942544/5224354917'
                 : 'ca-app-pub-3940256099942544/1712485313')
@@ -184,7 +209,7 @@ class GameRewardedAssist {
       if (ad == null) return false;
       // Require a server-issued nonce before any production rewarded view.
       // Google test ads do not create SSV claims.
-      if (!debugOverride) {
+      if (!testMode) {
         final token = await _createSsvAttempt(game);
         if (token == null) {
           ad.dispose();
@@ -199,20 +224,21 @@ class GameRewardedAssist {
         }
       }
       // Do not show an ad if the Super Admin disabled this unit while loading.
-      final stillApproved = await _approvedUnit();
+      final stillApproved = debugOverride ? null : await _approvedUnit();
       if (!canApply() || (!debugOverride && unit != stillApproved)) {
         ad.dispose();
         return false;
       }
       final finished = Completer<bool>();
-      var earned = false;
-      void complete(bool value) {
-        if (finished.isCompleted) return;
+      final completion=RewardedCompletion();
+      void complete(bool dismissed) {
+        final value=completion.finish(dismissed:dismissed);
+        if(value==null)return;
         finished.complete(value);
         ad.dispose();
       }
       ad.fullScreenContentCallback = FullScreenContentCallback(
-        onAdDismissedFullScreenContent: (_) => complete(earned),
+        onAdDismissedFullScreenContent: (_) => complete(true),
         onAdFailedToShowFullScreenContent: (_, error) {
           debugPrint('[SchoolPDF/Rewarded] show ${error.code}');
           complete(false);
@@ -227,9 +253,9 @@ class GameRewardedAssist {
           return false;
         }
         await ad.show(onUserEarnedReward: (_, reward) {
-          earned = true;
+          completion.earn();
           debugPrint('[SchoolPDF/Rewarded] reward confirmed');
-        });
+        }).timeout(const Duration(seconds:15));
         return await finished.future.timeout(const Duration(minutes: 3),
             onTimeout: () { complete(false); return false; });
       } catch (_) {
