@@ -7,6 +7,7 @@ import '../widgets/motion_fx.dart';
 import '../services/homework_worksheet_pdf.dart';
 import '../core/practice_copy.dart';
 import '../services/public_practice_api.dart';
+import '../services/practice_curriculum_filters.dart';
 import '../services/practice_draft_store.dart';
 import 'homework_screen.dart' show isCompleteHomeworkAnswer;
 
@@ -104,17 +105,19 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   await catalog();initialized=true;available=true;
  });
  Future<void> catalog({bool append=false,Map<String,String>? nextFilters,String? nextSearch,String? nextMode})async{
-  final f=nextFilters??filters;
+  final f=Map<String,String>.of(nextFilters??filters);
   final search=nextSearch??topicSearch;
   final m=nextMode??mode;
   final nextPage=append?topicPage+1:1;
-  final data=await api.call('catalog',query:{...f,'browse':'1','mode':m,'page':'$nextPage',if(search.isNotEmpty)'search':search});
+  Future<Map<String,dynamic>> fetch(Map<String,String> scope,{int page=1,String querySearch=''})=>api.call('catalog',query:{...scope,'browse':'1','mode':m,'page':'$page',if(querySearch.isNotEmpty)'search':querySearch});
+  final data=await fetch(f,page:nextPage,querySearch:search);
   if(data['facets'] is! Map)throw const FormatException('Request unavailable (404)');
+  final nextFacets=append?facets:await loadPracticeCurriculumFacets(f,data,(scope)=>fetch(scope));
   final list=data['items'] as List;
   final newFilters=Map<String,String>.of(f);
   filters..clear()..addAll(newFilters);
   topicSearch=search;mode=m;topicPage=nextPage;
-  facets=Map<String,dynamic>.from(data['facets'] as Map);
+  facets=nextFacets;
   totalTopics=(data['total_topics'] as num).toInt();
   totalQuestions=(data['total_questions'] as num?)?.toInt()??list.fold<int>(0,(sum,v)=>sum+topicCount(v));
   level='topic';
@@ -124,9 +127,8 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   syncCount();
  }
  Future<void> selectFilter(String fieldName,String? value)=>run(()async{
-  final next=Map<String,String>.of(filters);
-  if(value==null||value.isEmpty){next.remove(fieldName);}else{next[fieldName]=value;}
-  expandedFilters.remove(fieldName);
+  final next=practiceFiltersAfterSelection(filters,fieldName,value);
+  expandedFilters.clear();
   await catalog(nextFilters:next);
  });
  Future<void> resetFilters()=>run(()async{
@@ -567,7 +569,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   title:Text(practiceText('Practice my mistakes','تدرب على أخطائي'),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
   value:mode=='mistakes',onChanged:busy?null:(v)=>run(()=>catalog(nextMode:v?'mistakes':'normal'))));
  Widget curriculumFilter(String name){
-  final values=(facets[name] as List? ?? []).map((v)=>v.toString()).toSet();
+  final values=(facets[name] as List? ?? []).where((v)=>v!=null&&v.toString().trim().isNotEmpty).map((v)=>v.toString()).toSet();
   if(filters[name]!=null)values.add(filters[name]!);
   return DropdownButtonFormField<String>(
    key:ValueKey('$name:${filters[name]??''}:${values.join('|')}'),
@@ -595,7 +597,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
       final twoColumns=bounds.maxWidth>=260&&MediaQuery.textScalerOf(context).scale(14)<=18;
       final width=twoColumns?(bounds.maxWidth-8)/2:bounds.maxWidth;
       return Wrap(spacing:8,runSpacing:10,children:[
-       for(final name in const ['country','certificate','grade','subject','term'])SizedBox(
+       for(final name in practiceCurriculumOrder)SizedBox(
         width:width,child:curriculumFilter(name)),
        SizedBox(width:width,child:questionCountFilter()),
       ]);
