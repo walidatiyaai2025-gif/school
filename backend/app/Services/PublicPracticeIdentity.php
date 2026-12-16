@@ -43,6 +43,42 @@ final class PublicPracticeIdentity
         abort_unless($student,401,'SESSION_REPLACED_OR_EXPIRED');
         return $student;
     }
+    /**
+     * An email is a label, not authentication. A random installation credential
+     * scopes unverified profiles, and never grants access to legacy verified accounts.
+     */
+    public function deviceProfile(Request $request, bool $changing=false): array
+    {
+        abort_unless(self::enabled(),503,'Practice unavailable');
+        $data=$request->validate(['email'=>'required|email:rfc|max:254','device'=>'required|uuid']);
+        $email=mb_strtolower(trim($data['email']));
+        $device=$data['device'];
+        abort_unless(preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$device),422,'Invalid installation credential.');
+        abort_unless(hash_equals($device,(string)$request->header('X-Practice-Device')),422);
+        $deviceHash=self::deviceHash($device);
+        $emailHash=self::emailHash($email);
+        $profileHash=self::digest('practice-device-profile:'.$deviceHash.':'.$emailHash);
+        $token=bin2hex(random_bytes(32));
+        $student=$changing?$this->current($request):null;
+        $id=DB::transaction(function()use($student,$profileHash,$emailHash,$email,$deviceHash,$token){
+            $existing=DB::table('public_practice_students')->where('email_hash',$profileHash)->lockForUpdate()->first();
+            if($existing && ($existing->verified_at!==null || !hash_equals((string)$existing->device_hash,$deviceHash)))abort(409,'Profile unavailable.');
+            if($student){
+                $locked=DB::table('public_practice_students')->where('id',$student->id)->lockForUpdate()->first();
+                abort_unless($locked && hash_equals((string)$locked->token_hash,(string)$student->token_hash),401);
+                abort_if($existing && (int)$existing->id!==(int)$student->id,409,'Profile already exists on this installation.');
+            }
+            $fields=['email_hash'=>$profileHash,'claimed_email_hash'=>$emailHash,
+                'email_encrypted'=>Crypt::encryptString($email),'device_hash'=>$deviceHash,
+                'token_hash'=>hash('sha256',$token),'verified_at'=>null,
+                'session_expires_at'=>now()->addDays(180),'updated_at'=>now()];
+            $id=$student?->id??$existing?->id;
+            if($id)DB::table('public_practice_students')->where('id',$id)->update($fields);
+            else $id=DB::table('public_practice_students')->insertGetId($fields+['created_at'=>now()]);
+            return $id;
+        },3);
+        return ['student_id'=>$id,'token'=>$token,'email'=>$email,'email_verified'=>false];
+    }
     public function requestCode(Request $request, ?object $student=null): array
     {
         abort_unless(self::enabled(),503,'Practice unavailable');
