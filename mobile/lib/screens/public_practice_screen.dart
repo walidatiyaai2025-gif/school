@@ -116,9 +116,21 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  int topicCount(dynamic v)=>int.tryParse('${v['question_count']}')??0;
  int get selectedCount=>allMatching?totalQuestions:options.where((v)=>selected.contains(v['id'])).fold<int>(0,(sum,v)=>sum+topicCount(v));
  int get selectedTopicCount=>allMatching?totalTopics:selected.length;
- void chooseTopic(int id){
+ // The API accepts at most 100 explicit topic IDs; allMatching covers
+ // the entire filtered catalog, including unloaded pages.
+ static const maxExplicitTopics=100;
+ void chooseAllTopics(){
   if(busy)return;
-  setState((){allMatching=id==0;selected.clear();if(id!=0)selected.add(id);syncCount();});
+  setState((){allMatching=true;selected.clear();syncCount();});
+ }
+ void toggleTopic(int id){
+  if(busy)return;
+  if(!allMatching&&!selected.contains(id)&&selected.length>=maxExplicitTopics)return;
+  setState((){
+   if(allMatching){allMatching=false;selected.clear();}
+   if(!selected.remove(id))selected.add(id);
+   syncCount();
+  });
  }
  List<int> get countChoices=>practiceQuestionChoices(selectedCount);
  bool get hasSubject=>(filters['subject']??'').trim().isNotEmpty;
@@ -324,76 +336,83 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  String topicLabel(dynamic v){final name='${v['topic']}';final at=name.indexOf(' - ');return at>0?name.substring(at+3):name;}
  List<Widget> topicRows(){
   final groups=<String,List<dynamic>>{};
-  final shown=allMatching?visibleTopics:visibleTopics.where((v)=>selected.contains(v['id']));
-  for(final v in shown){groups.putIfAbsent(topicUnit(v),()=>[]).add(v);}
+  for(final v in visibleTopics){groups.putIfAbsent(topicUnit(v),()=>[]).add(v);}
+  final summary=allMatching?practiceText('All topics','كل الموضوعات'):
+   selected.isEmpty?practiceText('Select topics','اختر الموضوعات'):
+   selected.length==1?topicLabel(visibleTopics.firstWhere((v)=>selected.contains(v['id']))):
+   '$selectedTopicCount ${practiceText('topics selected','موضوع محدد')}';
   return [
-   DropdownButtonFormField<int>(
-    key:ValueKey('topic-filter:${allMatching?0:(selected.isEmpty?0:selected.first)}:${options.length}'),
-    initialValue:allMatching?0:(selected.isEmpty?0:selected.first),isExpanded:true,
-    decoration:practiceField(field('topic'),icon:Icons.menu_book_outlined),
-    items:[DropdownMenuItem(value:0,child:Text('${practiceText('All topics','كل الموضوعات')} · $totalQuestions',overflow:TextOverflow.ellipsis)),
-     for(final v in visibleTopics)DropdownMenuItem(value:v['id'] as int,
-      child:Text('${topicLabel(v)} · ${topicCount(v)}',overflow:TextOverflow.ellipsis))],
-    onChanged:busy?null:(id){if(id!=null)chooseTopic(id);}),
+   Material(
+    color:const Color(0xFFEDF4FF),
+    shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),
+     side:const BorderSide(color:Color(0xFFD5E4FA))),
+    clipBehavior:Clip.antiAlias,
+    child:Semantics(button:true,expanded:showTopicDetails,
+     child:InkWell(key:const Key('practice-topic-summary'),
+      onTap:groups.isEmpty?null:()=>setState(()=>showTopicDetails=!showTopicDetails),
+      child:Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:10),
+       child:Row(children:[
+        Container(width:38,height:38,alignment:Alignment.center,
+         decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(11)),
+         child:const Icon(Icons.menu_book_rounded,color:Brand.blue,size:21)),
+        const SizedBox(width:10),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+         Text(field('topic'),style:const TextStyle(color:Brand.muted,fontSize:11,fontWeight:FontWeight.w600)),
+         const SizedBox(height:3),
+         Text(summary,maxLines:2,overflow:TextOverflow.ellipsis,
+          style:const TextStyle(color:Brand.navy,fontSize:14,fontWeight:FontWeight.w800)),
+        ])),
+        const SizedBox(width:8),
+        Column(mainAxisSize:MainAxisSize.min,children:[
+         Text('$selectedCount',key:const Key('practice-selected-question-total'),
+          style:const TextStyle(color:Brand.blue,fontSize:19,fontWeight:FontWeight.w800)),
+         Text(practiceText('questions','سؤال'),style:const TextStyle(color:Brand.muted,fontSize:11)),
+        ]),
+        const SizedBox(width:6),
+        AnimatedRotation(turns:showTopicDetails?0.5:0.0,
+         duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:180),
+         child:const Icon(Icons.keyboard_arrow_down_rounded,color:Brand.blue,size:24)),
+       ]))))),
    if(groups.isEmpty)Padding(padding:const EdgeInsets.all(10),child:Text(practiceText('No matching topics','لا توجد موضوعات مطابقة'))),
-   if(groups.isNotEmpty)...[
-    const SizedBox(height:8),
-    Material(
-     color:const Color(0xFFEDF4FF),
-     shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13),
-      side:const BorderSide(color:Color(0xFFD5E4FA))),
-     clipBehavior:Clip.antiAlias,
-     child:Semantics(
-      button:true,expanded:showTopicDetails,
-      child:InkWell(key:const Key('practice-topic-summary'),
-       onTap:()=>setState(()=>showTopicDetails=!showTopicDetails),
-       child:Padding(padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),
-        child:Row(children:[
-         Container(width:34,height:34,alignment:Alignment.center,
-          decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(10)),
-          child:const Icon(Icons.menu_book_rounded,color:Brand.blue,size:19)),
-         const SizedBox(width:8),
-         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
-          Text(allMatching?practiceText('All topics','كل الموضوعات'):topicLabel(shown.first),
-           maxLines:1,overflow:TextOverflow.ellipsis,
-           style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w800)),
-          const SizedBox(height:3),
-          Text('$selectedTopicCount ${practiceText('Topics','الموضوعات')}',
-           style:const TextStyle(color:Brand.muted,fontSize:11,fontWeight:FontWeight.w600)),
-         ])),
-         const SizedBox(width:8),
-         Column(mainAxisSize:MainAxisSize.min,children:[
-          Text('$selectedCount',key:const Key('practice-selected-question-total'),
-           style:const TextStyle(color:Brand.blue,fontSize:17,fontWeight:FontWeight.w800)),
-          Text(practiceText('questions','سؤال'),style:const TextStyle(color:Brand.muted,fontSize:10)),
-         ]),
-         const SizedBox(width:6),
-         AnimatedRotation(turns:showTopicDetails ? 0.5 : 0.0,
-          duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:180),
-          child:const Icon(Icons.keyboard_arrow_down_rounded,color:Brand.blue,size:23)),
-        ]))))),
+   if(showTopicDetails&&groups.isNotEmpty)...[
+    const SizedBox(height:6),
+    RadioListTile<bool>(
+     key:const Key('practice-all-topics'),
+     value:true,groupValue:allMatching,activeColor:Brand.blue,
+     onChanged:busy?null:(_)=>chooseAllTopics(),
+     title:Text(practiceText('All topics','كل الموضوعات'),style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
+     secondary:Text('$totalQuestions',style:const TextStyle(color:Brand.blue,fontWeight:FontWeight.w800)),
+     contentPadding:const EdgeInsets.symmetric(horizontal:4)),
+    Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),
+     child:Text(practiceText('Select topics','اختر الموضوعات'),style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w700))),
+    if(!allMatching&&selected.length>=maxExplicitTopics)
+     Padding(padding:const EdgeInsets.all(6),child:Text(
+      practiceText('Choose up to 100 topics or select all.','اختر حتى 100 موضوع أو اختر الكل.'),
+      style:const TextStyle(color:Brand.muted,fontSize:12))),
+    for(final group in groups.entries)...[
+     if(group.key!=practiceText('Topics','الموضوعات'))
+      Padding(padding:const EdgeInsets.fromLTRB(6,8,6,3),child:Text(group.key,
+       style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w700))),
+     for(final v in group.value)Padding(padding:const EdgeInsets.only(top:5),child:Material(
+      color:!allMatching&&selected.contains(v['id'])?const Color(0xFFF0F6FF):Colors.white,
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(11),
+       side:BorderSide(color:!allMatching&&selected.contains(v['id'])?const Color(0xFFB5CDF5):const Color(0xFFE0E8F4))),
+      clipBehavior:Clip.antiAlias,
+      child:CheckboxListTile(
+       key:ValueKey('practice-topic-${v['id']}'),
+       value:!allMatching&&selected.contains(v['id']),
+       activeColor:Brand.blue,controlAffinity:ListTileControlAffinity.leading,
+       contentPadding:const EdgeInsets.symmetric(horizontal:8),
+       title:Text(topicLabel(v),style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w600)),
+       secondary:Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
+        decoration:BoxDecoration(color:const Color(0xFFEAF2FF),borderRadius:BorderRadius.circular(9)),
+        child:Text('${topicCount(v)}',style:const TextStyle(color:Brand.blue,fontWeight:FontWeight.w800))),
+       onChanged:busy||(!allMatching&&selected.length>=maxExplicitTopics&&!selected.contains(v['id']))?
+        null:(_)=>toggleTopic(v['id'] as int)))),
+    ],
+    if(moreTopics)TextButton(onPressed:busy?null:()=>run(()=>catalog(append:true)),
+     child:Text(practiceText('More topics','موضوعات أخرى'))),
    ],
-   if(showTopicDetails)for(final group in groups.entries)...[
-    if(group.key!=practiceText('Topics','الموضوعات'))
-     Padding(padding:const EdgeInsets.fromLTRB(4,9,4,3),child:Text(group.key,
-      style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w700))),
-    for(final v in group.value)Padding(padding:const EdgeInsets.only(top:5),child:Material(
-     color:!allMatching&&selected.contains(v['id'])?const Color(0xFFF0F6FF):Colors.white,
-     shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(11),
-      side:BorderSide(color:!allMatching&&selected.contains(v['id'])?const Color(0xFFB5CDF5):const Color(0xFFE0E8F4))),
-     clipBehavior:Clip.antiAlias,
-     child:ListTile(
-      dense:true,contentPadding:const EdgeInsets.symmetric(horizontal:10),
-      leading:Icon(!allMatching&&selected.contains(v['id'])?Icons.check_circle_rounded:Icons.description_outlined,
-       color:Brand.blue,size:20),
-      title:Text(topicLabel(v),style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w600)),
-      trailing:Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
-       decoration:BoxDecoration(color:const Color(0xFFEAF2FF),borderRadius:BorderRadius.circular(9)),
-       child:Text('${topicCount(v)}',style:const TextStyle(color:Brand.blue,fontWeight:FontWeight.w800))),
-      onTap:busy?null:()=>chooseTopic(v['id'] as int)))),
-   ],
-   if(moreTopics&&allMatching)TextButton(onPressed:busy?null:()=>run(()=>catalog(append:true)),
-    child:Text(practiceText('More topics','موضوعات أخرى'))),
   ];
  }
  Widget questionCountFilter(){
@@ -747,9 +766,44 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
      Flexible(child:Text(hasSubject?'$selectedTopicCount ${practiceText('topics selected','موضوع محدد')} · $selectedCount ${practiceText('questions','سؤال')}':practiceText('Choose a subject first','اختر المادة أولًا'),
       textAlign:TextAlign.center,style:TextStyle(color:hasSubject?Brand.navy:const Color(0xFFB91C1C),fontWeight:FontWeight.w700,fontSize:12))),
     ]),
-    action(practiceText('Start practice','ابدأ التدريب'),canStartPractice?start:null),
+    _PracticeStartButton(label:practiceText('Start practice','ابدأ التدريب'),
+     enabled:canStartPractice&&!busy,onTap:start,rtl:rtl),
    ]))),
    if(page=='quiz'&&attempt!=null&&(attempt!['questions'] as List).isNotEmpty)quizFooter(),
   ])));
+ }
+}
+
+class _PracticeStartButton extends StatelessWidget {
+ const _PracticeStartButton({required this.label,required this.enabled,required this.onTap,required this.rtl});
+ final String label;
+ final bool enabled,rtl;
+ final VoidCallback onTap;
+ @override Widget build(BuildContext context){
+  final reduced=MediaQuery.disableAnimationsOf(context);
+  return Padding(padding:const EdgeInsets.symmetric(vertical:5),child:
+   TweenAnimationBuilder<double>(
+    key:ValueKey(enabled),tween:Tween(begin:enabled&&!reduced?0.0:1.0,end:1.0),
+    duration:reduced?Duration.zero:const Duration(milliseconds:420),
+    curve:Curves.easeOutCubic,
+    builder:(context,value,child)=>Transform.scale(scale:0.97+0.03*value,child:child),
+    child:Semantics(button:true,enabled:enabled,child:Material(
+     color:Colors.transparent,borderRadius:BorderRadius.circular(15),clipBehavior:Clip.antiAlias,
+     child:Ink(decoration:BoxDecoration(
+      borderRadius:BorderRadius.circular(15),
+      gradient:LinearGradient(begin:AlignmentDirectional.centerStart,end:AlignmentDirectional.centerEnd,
+       colors:enabled?const [Color(0xFF17468C),Color(0xFF1756B2),Color(0xFF087A99)]:
+        const [Color(0xFFE0E7F0),Color(0xFFD7E1ED)])),
+      child:InkWell(key:const Key('practice-start-button'),onTap:enabled?onTap:null,
+       child:ConstrainedBox(constraints:const BoxConstraints(minHeight:50,minWidth:double.infinity),
+        child:Padding(padding:const EdgeInsets.symmetric(horizontal:14,vertical:12),
+         child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+          Icon(Icons.play_circle_outline_rounded,color:enabled?Colors.white:Brand.muted,size:23),
+          const SizedBox(width:9),
+          Flexible(child:Text(label,textAlign:TextAlign.center,
+           style:TextStyle(color:enabled?Colors.white:Brand.muted,fontSize:15,fontWeight:FontWeight.w800))),
+          const SizedBox(width:9),
+          Icon(rtl?Icons.arrow_back_rounded:Icons.arrow_forward_rounded,color:enabled?Colors.white:Brand.muted,size:18),
+         ])))))))));
  }
 }
