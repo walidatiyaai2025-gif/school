@@ -33,9 +33,9 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
    Route::post('questions/{question}/publish',[$c,'publishQuestion'])->whereNumber('question')->name('publish-question');
    Route::get('students',[$c,'students'])->name('students');
    Route::get('reports',[\App\Http\Controllers\Admin\PublicPracticeReportController::class,'index'])->name('reports');
-   Route::get('reports/export',[\App\Http\Controllers\Admin\PublicPracticeReportController::class,'export'])->middleware('throttle:10,1')->name('reports.export');
+   Route::get('reports/export',[\App\Http\Controllers\Admin\PublicPracticeReportController::class,'export'])->middleware('throttle:10,1,practice-admin-reports-export')->name('reports.export');
    Route::get('students/{student}',[$c,'student'])->whereNumber('student')->name('student');
-   Route::get('students/{student}/export',[$c,'exportStudent'])->whereNumber('student')->middleware('throttle:10,1')->name('student.export');
+   Route::get('students/{student}/export',[$c,'exportStudent'])->whereNumber('student')->middleware('throttle:10,1,practice-admin-student-export')->name('student.export');
    Route::get('import/template',[$i,'template'])->name('import.template');
    Route::post('import/preview',[$i,'preview'])->middleware('throttle:5,1')->name('import.preview');
    Route::get('import/review',[$i,'review'])->name('import.review');

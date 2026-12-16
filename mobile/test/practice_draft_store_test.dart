@@ -17,8 +17,14 @@ void main(){
     await restarted.remove(1,12);
     expect(await restarted.latest(1),isNull);
     expect(await restarted.read(1,11),isNotNull);
+    await restarted.save(student:1,attempt:13,position:2,answers:{'11':1});
+    await restarted.save(student:2,attempt:21,position:0,answers:{'12':0});
     await restarted.clearStudent(1);
     expect(await restarted.read(1,11),isNull);
+    expect(await restarted.read(1,13),isNull);
+    expect(await restarted.latest(1),isNull);
+    expect(await restarted.read(2,21),isNotNull);
+    expect(await restarted.latest(2),21);
   });
   test('queued snapshots cannot be mutated and latest saved edit wins',()async{
     final store=PracticeDraftStore();

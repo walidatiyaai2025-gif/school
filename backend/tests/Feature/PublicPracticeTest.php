@@ -58,6 +58,14 @@ class PublicPracticeTest extends TestCase {
   $this->deleteJson($base.'/me',[],$headers)->assertOk();
   $this->assertDatabaseCount('public_practice_favorites',0);
  }
+ public function test_catalog_rate_limit_does_not_consume_student_or_admin_budget(): void {
+  DB::table('public_practice_settings')->update(['enabled'=>true]);
+  [$student,$headers]=$this->identity('rate-limit@example.invalid');
+  for($i=0;$i<60;$i++)$this->getJson('/api/v1/practice/catalog')->assertOk();
+  $this->getJson('/api/v1/practice/catalog')->assertStatus(429);
+  $this->getJson('/api/v1/practice/me',$headers)->assertOk()->assertJsonPath('id',$student);
+  $this->get('/admin/practice/students/'.$student.'/export')->assertRedirect('/admin/login');
+ }
  public function test_catalog_attempts_grading_mastery_and_student_isolation(): void {
   $this->getJson('/api/v1/practice/catalog')->assertStatus(503);
   DB::table('public_practice_settings')->update(['enabled'=>true]);

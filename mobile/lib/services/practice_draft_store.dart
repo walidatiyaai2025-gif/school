@@ -56,7 +56,7 @@ class PracticeDraftStore {
 
   Future<void> clearStudent(int student)=>_serialize(()async{
     final all=await _storage.readAll();
-    for(final key in all.keys.where((k)=>k.startsWith(_owner(student)))){
+    for(final key in all.keys.where((k)=>k.startsWith(_owner(student))).toList(growable:false)){
       await _storage.delete(key:key);
     }
   });
