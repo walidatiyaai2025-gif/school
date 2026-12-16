@@ -229,4 +229,29 @@ class PublicPracticeTest extends TestCase {
   $this->assertDatabaseCount('public_practice_question_reports',0);
  }
 
+ public function test_canonical_curriculum_whole_subject_and_discard(): void {
+  DB::table('public_practice_settings')->update(['enabled'=>true]);
+  $path=['country'=>'دولة الكويت','certificate'=>'igcse','grade'=>'الصف السابع','term'=>'الفصل الأول - القسم الثاني','subject'=>'العلوم','topic'=>'Energy'];
+  $a=\App\Services\PublicPracticeTopics::resolve($path);
+  $same=\App\Services\PublicPracticeTopics::resolve(array_replace($path,['country'=>'Kuwait','certificate'=>'IGCSE','grade'=>'Grade 7','term'=>'Term 1 - Part 2','subject'=>'Science']));
+  $this->assertSame($a,$same);
+  $b=\App\Services\PublicPracticeTopics::resolve(array_replace($path,['topic'=>'Motion','term'=>'Term 1']));
+  $c=\App\Services\PublicPracticeTopics::resolve(array_replace($path,['subject'=>'لغة عربية','topic'=>'Grammar']));
+  DB::table('public_practice_topics')->whereIn('id',[$a,$b,$c])->update(['published'=>true]);
+  foreach([$a,$b,$c] as $id){
+   DB::table('public_practice_questions')->insert(['topic_id'=>$id,'category'=>'Topic','tags'=>'[]','type'=>'mcq','body'=>'Question '.$id,'options'=>'["A","B"]','correct_index'=>1,'points'=>1,'published'=>true]);
+   DB::table('public_practice_questions')->insert(['topic_id'=>$id,'category'=>'Topic','tags'=>'[]','type'=>'mcq','body'=>'Draft '.$id,'options'=>'["A","B"]','correct_index'=>1,'points'=>1,'published'=>false]);
+  }
+  $base='/api/v1/practice';
+  $this->getJson($base.'/catalog?browse=1')->assertOk()->assertJsonCount(1,'facets.country')->assertJsonCount(2,'facets.subject')->assertJsonPath('total_questions',3);
+  $this->getJson($base.'/catalog?browse=1&subject=Science&term=Term%201')->assertOk()->assertJsonPath('total_questions',2);
+  [, $headers]=$this->identity('whole-subject@example.invalid');
+  [, $other]=$this->identity('discard-other@example.invalid');
+  $attempt=$this->postJson($base.'/attempts',['request_id'=>(string)Str::uuid(),'all_matching'=>true,'filters'=>['country'=>'Kuwait','subject'=>'Science'],'count'=>10,'mixed_curriculum'=>true],$headers)->assertOk()->assertJsonCount(2,'questions')->json();
+  $this->deleteJson($base.'/attempts/'.$attempt['id'],[],$other)->assertOk();
+  $this->assertDatabaseHas('public_practice_attempts',['id'=>$attempt['id']]);
+  $this->deleteJson($base.'/attempts/'.$attempt['id'],[],$headers)->assertOk();
+  $this->assertDatabaseMissing('public_practice_attempts',['id'=>$attempt['id']]);
+  $this->getJson($base.'/achievement',$headers)->assertOk()->assertJsonPath('completed_attempts',0);
+ }
 }
