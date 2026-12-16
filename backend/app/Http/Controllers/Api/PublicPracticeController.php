@@ -58,7 +58,7 @@ final class PublicPracticeController
             $query->whereRaw("LOWER(t.topic) LIKE LOWER(?) ESCAPE '!'",['%'.$needle.'%']);
         }
         $page=$query->orderBy('t.topic')->orderBy('t.id')->paginate(100,['t.id','t.country','t.certificate','t.grade','t.term','t.subject','t.topic','counts.question_count']);
-        return response()->json(['level'=>'topic','facets'=>$facets,'items'=>$page->items(),'has_more'=>$page->hasMorePages(),'total_topics'=>$page->total()]);
+        return response()->json(['level'=>'topic','facets'=>$facets,'items'=>$page->getCollection()->map(function($item){$item->question_count=(int)$item->question_count;return $item;})->values(),'has_more'=>$page->hasMorePages(),'total_topics'=>$page->total()]);
     }
     public function deviceProfile(Request $r,PublicPracticeIdentity $identity){return response()->json($identity->deviceProfile($r));}
     public function changeDeviceEmail(Request $r,PublicPracticeIdentity $identity){return response()->json($identity->deviceProfile($r,true));}
