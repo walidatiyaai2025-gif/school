@@ -18,6 +18,46 @@ class PublicPracticeTest extends TestCase {
   ]);
   return [$id,['Authorization'=>'Bearer '.$token,'X-Practice-Device'=>$device]];
  }
+ public function test_favorites_goals_and_dynamic_levels_are_isolated_and_validated(): void {
+  DB::table('public_practice_settings')->update(['enabled'=>true]);
+  [$student,$headers]=$this->identity('goals@example.invalid');
+  [, $other]=$this->identity('other-goals@example.invalid');
+  $topic=DB::table('public_practice_topics')->insertGetId(['path_hash'=>hash('sha256','goals'),'country'=>'Kuwait','certificate'=>'British','grade'=>'7','term'=>'1','subject'=>'Science','topic'=>'Energy','published'=>true,'created_at'=>now(),'updated_at'=>now()]);
+  $q=DB::table('public_practice_questions')->insertGetId(['topic_id'=>$topic,'category'=>'Energy','tags'=>'[]','type'=>'mcq','body'=>'Choose B','options'=>'["A","B"]','correct_index'=>1,'points'=>2,'published'=>true,'created_at'=>now(),'updated_at'=>now()]);
+  $base='/api/v1/practice';
+  $this->getJson($base.'/favorites')->assertUnauthorized();
+  $this->putJson($base.'/goal',['target'=>0],$headers)->assertUnprocessable();
+  $this->putJson($base.'/goal',['target'=>1],$headers)->assertOk()->assertJsonPath('daily_goal.target',1)->assertJsonPath('daily_goal.answered',0);
+  $this->getJson($base.'/achievement',$other)->assertOk()->assertJsonPath('daily_goal.target',10);
+  $payload=['request_id'=>(string)Str::uuid(),'topic_ids'=>[$topic],'count'=>1];
+  $a=$this->postJson($base.'/attempts',$payload,$headers)->assertOk()->json();
+  $item=$a['questions'][0]['id'];$favorite=$base.'/items/'.$item.'/favorite';
+  $this->putJson($favorite,['favorite'=>true],$other)->assertNotFound();
+  $this->putJson($favorite,['favorite'=>true],$headers)->assertOk()->assertJsonPath('favorite',true);
+  $this->putJson($favorite,['favorite'=>true],$headers)->assertOk();
+  $this->assertDatabaseCount('public_practice_favorites',1);
+  $this->getJson($base.'/favorites',$headers)->assertOk()->assertJsonPath('data.0.id',$q)->assertJsonMissingPath('data.0.correct_index')->assertJsonMissingPath('data.0.answer_key');
+  $this->getJson($base.'/favorites',$other)->assertOk()->assertJsonCount(0,'data');
+  $this->deleteJson($base.'/favorites/'.$q,[],$other)->assertOk();
+  $this->assertDatabaseHas('public_practice_favorites',['student_id'=>$student,'question_id'=>$q]);
+  $this->postJson($base.'/attempts/'.$a['id'].'/submit',['answers'=>[$item=>1]],$headers)->assertOk();
+  $payload['request_id']=(string)Str::uuid();$payload['mode']='favorites';
+  $this->postJson($base.'/attempts',$payload,$other)->assertUnprocessable();
+  $b=$this->postJson($base.'/attempts',$payload,$headers)->assertOk()->assertJsonPath('questions.0.favorite',true)->json();
+  $this->postJson($base.'/attempts/'.$b['id'].'/submit',['answers'=>[$b['questions'][0]['id']=>0]],$headers)->assertOk();
+  $this->getJson($base.'/achievement',$headers)->assertOk()->assertJsonPath('daily_goal.answered',1)->assertJsonPath('daily_goal.reached',true)->assertJsonPath('daily_goal.streak',1)->assertJsonPath('daily_goal.badges.0','first_attempt')->assertJsonPath('level','insufficient');
+  $this->post('/admin/practice/achievement-settings',['review_below'=>50,'strong_at'=>90,'minimum_topic_sample'=>1,'daily_goal'=>15])->assertRedirect('/admin/login');
+  $admin=\App\Models\User::create(['name'=>'Admin','email'=>'goals-admin@example.invalid','password'=>\Illuminate\Support\Facades\Hash::make('secret123'),'role'=>'super_admin','is_active'=>true]);
+  $this->actingAs($admin)->postJson('/admin/practice/achievement-settings',['review_below'=>90,'strong_at'=>50,'minimum_topic_sample'=>1,'daily_goal'=>15])->assertUnprocessable();
+  $this->actingAs($admin)->post('/admin/practice/achievement-settings',['review_below'=>50,'strong_at'=>90,'minimum_topic_sample'=>1,'daily_goal'=>15])->assertRedirect();
+  $this->getJson($base.'/achievement',$headers)->assertOk()->assertJsonPath('level','review')->assertJsonPath('topics.0.level','review')->assertJsonPath('level_settings.strong_at',90);
+  $this->putJson($base.'/goal',['target'=>null],$headers)->assertOk()->assertJsonPath('daily_goal.target',15);
+  DB::table('public_practice_questions')->where('id',$q)->update(['published'=>false]);
+  $this->getJson($base.'/favorites',$headers)->assertOk()->assertJsonCount(0,'data');
+  $payload['request_id']=(string)Str::uuid();$this->postJson($base.'/attempts',$payload,$headers)->assertUnprocessable();
+  $this->deleteJson($base.'/me',[],$headers)->assertOk();
+  $this->assertDatabaseCount('public_practice_favorites',0);
+ }
  public function test_catalog_attempts_grading_mastery_and_student_isolation(): void {
   $this->getJson('/api/v1/practice/catalog')->assertStatus(503);
   DB::table('public_practice_settings')->update(['enabled'=>true]);

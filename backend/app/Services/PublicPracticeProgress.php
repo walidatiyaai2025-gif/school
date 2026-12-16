@@ -17,12 +17,15 @@ final class PublicPracticeProgress {
    ->where('a.student_id',$student)->whereNotNull('a.submitted_at')->whereNotNull('i.question_id');
   $answered=(clone $base)->where('a.submitted_at','>=',$today)->where('a.submitted_at','<',$today->copy()->addDay())->distinct()->count('i.question_id');
   $days=(clone $base)->selectRaw('DATE(a.submitted_at) as day')->groupByRaw('DATE(a.submitted_at)')->orderByDesc('day')->cursor();
-  $cursor=$today->copy();$streak=0;foreach($days as $d){
-   if($streak===0&&$d->day===$today->copy()->subDay()->toDateString())$cursor->subDay();
-   if($d->day!==$cursor->toDateString())break;
-   $streak++;$cursor->subDay();
+  $streak=0;$longest=0;$run=0;$previous=null;$isCurrent=false;
+  foreach($days as $d){
+   $day=\Illuminate\Support\Carbon::parse($d->day)->startOfDay();
+   if($previous===null||$previous->copy()->subDay()->toDateString()!==$day->toDateString()){
+    $run=0;$isCurrent=$day->toDateString()===$today->toDateString()||$day->toDateString()===$today->copy()->subDay()->toDateString();
+   }
+   $run++;$longest=max($longest,$run);if($isCurrent)$streak=$run;$previous=$day;
   }
-  $badges=[];if($attempts>=1)$badges[]='first_attempt';if($unique>=50)$badges[]='questions_50';if($unique>=100)$badges[]='questions_100';if($streak>=7)$badges[]='streak_7';
+  $badges=[];if($attempts>=1)$badges[]='first_attempt';if($unique>=50)$badges[]='questions_50';if($unique>=100)$badges[]='questions_100';if($longest>=7)$badges[]='streak_7';
   return ['date'=>$today->toDateString(),'timezone'=>config('app.timezone'),'target'=>$goal,'answered'=>$answered,'reached'=>$answered>=$goal,'streak'=>$streak,'badges'=>$badges];
  }
 }

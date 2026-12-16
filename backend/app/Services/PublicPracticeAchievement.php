@@ -68,6 +68,7 @@ final class PublicPracticeAchievement
                 ->map(fn($rows)=>array_intersect_key($rows->first(),array_flip(['country','certificate','grade','term','subject']))+[
                     'questions'=>(int)$rows->sum('questions'),
                     'percent'=>self::percentage((float)$rows->sum('earned'),(float)$rows->sum('possible')),
+                    'level'=>PublicPracticeProgress::level(self::percentage((float)$rows->sum('earned'),(float)$rows->sum('possible')),(int)$rows->sum('questions'),$settings),
                 ])->values(),
         ];
     }

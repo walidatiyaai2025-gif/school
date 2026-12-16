@@ -322,7 +322,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    ],
    for(final pair in [('completed_attempts',practiceText('Completed attempts','المحاولات المكتملة')),('attempt_average',practiceText('Average score','متوسط النتائج')),('unique_questions',practiceText('Unique questions','الأسئلة المختلفة')),('mastery',practiceText('Mastery','الإتقان'))])ListTile(title:Text(pair.$2),trailing:Text('${a[pair.$1]??"—"}')),
    Text(practiceText('Subjects','المواد'),style:Theme.of(context).textTheme.titleMedium),
-   for(final s in (a['subjects'] as List? ?? []))ListTile(title:Text('${s['subject']}'),trailing:Text('${s['percent']}%')),
+   for(final s in (a['subjects'] as List? ?? []))ListTile(title:Text('${s['subject']}'),trailing:Text('${s['percent']}% · ${levelLabel(s['level'])}')),
    Text(practiceText('Topic mastery','إتقان الموضوعات'),style:Theme.of(context).textTheme.titleMedium),
    for(final s in (a['topics'] as List? ?? []))ListTile(title:Text('${s['subject']} / ${s['topic']}'),subtitle:LinearProgressIndicator(value:((double.tryParse('${s['percent']}')??0)/100).clamp(0.0,1.0).toDouble()),trailing:Text('${s['percent']}% · ${levelLabel(s['level'])}')),
    Text('${practiceText('Questions to review','أسئلة تحتاج مراجعة')}: ${a['questions_to_review']??0}'),
