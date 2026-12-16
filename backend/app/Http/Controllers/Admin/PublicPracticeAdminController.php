@@ -89,7 +89,7 @@ final class PublicPracticeAdminController
         ]);
         $ids=array_map('intval',$data['question_ids']);sort($ids);
         DB::transaction(function()use($ids,$data){
-            $locked=DB::table('public_practice_questions')->whereIn('id',$ids)->orderBy('id')->lockForUpdate()->get(['id','tags']);
+            $locked=DB::table('public_practice_questions')->whereIn('id',$ids)->orderBy('id')->lockForUpdate()->get(['id','topic_id','tags']);
             if($locked->count()!==count($ids))throw ValidationException::withMessages(['question_ids'=>'Question selection changed. Reload and try again.']);
             if($data['action']==='category'){
                 DB::table('public_practice_questions')->whereIn('id',$ids)->update(['category'=>trim($data['value']),'updated_at'=>now()]);
@@ -104,6 +104,7 @@ final class PublicPracticeAdminController
                 }
             }else{
                 DB::table('public_practice_questions')->whereIn('id',$ids)->update(['published'=>$data['action']==='publish','updated_at'=>now()]);
+                if($data['action']==='publish')DB::table('public_practice_topics')->whereIn('id',$locked->pluck('topic_id')->unique())->update(['published'=>true,'updated_at'=>now()]);
             }
         });
         return back()->with('ok',count($ids).' selected questions updated.');
@@ -149,8 +150,12 @@ final class PublicPracticeAdminController
     public function publishQuestion(Request $r,int $question)
     {
         $data=$r->validate(['published'=>'required|boolean']);
-        abort_unless(DB::table('public_practice_questions')->where('id',$question)->exists(),404);
-        DB::table('public_practice_questions')->where('id',$question)->update(['published'=>$data['published'],'updated_at'=>now()]);
+        DB::transaction(function()use($question,$data){
+            $row=DB::table('public_practice_questions')->where('id',$question)->lockForUpdate()->first();
+            abort_unless($row,404);
+            DB::table('public_practice_questions')->where('id',$question)->update(['published'=>$data['published'],'updated_at'=>now()]);
+            if($data['published'])DB::table('public_practice_topics')->where('id',$row->topic_id)->update(['published'=>true,'updated_at'=>now()]);
+        },3);
         return back()->with('ok','Question status updated.');
     }
     public function publishAll(Request $r,int $topic)

@@ -396,7 +396,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
               selectedIcon:Icon(Icons.home_rounded,color:Brand.blue),label:s.home),
             NavigationDestination(icon:Icon(_ageLocked(1)?Icons.lock_outline:Icons.picture_as_pdf_outlined,color:_ageLocked(1)?Brand.muted.withValues(alpha:.45):Brand.muted),
               selectedIcon:Icon(Icons.picture_as_pdf_rounded,color:Brand.blue),
-              label:s.devicePdfs),
+              label:'PDF'),
             NavigationDestination(icon:Icon(_tabLocked(2)?Icons.lock_outline:Icons.assignment_outlined,color:_tabLocked(2)?Brand.muted.withValues(alpha:.45):Brand.muted),
               selectedIcon:Icon(Icons.assignment_rounded,color:Brand.blue),
               label:S.activeLanguageCode == 'ar' ? 'الواجبات' : 'Homework'),

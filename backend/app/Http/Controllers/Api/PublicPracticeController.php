@@ -13,6 +13,15 @@ use Illuminate\Validation\ValidationException;
 final class PublicPracticeController
 {
     private function available(): void { abort_unless(PublicPracticeIdentity::enabled(),503,'Practice unavailable'); }
+    private function curriculumFilter($query,string $field,string $value): void
+    {
+        $canonical=\App\Services\PublicPracticeTopics::label($field,$value);
+        $query->where(function($q)use($field,$value,$canonical){
+            $q->whereIn('t.'.$field,array_unique([$value,$canonical]));
+            // A whole term includes its separately imported sections.
+            if($field==='term'&&$canonical==='Term 1')$q->orWhere('t.term','like','Term 1 - Part %');
+        });
+    }
     public function catalog(Request $r)
     {
         $this->available();
@@ -29,7 +38,7 @@ final class PublicPracticeController
                 return response()->json(['level'=>$field,'items'=>$query->distinct()->orderBy('t.'.$field)->limit(500)->pluck('t.'.$field)]);
             }
             $data=$r->validate([$field=>'required|string|max:120']);
-            $query->where('t.'.$field,$data[$field]);
+            $this->curriculumFilter($query,$field,$data[$field]);
         }
         return response()->json(['level'=>'topic','items'=>$query->limit(100)->get(['t.id','t.topic'])]);
     }
@@ -47,7 +56,7 @@ final class PublicPracticeController
         $counts=$questions->select('q.topic_id')->selectRaw('count(*) as question_count')->groupBy('q.topic_id');
         $base=DB::table('public_practice_topics as t')->joinSub($counts,'counts','counts.topic_id','=','t.id')->where('t.published',true);
         $apply=function($query,?string $except=null)use($fields,$data){
-            foreach($fields as $field)if($field!==$except&&isset($data[$field])&&$data[$field]!=='')$query->where('t.'.$field,$data[$field]);
+            foreach($fields as $field)if($field!==$except&&isset($data[$field])&&$data[$field]!=='')$this->curriculumFilter($query,$field,$data[$field]);
             return $query;
         };
         $facets=[];
@@ -57,8 +66,9 @@ final class PublicPracticeController
             $needle=str_replace(['!','%','_'],['!!','!%','!_'],$data['search']);
             $query->whereRaw("LOWER(t.topic) LIKE LOWER(?) ESCAPE '!'",['%'.$needle.'%']);
         }
+        $totalQuestions=(int)(clone $query)->sum('counts.question_count');
         $page=$query->orderBy('t.topic')->orderBy('t.id')->paginate(100,['t.id','t.country','t.certificate','t.grade','t.term','t.subject','t.topic','counts.question_count']);
-        return response()->json(['level'=>'topic','facets'=>$facets,'items'=>$page->getCollection()->map(function($item){$item->question_count=(int)$item->question_count;return $item;})->values(),'has_more'=>$page->hasMorePages(),'total_topics'=>$page->total()]);
+        return response()->json(['level'=>'topic','total_questions'=>$totalQuestions,'facets'=>$facets,'items'=>$page->getCollection()->map(function($item){$item->question_count=(int)$item->question_count;return $item;})->values(),'has_more'=>$page->hasMorePages(),'total_topics'=>$page->total()]);
     }
     public function deviceProfile(Request $r,PublicPracticeIdentity $identity){return response()->json($identity->deviceProfile($r));}
     public function changeDeviceEmail(Request $r,PublicPracticeIdentity $identity){return response()->json($identity->deviceProfile($r,true));}
@@ -107,7 +117,8 @@ final class PublicPracticeController
     public function start(Request $r,PublicPracticeIdentity $identity)
     {
         $this->available();$student=$identity->current($r);
-        $data=$r->validate(['request_id'=>'required|uuid','topic_ids'=>'required|array|min:1|max:100',
+        $data=$r->validate(['request_id'=>'required|uuid','topic_ids'=>'required_unless:all_matching,true|array|min:1|max:100',
+            'all_matching'=>'sometimes|boolean','filters'=>'sometimes|array:country,certificate,grade,term,subject','filters.*'=>'nullable|string|max:120','search'=>'sometimes|nullable|string|max:120',
             'topic_ids.*'=>'required|integer|distinct|min:1','count'=>'required|integer|min:1|max:100',
             'mode'=>'nullable|in:normal,mistakes,favorites','mixed_curriculum'=>'sometimes|boolean']);
         $id=DB::transaction(function()use($data,$student){
@@ -115,8 +126,20 @@ final class PublicPracticeController
             abort_unless($locked && $locked->token_hash===$student->token_hash,401);
             $existing=DB::table('public_practice_attempts')->where('student_id',$student->id)->where('request_id',$data['request_id'])->first();
             if($existing)return $existing->id;
-            $topics=DB::table('public_practice_topics')->whereIn('id',$data['topic_ids'])->where('published',true)->get();
-            if($topics->count()!==count($data['topic_ids']))throw ValidationException::withMessages(['topic_ids'=>'Select published topics.']);
+            $topicQuery=DB::table('public_practice_topics as t')->where('t.published',true);
+            if($data['all_matching']??false){
+                foreach(['country','certificate','grade','term','subject'] as $field)
+                    if(!empty($data['filters'][$field]))$this->curriculumFilter($topicQuery,$field,$data['filters'][$field]);
+                if(!empty($data['search'])){
+                    $needle=str_replace(['!','%','_'],['!!','!%','!_'],$data['search']);
+                    $topicQuery->whereRaw("LOWER(t.topic) LIKE LOWER(?) ESCAPE '!'",['%'.$needle.'%']);
+                }
+                $topicQuery->whereExists(fn($q)=>$q->selectRaw('1')->from('public_practice_questions as q')->whereColumn('q.topic_id','t.id')->where('q.published',true));
+            }else{
+                $topicQuery->whereIn('t.id',$data['topic_ids']);
+            }
+            $topics=$topicQuery->get();
+            if($topics->isEmpty()||(!($data['all_matching']??false)&&$topics->count()!==count($data['topic_ids'])))throw ValidationException::withMessages(['topic_ids'=>'Select published topics.']);
             $curriculum=array_intersect_key((array)$topics->first(),array_flip(['country','certificate','grade','term','subject']));
             foreach($topics as $topic){
                 $path=array_intersect_key((array)$topic,array_flip(['country','certificate','grade','term','subject']));
@@ -124,7 +147,7 @@ final class PublicPracticeController
                     throw ValidationException::withMessages(['topic_ids'=>'Select topics from one subject and curriculum.']);
                 if($data['mixed_curriculum']??false)foreach($curriculum as $key=>$value)if($value!==$path[$key])$curriculum[$key]=null;
             }
-            $query=DB::table('public_practice_questions')->whereIn('topic_id',$data['topic_ids'])->where('published',true);
+            $query=DB::table('public_practice_questions')->whereIn('topic_id',(clone $topicQuery)->select('t.id'))->where('published',true);
             if(($data['mode']??'normal')==='mistakes') {
                 $latest=PublicPracticeAchievement::latestItems($student->id);
                 $query->whereIn('id',DB::table('public_practice_items')->whereIn('id',$latest)->whereColumn('earned','<','points')->select('question_id'));
@@ -145,6 +168,20 @@ final class PublicPracticeController
         return response()->json($this->detail($this->ownedAttempt($id,$student)));
     }
     public function show(Request $r,int $attempt,PublicPracticeIdentity $identity){return response()->json($this->detail($this->ownedAttempt($attempt,$identity->current($r))));}
+    public function abandon(Request $r,int $attempt,PublicPracticeIdentity $identity)
+    {
+        $student=$identity->current($r);
+        DB::transaction(function()use($student,$attempt){
+            $locked=DB::table('public_practice_students')->where('id',$student->id)->lockForUpdate()->first();
+            abort_unless($locked&&$locked->token_hash===$student->token_hash,401);
+            $row=DB::table('public_practice_attempts')->where('student_id',$student->id)->where('id',$attempt)->lockForUpdate()->first();
+            if(!$row)return;
+            abort_if($row->submitted_at!==null,409,'Completed practice cannot be discarded.');
+            DB::table('public_practice_items')->where('attempt_id',$attempt)->delete();
+            DB::table('public_practice_attempts')->where('id',$attempt)->delete();
+        },3);
+        return response()->json(['discarded'=>true]);
+    }
     public function submit(Request $r,int $attempt,PublicPracticeIdentity $identity){
         $this->available();$s=$identity->current($r);
         $data=$r->validate(['answers'=>'required|array|min:1|max:100']);
