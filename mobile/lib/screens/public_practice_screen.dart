@@ -322,12 +322,6 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final shown=allMatching?visibleTopics:visibleTopics.where((v)=>selected.contains(v['id']));
   for(final v in shown){groups.putIfAbsent(topicUnit(v),()=>[]).add(v);}
   return [
-   TextField(controller:searchController,enabled:!busy,maxLength:120,textInputAction:TextInputAction.search,
-    onSubmitted:(v)=>run(()=>catalog(nextSearch:v.trim())),
-    decoration:practiceField(practiceText('Search topics','ابحث عن موضوع'),icon:Icons.search_rounded).copyWith(
-     counterText:'',suffixIcon:IconButton(tooltip:practiceText('Search topics','ابحث عن موضوع'),
-      onPressed:busy?null:()=>run(()=>catalog(nextSearch:searchController.text.trim())),icon:const Icon(Icons.arrow_forward_rounded)))),
-   const SizedBox(height:8),
    DropdownButtonFormField<int>(
     key:ValueKey('topic-filter:${allMatching?0:(selected.isEmpty?0:selected.first)}:${options.length}'),
     initialValue:allMatching?0:(selected.isEmpty?0:selected.first),isExpanded:true,
