@@ -30,7 +30,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     widget.store.settings
       ..name=name.text.trim()..schoolClass=group.text.trim()
-      ..level=level..ageGroup=age..analyticsConsent=(age=='adult' && analyticsAllowed)
+      ..level=level..ageGroup=age..ageScreenCompleted=true..analyticsConsent=(age=='adult' && analyticsAllowed)
       ..metaAdsConsent=(age=='adult' && MetaAttributionService.available && metaAllowed);
     await widget.store.saveSettings();
     if(mounted)setState(()=>step=1);
@@ -78,7 +78,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ?s.t('الفرقة الثالثة - محاسبة - B','Year 3 - Accounting - B')
               :s.t('الصف السادس - A','Grade 6 - A'))),
           const SizedBox(height:17),
-          Text(s.t('الفئة العمرية (اختيارية لحماية الخصوصية)','Age group (optional for privacy)'),
+          Text(s.t('الفئة العمرية لحماية الخصوصية','Age group for privacy'),
             style:const TextStyle(fontWeight:FontWeight.w700)),
           const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:age,
             items:[
