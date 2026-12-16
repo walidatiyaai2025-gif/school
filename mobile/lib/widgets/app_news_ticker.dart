@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../core/practice_copy.dart';
 
 class AppNewsItem {
   const AppNewsItem(this.text, this.destination);
@@ -176,7 +177,7 @@ class _AppNewsTickerState extends State<AppNewsTicker> with SingleTickerProvider
           )),
         )),
         if (reduced && _feed.items.length>1)
-          IconButton(tooltip:'Next',visualDensity:VisualDensity.compact,
+          IconButton(tooltip:PracticeCopy.t(widget.locale,'Next','التالي'),visualDensity:VisualDensity.compact,
             constraints:const BoxConstraints(minWidth:32,minHeight:32),
             padding:EdgeInsets.zero,icon:const Icon(Icons.skip_next,size:16,color:_wine),
             onPressed:()=>setState(()=>_index=(_index+1)%_feed.items.length)),
