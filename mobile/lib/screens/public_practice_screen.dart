@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+import '../core/practice_copy.dart';
+import '../services/public_practice_api.dart';
+import 'homework_screen.dart' show isCompleteHomeworkAnswer;
+
+class PublicPracticeScreen extends StatefulWidget {
+ const PublicPracticeScreen({super.key,required this.locale,required this.active});
+ final String locale;final bool active;
+ @override State<PublicPracticeScreen> createState()=>_PublicPracticeScreenState();
+}
+class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
+ final api=PracticeApi();
+ final email=TextEditingController(),code=TextEditingController();
+ final filters=<String,String>{};
+ final selected=<int>{};
+ final answers=<String,dynamic>{};
+ Map<String,dynamic>? account,attempt,achievement;
+ List<dynamic> options=[],history=[];
+ String level='country',page='catalog',mode='normal';
+ String? challenge,error,requestId;
+ bool initialized=false,busy=false,available=false,changing=false,moreTopics=false;
+ int count=10,index=0,topicPage=1,historyPage=1;
+ String t(String en,String ar)=>PracticeCopy.t(widget.locale,en,ar);
+ @override void initState(){super.initState();if(widget.active)initialize();}
+ @override void didUpdateWidget(covariant PublicPracticeScreen old){super.didUpdateWidget(old);if(widget.active&&!old.active&&!initialized&&!busy)initialize();}
+ @override void dispose(){email.dispose();code.dispose();super.dispose();}
+ Future<void> run(Future<void> Function() job)async{
+  if(busy)return;
+  setState((){busy=true;error=null;});
+  try{await job();}catch(_){
+   if(mounted){if(api.token==null)account=null;error=t('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.');}
+  }finally{if(mounted)setState(()=>busy=false);}
+ }
+ Future<void> initialize()=>run(()async{
+  await api.restore();
+  if(api.token!=null){try{account=await api.call('me');}catch(_){account=null;}}
+  await catalog();initialized=true;available=true;
+ });
+ Future<void> catalog({bool append=false})async{
+  final data=await api.call('catalog',query:{...filters,'page':'$topicPage'});
+  level=data['level'] as String;
+  final list=data['items'] as List;
+  options=append?[...options,...list]:list;
+  moreTopics=data['has_more']==true;page='catalog';
+ }
+ Future<void> select(String value)=>run(()async{
+  filters[level]=value;topicPage=1;selected.clear();await catalog();
+ });
+ Future<void> back()=>run(()async{
+  if(filters.isNotEmpty)filters.remove(filters.keys.last);
+  selected.clear();topicPage=1;await catalog();
+ });
+ Future<void> send()=>run(()async{
+  if(!available&&!changing)return;
+  final r=await api.call(changing?'email/change/request':'email/request',method:'POST',body:{'email':email.text.trim(),'device':api.device});
+  challenge=r['challenge'] as String;page='email';
+ });
+ Future<void> verify()=>run(()async{
+  final r=await api.call(changing?'email/change/verify':'email/verify',method:'POST',body:{'challenge':challenge,'code':code.text.trim(),'device':api.device});
+  await api.save(r['token'] as String);
+  account=await api.call('me');challenge=null;code.clear();changing=false;page='catalog';
+ });
+ Future<void> start()=>run(()async{
+  if(api.token==null){page='email';return;}
+  requestId??=PracticeApi.uuid();
+  attempt=await api.call('attempts',method:'POST',body:{'request_id':requestId,'topic_ids':selected.toList(),'count':count,'mode':mode});
+  requestId=null;answers.clear();index=0;page='quiz';
+ });
+ Future<void> submit()=>run(()async{
+  attempt=await api.call('attempts/${attempt!['id']}/submit',method:'POST',body:{'answers':answers});page='result';
+ });
+ Future<void> loadAchievement()=>run(()async{
+  achievement=await api.call('achievement');page='achievement';
+ });
+ Future<void> loadHistory({bool append=false})=>run(()async{
+  if(!append)historyPage=1;
+  if(append)historyPage++;
+  final r=await api.call('attempts',query:{'page':'$historyPage'});
+  final list=r['data'] as List;
+  history=append?[...history,...list]:list;page='history';
+ });
+ Future<void> openAttempt(dynamic id)=>run(()async{
+  attempt=await api.call('attempts/$id');answers.clear();index=0;
+  page=attempt!['submitted_at']==null?'quiz':'result';
+ });
+ String field(String name)=>switch(name){
+  'country'=>t('Country','الدولة'),'certificate'=>t('Certificate','الشهادة'),
+  'grade'=>t('Grade','الصف الدراسي'),'term'=>t('Term','الفصل الدراسي'),
+  'subject'=>t('Subject','المادة'),'topic'=>t('Topics','الموضوعات'),_=>name};
+ Widget action(String label,VoidCallback? onTap)=>Padding(padding:const EdgeInsets.symmetric(vertical:4),child:FilledButton(onPressed:busy?null:onTap,child:Text(label)));
+ List<Widget> catalogWidgets()=>[
+  if(!available)action(t('Retry','إعادة المحاولة'),initialize),
+  if(available)...[
+   if(filters.isNotEmpty)Text(filters.values.join(' / ')),
+   if(filters.isNotEmpty)TextButton(onPressed:busy?null:back,child:Text(t('Back','رجوع'))),
+   Text(field(level),style:Theme.of(context).textTheme.titleLarge),
+   if(options.isEmpty)Text(t('No published content yet','لا يوجد محتوى منشور بعد')),
+   if(level!='topic')...options.map((v)=>ListTile(title:Text('$v'),trailing:const Icon(Icons.chevron_right),onTap:busy?null:()=>select('$v'))),
+   if(level=='topic')...[
+    TextButton(onPressed:busy?null:()=>setState((){requestId=null;selected..clear()..addAll(options.take(100).map((e)=>e['id'] as int));}),child:Text(t('Select all shown','اختيار الكل الظاهر'))),
+    ...options.map((v)=>CheckboxListTile(title:Text('${v['topic']}'),value:selected.contains(v['id']),onChanged:busy?null:(checked)=>setState((){requestId=null;if(checked==true&&selected.length<100){selected.add(v['id'] as int);}else{selected.remove(v['id']);}}))),
+    if(moreTopics)TextButton(onPressed:busy?null:()=>run(()async{topicPage++;await catalog(append:true);}),child:Text(t('More topics','موضوعات أخرى'))),
+    DropdownButton<int>(value:count,items:[5,10,20,30,50,100].map((n)=>DropdownMenuItem(value:n,child:Text('$n ${t('questions','سؤال')}'))).toList(),onChanged:busy?null:(n)=>setState((){count=n!;requestId=null;})),
+    SwitchListTile(title:Text(t('Practice my mistakes','تدرب على أخطائي')),value:mode=='mistakes',onChanged:busy?null:(v)=>setState((){mode=v?'mistakes':'normal';requestId=null;})),
+    action(t('Start practice','ابدأ التدريب'),selected.isEmpty?null:start)
+   ]
+  ]
+ ];
+ List<Widget> emailWidgets()=>[
+  Text(t('Use your own email or an authorized guardian email to save your results.','استخدم بريدك أو بريد ولي أمر مصرح به لحفظ نتائجك.')),
+  TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:InputDecoration(labelText:t('Email','البريد الإلكتروني'))),
+  action(t('Send verification code','إرسال رمز التحقق'),send),
+  if(challenge!=null)...[
+   TextField(controller:code,keyboardType:TextInputType.number,maxLength:6,decoration:InputDecoration(labelText:t('Verification code','رمز التحقق'))),
+   action(t('Verify','تحقق'),verify)
+  ],
+  TextButton(onPressed:busy?null:()=>setState((){page='catalog';changing=false;challenge=null;}),child:Text(t('Cancel','إلغاء')))
+ ];
+ List<Widget> quizWidgets(){
+  final questions=attempt!['questions'] as List;
+  if(questions.isEmpty)return [Text(t('No questions','لا توجد أسئلة'))];
+  final q=(questions[index] as Map).cast<String,dynamic>(),id='${q['id']}',opts=q['options'],type=q['type'];
+  final answer=answers[id];
+  return [
+   Text('${index+1} / ${questions.length}'),
+   LinearProgressIndicator(value:(index+1)/questions.length),
+   Padding(padding:const EdgeInsets.all(12),child:Text('${q['body']}',style:Theme.of(context).textTheme.titleLarge)),
+   if(type=='matching'&&opts is Map)...[
+    for(int i=0;i<(opts['left'] as List).length;i++) ListTile(title:Text('${opts['left'][i]}'),subtitle:DropdownButton<int>(isExpanded:true,value:answer is List&&i<answer.length?answer[i] as int?:null,items:List.generate((opts['right'] as List).length,(j)=>DropdownMenuItem(value:j,child:Text('${opts['right'][j]}',overflow:TextOverflow.ellipsis))),onChanged:busy?null:(v)=>setState((){final a=answer is List?List<dynamic>.from(answer):List<dynamic>.filled((opts['left'] as List).length,null);for(int k=0;k<a.length;k++){if(a[k]==v)a[k]=null;}a[i]=v;answers[id]=a;})))
+   ]else if(type=='ordering'&&opts is List)...[
+    for(int i=0;i<opts.length;i++)ListTile(title:Text('${opts[(answer is List?answer:List.generate(opts.length,(n)=>n))[i] as int]}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+     IconButton(onPressed:busy||i==0?null:()=>move(id,opts.length,i,i-1),icon:const Icon(Icons.arrow_upward)),
+     IconButton(onPressed:busy||i==opts.length-1?null:()=>move(id,opts.length,i,i+1),icon:const Icon(Icons.arrow_downward))])),
+    action(t('Confirm order','تأكيد الترتيب'),()=>setState(()=>answers[id]??=List.generate(opts.length,(n)=>n)))
+   ]else if(opts is List)...[
+    for(int i=0;i<opts.length;i++) ListTile(title:Text('${opts[i]}'),leading:Icon(answer==i?Icons.radio_button_checked:Icons.radio_button_off),onTap:busy?null:()=>setState(()=>answers[id]=i))
+   ],
+   Row(children:[
+    Expanded(child:OutlinedButton(onPressed:busy||index==0?null:()=>setState(()=>index--),child:Text(t('Previous','السابق')))),
+    const SizedBox(width:8),
+    Expanded(child:OutlinedButton(onPressed:busy||index==questions.length-1?null:()=>setState(()=>index++),child:Text(t('Next','التالي'))))]),
+   action(t('Submit','تسليم'),questions.every((v)=>isCompleteHomeworkAnswer(v,answers['${v['id']}']))?submit:null)
+  ];
+ }
+ void move(String id,int length,int from,int to){setState((){final a=answers[id] is List?List<dynamic>.from(answers[id] as List):List.generate(length,(i)=>i);final v=a.removeAt(from);a.insert(to,v);answers[id]=a;});}
+ List<Widget> resultWidgets()=>[
+  Text('${t('Score','النتيجة')}: ${attempt!['score']} / ${attempt!['total']}',style:Theme.of(context).textTheme.headlineSmall),
+  for(final q in attempt!['questions'] as List)ListTile(title:Text('${q['body']}'),subtitle:Text('${t('Your answer','إجابتك')}: ${q['answer']}\n${t('Correct answer index / key','مفتاح الإجابة الصحيحة')}: ${q['answer_key']??q['correct_index']}'),trailing:Text('${q['earned']}/${q['points']}')),
+  action(t('My achievement','تحصيلي الدراسي'),loadAchievement)
+ ];
+ List<Widget> achievementWidgets(){
+  final a=achievement!;
+  return [
+   Text(t('My achievement','تحصيلي الدراسي'),style:Theme.of(context).textTheme.titleLarge),
+   for(final pair in [('completed_attempts',t('Completed attempts','المحاولات المكتملة')),('attempt_average',t('Average score','متوسط النتائج')),('unique_questions',t('Unique questions','الأسئلة المختلفة')),('mastery',t('Mastery','الإتقان'))])ListTile(title:Text(pair.$2),trailing:Text('${a[pair.$1]??"—"}')),
+   Text(t('Subjects','المواد'),style:Theme.of(context).textTheme.titleMedium),
+   for(final s in (a['subjects'] as List? ?? []))ListTile(title:Text('${s['subject']}'),trailing:Text('${s['percent']}%')),
+   Text(t('Topic mastery','إتقان الموضوعات'),style:Theme.of(context).textTheme.titleMedium),
+   for(final s in (a['topics'] as List? ?? []))ListTile(title:Text('${s['subject']} / ${s['topic']}'),subtitle:LinearProgressIndicator(value:((double.tryParse('${s['percent']}')??0)/100).clamp(0.0,1.0).toDouble()),trailing:Text('${s['percent']}%')),
+   action(t('Attempt history','سجل المحاولات'),loadHistory)
+  ];
+ }
+ List<Widget> accountWidgets()=>[
+  Text('${account?['email']??''}'),
+  action(t('Change email','تغيير البريد الإلكتروني'),()=>setState((){changing=true;challenge=null;email.clear();code.clear();page='email';})),
+  OutlinedButton(onPressed:busy?null:()async{
+   final confirm=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(t('Delete practice data?','حذف بيانات التدريبات؟')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(t('Cancel','إلغاء'))),TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(t('Delete','حذف')))]));
+   if(confirm==true&&mounted)await run(()async{await api.call('me',method:'DELETE');await api.clear();account=null;attempt=null;achievement=null;history.clear();answers.clear();page='catalog';});
+  },child:Text(t('Delete my practice data','حذف بيانات التدريبات')))
+ ];
+ @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(12),children:[
+  Text(PracticeCopy.label(widget.locale),style:Theme.of(context).textTheme.headlineSmall),
+  if(account!=null)Wrap(spacing:4,children:[
+   TextButton(onPressed:busy?null:()=>setState(()=>page='catalog'),child:Text(t('Practice','اتدرب'))),
+   TextButton(onPressed:busy?null:loadAchievement,child:Text(t('My achievement','تحصيلي'))),
+   TextButton(onPressed:busy?null:loadHistory,child:Text(t('History','السجل'))),
+   TextButton(onPressed:busy?null:()=>setState(()=>page='account'),child:Text(t('Account','حسابي')))
+  ]),
+  if(busy)const LinearProgressIndicator(),
+  if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
+  ...switch(page){
+   'email'=>emailWidgets(),'quiz'=>quizWidgets(),'result'=>resultWidgets(),'achievement'=>achievementWidgets(),'account'=>accountWidgets(),
+   'history'=>[for(final h in history)ListTile(title:Text('${h['created_at']}'),subtitle:Text('${h['score']??"—"} / ${h['total']}'),onTap:busy?null:()=>openAttempt(h['id'])),action(t('Load more','عرض المزيد'),()=>loadHistory(append:true))],
+   _=>catalogWidgets()
+  }
+ ]);
+}

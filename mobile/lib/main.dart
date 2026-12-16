@@ -19,6 +19,8 @@ import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/play_screen.dart';
 import 'screens/homework_screen.dart';
+import 'screens/public_practice_screen.dart';
+import 'core/practice_copy.dart';
 import 'services/pdf_reading_session.dart';
 import 'services/ads_service.dart';
 import 'widgets/footer_3d_icon.dart';
@@ -216,7 +218,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         newsActive:tab==0,
         onNewsDestination:(destination) {
           if (destination=='device_pdf') setState(()=>tab=1);
-          if (destination=='games') setState(()=>tab=3);
+          if (destination=='games') setState(()=>tab=4);
           if (destination=='teacher_signup') {
             launchUrl(Uri.parse('https://sclpdf.50sols.com/teacher/signup'),
               mode:LaunchMode.externalApplication).catchError((Object _) => false);
@@ -235,6 +237,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
             if (mounted) setState(() => pendingStudentAccess=null);
           });
         }),
+      PublicPracticeScreen(locale:S.activeLanguageCode,active:tab==3),
       PlayScreen(store:widget.store,
         onInterstitialVisibilityChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
@@ -293,6 +296,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.assignment_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.assignment_rounded,selected:true),
               label:S.activeLanguageCode == 'ar' ? 'الواجبات' : 'Homework'),
+            NavigationDestination(icon:const Footer3DIcon(icon:Icons.school_outlined),
+              selectedIcon:const Footer3DIcon(icon:Icons.school_rounded,selected:true),label:PracticeCopy.label(S.activeLanguageCode)),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.sports_esports_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.sports_esports_rounded,selected:true),label:s.play),
           ]),
