@@ -190,16 +190,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final firstName=u.name.trim().split(RegExp(r'\s+')).first;
     final selected=subjects.contains(selectedSubject);
     return LayoutBuilder(builder:(context,bounds){
-      final compact=bounds.maxHeight<580;
-      final ultraCompact=bounds.maxHeight<500;
+      final compact=bounds.maxHeight<650;
       final textScale=MediaQuery.textScalerOf(context).scale(14)/14;
       final needsAccessibilityScroll=bounds.maxHeight<340||textScale>1.2;
-      final gap=compact?8.0:14.0;
       final inset=compact?10.0:16.0;
       final ready=selected&&!picking;
-      final content=SizedBox(width:bounds.maxWidth,child:ConstrainedBox(
-          constraints:BoxConstraints(minHeight:bounds.maxHeight),
-          child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      final top=<Widget>[
             Container(
               key:const Key('home-premium-hero'),
               clipBehavior:Clip.antiAlias,
@@ -309,42 +305,63 @@ class _HomeScreenState extends State<HomeScreen> {
               ]),
             ),
             if(widget.newsActive&&widget.onNewsDestination!=null)
-              Padding(padding:EdgeInsets.symmetric(horizontal:inset,vertical:compact?3:gap),
+              Padding(padding:EdgeInsets.symmetric(horizontal:inset,vertical:2),
                 child:AppNewsTicker(locale:S.activeLanguageCode,onDestination:widget.onNewsDestination!)),
-            if(!ultraCompact)Padding(padding:EdgeInsets.fromLTRB(inset,0,inset,gap),
-              child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-              if(!ultraCompact)...[
-                SizedBox(height:gap),
-                SectionHeader(s.t('آخر الملفات','Recent files'),action:TextButton(onPressed:widget.onGoFiles,
-                  child:Text(s.t('عرض الكل','See all')))),
-                Container(padding:EdgeInsets.all(compact?10:14),
-                  decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),
-                    border:Border.all(color:const Color(0xFFE3EAF4))),
-                  child:Row(children:[
-                    Container(width:42,height:42,alignment:Alignment.center,
-                      decoration:BoxDecoration(color:const Color(0xFFFFEEF0),borderRadius:BorderRadius.circular(12)),
-                      child:const Icon(Icons.picture_as_pdf_rounded,color:Color(0xFFCC3448),size:25)),
-                    const SizedBox(width:10),
-                    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                      Text(latest?.filename??s.noFiles,maxLines:1,overflow:TextOverflow.ellipsis,
-                        style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w700)),
-                      if(latest!=null)Text('${latest.pageCount} ${s.pages} • ${s.subjectName(latest.subject)}',
-                        maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Brand.muted,fontSize:11)),
-                    ])),
-                    if(latest!=null)IconButton(tooltip:s.t('مشاركة','Share'),icon:const Icon(Icons.share_outlined,color:Brand.blue),
-                      onPressed:()=>SharingService(widget.store).share(latest,context).catchError((Object _){
-                        if(context.mounted)feedback(context,S(widget.store.settings.english).t(
-                          'تعذرت مشاركة الملف. حاول مرة أخرى.','Could not share the PDF. Please try again.'));
-                      }))
-                    else IconButton(onPressed:widget.onGoFiles,tooltip:s.t('ملفاتي','My PDFs'),
-                      icon:const Icon(Icons.chevron_right_rounded,color:Brand.blue)),
-                  ])),
-              ],
-              ])),
+      ];
+      Widget recent({required bool showFile})=>Padding(
+        padding:EdgeInsets.fromLTRB(inset,2,inset,0),
+        child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(key:const Key('home-recent-heading'),children:[
+            Expanded(child:Text(s.t('آخر الملفات','Recent files'),maxLines:1,overflow:TextOverflow.ellipsis,
+              style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w800,fontSize:14))),
+            TextButton(onPressed:widget.onGoFiles,
+              style:TextButton.styleFrom(minimumSize:const Size(48,30),
+                padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),
+                tapTargetSize:MaterialTapTargetSize.shrinkWrap),
+              child:Text(s.t('عرض الكل','See all'),style:const TextStyle(fontSize:12))),
           ]),
-        ));
+          if(showFile)Container(key:const Key('home-recent-file'),
+            padding:const EdgeInsets.symmetric(horizontal:9,vertical:3),
+            decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),
+              border:Border.all(color:const Color(0xFFE3EAF4))),
+            child:Row(children:[
+              Container(width:34,height:34,alignment:Alignment.center,
+                decoration:BoxDecoration(color:const Color(0xFFFFEEF0),borderRadius:BorderRadius.circular(10)),
+                child:const Icon(Icons.picture_as_pdf_rounded,color:Color(0xFFCC3448),size:21)),
+              const SizedBox(width:8),
+              Expanded(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(latest?.filename??s.noFiles,maxLines:1,overflow:TextOverflow.ellipsis,
+                  style:const TextStyle(color:Brand.navy,fontSize:12,fontWeight:FontWeight.w700)),
+                if(latest!=null)Text('${latest.pageCount} ${s.pages} • ${s.subjectName(latest.subject)}',
+                  maxLines:1,overflow:TextOverflow.ellipsis,
+                  style:const TextStyle(color:Brand.muted,fontSize:10)),
+              ])),
+              IconButton(tooltip:latest!=null?s.t('مشاركة','Share'):s.t('ملفاتي','My PDFs'),
+                constraints:const BoxConstraints(minWidth:40,minHeight:40),
+                padding:EdgeInsets.zero,
+                icon:Icon(latest!=null?Icons.share_outlined:Icons.chevron_right_rounded,color:Brand.blue,size:20),
+                onPressed:latest==null?widget.onGoFiles:()=>SharingService(widget.store).share(latest,context).catchError((Object _){
+                  if(context.mounted)feedback(context,S(widget.store.settings.english).t(
+                    'تعذرت مشاركة الملف. حاول مرة أخرى.','Could not share the PDF. Please try again.'));
+                })),
+            ])),
+        ]));
+      // Let the capture header and news take their natural height; allocate
+      // only the remaining measured viewport to recent files. Never spread
+      // these sections apart or force the file row past the footer.
       return SizedBox(key:const Key('home-fit-canvas'),width:bounds.maxWidth,height:bounds.maxHeight,
-        child:needsAccessibilityScroll?SingleChildScrollView(child:content):content);
+        child:needsAccessibilityScroll?
+          SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,
+            children:[...top,recent(showFile:true)])):
+          Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            ...top,
+            Expanded(child:LayoutBuilder(builder:(context,remaining){
+              if(remaining.maxHeight<36)return const SizedBox.shrink();
+              return Align(alignment:Alignment.topCenter,child:recent(
+                showFile:remaining.maxHeight>=88));
+            })),
+          ]));
+
     });
   }
 }
