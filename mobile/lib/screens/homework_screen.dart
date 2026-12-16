@@ -28,7 +28,30 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   static const api=String.fromEnvironment('SCHOOLPDF_API_BASE',
     defaultValue:'https://sclpdf.50sols.com/api');
   final code=TextEditingController(),password=TextEditingController();
-  Timer? timer;
+  Timer? timer,_restoreDeadline;
+  Completer<String?>? _restoreResult;
+  void _cancelRestore(){
+    _restoreDeadline?.cancel();_restoreDeadline=null;
+    final pending=_restoreResult;_restoreResult=null;
+    if(pending!=null&&!pending.isCompleted)pending.complete(null);
+  }
+  Future<String?> _readRestoredSession()async{
+    _cancelRestore();
+    final pending=Completer<String?>();_restoreResult=pending;
+    final deadline=Timer(const Duration(seconds:5),(){
+      if(!pending.isCompleted)pending.completeError(TimeoutException('Session restore timed out'));
+    });
+    _restoreDeadline=deadline;
+    unawaited(secure.read(key:key).then<void>((value){
+      if(!pending.isCompleted)pending.complete(value);
+    },onError:(Object error,StackTrace stack){
+      if(!pending.isCompleted)pending.completeError(error,stack);
+    }));
+    try{return await pending.future;}finally{
+      deadline.cancel();
+      if(identical(_restoreResult,pending)){_restoreResult=null;_restoreDeadline=null;}
+    }
+  }
   String? token,error;
   bool busy=false,loading=true;
   bool _refreshing=false;
@@ -100,7 +123,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     if(state==AppLifecycleState.resumed&&widget.active&&token!=null)checkSession();
   }
   @override void dispose(){
-    WidgetsBinding.instance.removeObserver(this);timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);timer?.cancel();_cancelRestore();
     code.dispose();password.dispose();_quizScroll.dispose();super.dispose();
   }
   Future<Map<String,dynamic>> request(String path,{String method='GET',
@@ -142,8 +165,8 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Future<void> restore() async {
     final generation=_loginGeneration;
     try{
-      final saved=await secure.read(key:key).timeout(const Duration(seconds:5));
-      if(generation!=_loginGeneration)return;
+      final saved=await _readRestoredSession();
+      if(!mounted||generation!=_loginGeneration)return;
       token=saved;
       if(token!=null)await refresh();
     }catch(_){
