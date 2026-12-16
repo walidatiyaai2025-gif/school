@@ -25,7 +25,7 @@ import 'screens/public_practice_screen.dart';
 import 'core/practice_copy.dart';
 import 'services/pdf_reading_session.dart';
 import 'services/ads_service.dart';
-import 'widgets/footer_3d_icon.dart';
+import 'services/families_ad_policy.dart';
 import 'services/telemetry_service.dart';
 import 'services/store_update_service.dart';
 
@@ -56,6 +56,42 @@ class SchoolPdfApp extends StatefulWidget {
 class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver {
   int tab=0;
   bool _overlayFlowOpen = false;
+  bool _practiceFocus=false,_homeworkFocus=false,_permissionDialogOpen=false;
+  bool get _focus => (tab==2&&_homeworkFocus)||(tab==3&&_practiceFocus);
+  bool _requiresNotifications(int index)=>index==2||index==3;
+  bool _tabLocked(int index)=>_requiresNotifications(index)&&!widget.notifications.permissionGranted;
+
+  Future<void> _selectTab(int index) async {
+    if(!mounted)return;
+    if(!_tabLocked(index)){setState(()=>tab=index);return;}
+    if(_permissionDialogOpen)return;
+    final context=navKey.currentContext;
+    if(context==null)return;
+    _permissionDialogOpen=true;
+    final ar=S.activeLanguageCode=='ar';
+    try {
+      final enable=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+        icon:const Icon(Icons.notifications_active_outlined,color:Brand.blue,size:32),
+        title:Text(ar?'فعّل إشعارات الدراسة':'Enable study notifications'),
+        content:Text(ar?'تحتاج الواجبات والتدريبات إلى تفعيل الإشعارات لتصلك التذكيرات والنتائج. يمكنك متابعة استخدام أدوات PDF دون الإذن.':'Homework and Practice require notifications for reminders and results. You can continue using the PDF tools without granting permission.'),
+        actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(ar?'ليس الآن':'Not now')),
+          FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(ar?'تفعيل الإشعارات':'Enable notifications'))],
+      ));
+      if(enable!=true||!mounted)return;
+      var granted=false;
+      try {granted=await widget.notifications.requestPermission();}catch(_){/* Keep PDF tools available. */}
+      if(!mounted)return;
+      if(granted){setState(()=>tab=index);unawaited(TelemetryService.sync(widget.store,widget.notifications));}
+      else {
+        final c=navKey.currentContext;
+        if(c!=null)await showDialog<void>(context:c,builder:(d)=>AlertDialog(
+          title:Text(ar?'الإشعارات غير مفعلة':'Notifications remain disabled'),
+          content:Text(ar?'يمكنك تفعيلها من إعدادات الهاتف > التطبيقات > School PDF > الإشعارات، ثم العودة للتطبيق. أدوات PDF متاحة دائمًا.':'Enable notifications in device Settings > Apps > School PDF > Notifications, then return to the app. PDF tools remain available.'),
+          actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(ar?'حسنًا':'OK'))],
+        ));
+      }
+    } finally { _permissionDialogOpen=false; }
+  }
   StreamSubscription<String>? incomingSubscription;
   StreamSubscription<String>? studentAccessSubscription;
   String? pendingIncoming;
@@ -110,7 +146,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     // reader/settings page was pushed over the four-tab footer.
     navKey.currentState?.popUntil((route) => route.isFirst);
     // The Homework tab is index 2; do not modify the other three tabs.
-    setState(() { pendingStudentAccess=secret; tab=2; });
+    setState(() { pendingStudentAccess=secret; });
+    if(widget.store.settings.ready)unawaited(_selectTab(2));
   }
 
   void openIncoming(String path) {
@@ -178,8 +215,11 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       StoreUpdateService.check(navKey,english:widget.store.settings.english);
       widget.notifications.refreshPermissionStatus().then((_) {
         TelemetryService.sync(widget.store,widget.notifications);
-        if(mounted)setState((){});
-      }).catchError((Object _){});
+        if(mounted){
+          final blocked=_tabLocked(tab);
+          setState((){if(blocked)tab=0;});
+        }
+      }).catchError((Object _){if(mounted&&_requiresNotifications(tab))setState(()=>tab=0);});
     }
   }
   @override void dispose(){incomingSubscription?.cancel();studentAccessSubscription?.cancel();widget.store.removeListener(_updated);
@@ -205,9 +245,9 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       // Single native banner outside Navigator survives tabs and game routes.
       builder: (context, navigator) => Column(children: [
         Expanded(child: navigator ?? const SizedBox.shrink()),
-        if (store.settings.ready)
+        if (store.settings.ready && FamiliesAdPolicy.canRequestAds(store.settings.ageGroup))
           Offstage(
-            offstage: _overlayFlowOpen,
+            offstage: _overlayFlowOpen || _focus,
             child: SchoolBanner(
               key: const Key('persistent-school-banner'), store: store),
           ),
@@ -223,27 +263,30 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         onGoFiles:_openFiles,
         newsActive:tab==0,
         onNewsDestination:(destination) {
-          if (destination=='device_pdf') setState(()=>tab=1);
-          if (destination=='games') setState(()=>tab=4);
+          if (destination=='device_pdf') unawaited(_selectTab(1));
+          if (destination=='games') unawaited(_selectTab(4));
           if (destination=='teacher_signup') {
             launchUrl(Uri.parse('https://sclpdf.50sols.com/teacher/signup'),
               mode:LaunchMode.externalApplication).catchError((Object _) => false);
           }
         },
+        onOpenLearning:(index)=>unawaited(_selectTab(index)),
         onCaptureFlowChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
         }),
       DevicePdfBrowserScreen(english: widget.store.settings.english),
       HomeworkScreen(english: S.activeLanguageCode != 'ar',
-        notifications: widget.notifications, active: tab == 2,
-        accessToken: pendingStudentAccess,
+        notifications: widget.notifications, active: tab == 2 && !_tabLocked(2),
+        onFocusChanged:(active){if(mounted&&_homeworkFocus!=active)setState(()=>_homeworkFocus=active);},
+        accessToken: tab==2&&!_tabLocked(2)?pendingStudentAccess:null,
         onAccessTokenHandled: () {
           if (!mounted) return;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) setState(() => pendingStudentAccess=null);
           });
         }),
-      PublicPracticeScreen(locale:S.activeLanguageCode,active:tab==3),
+      PublicPracticeScreen(locale:S.activeLanguageCode,active:tab==3&&!_tabLocked(3),
+        onFocusChanged:(active){if(mounted&&_practiceFocus!=active)setState(()=>_practiceFocus=active);}),
       PlayScreen(store:widget.store,
         onInterstitialVisibilityChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
@@ -252,14 +295,14 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 48,
-        title: const Text('School PDF'),
+        title: Row(children:[const Logo(size:28),const SizedBox(width:8),Flexible(child:Text(_focus?(tab==2?(S.activeLanguageCode=='ar'?'الواجب':'Homework'):(S.activeLanguageCode=='ar'?'التدريب':'Practice')):'School PDF',overflow:TextOverflow.ellipsis))]),
         actions: [
           LanguageToggle(store: widget.store, notifications: widget.notifications),
           PopupMenuButton<String>(
             key: const Key('schoolpdf-header-more-menu'),
             position: PopupMenuPosition.under,
             offset: const Offset(0, 4),
-            icon: const Icon(Icons.more_vert_rounded),
+            icon: const Icon(Icons.account_circle_outlined),
             onSelected: (value) {
               if (value == 'files') _openFiles();
               if (value == 'settings') _openSettings();
@@ -288,24 +331,24 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         ],
       ),
       body:SafeArea(bottom:false,child:IndexedStack(index:tab,children:screens)),
-      bottomNavigationBar:Column(mainAxisSize:MainAxisSize.min,children:[
-        NavigationBar(height:76,backgroundColor:Colors.white,
+      bottomNavigationBar:_focus?null:Column(mainAxisSize:MainAxisSize.min,children:[
+        NavigationBar(height:64,backgroundColor:Colors.white,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          indicatorColor:const Color(0xFF14264D),
-          selectedIndex:tab,onDestinationSelected:(index)=>setState(()=>tab=index),
+          indicatorColor:const Color(0xFFE3EDFF),
+          selectedIndex:tab,onDestinationSelected:(index)=>unawaited(_selectTab(index)),
           destinations:[
-            NavigationDestination(icon:const Footer3DIcon(icon:Icons.home_outlined),
-              selectedIcon:const Footer3DIcon(icon:Icons.home_rounded,selected:true),label:s.home),
-            NavigationDestination(icon:const Footer3DIcon(icon:Icons.picture_as_pdf_outlined),
-              selectedIcon:const Footer3DIcon(icon:Icons.picture_as_pdf_rounded,selected:true),
+            NavigationDestination(icon:Icon(Icons.home_outlined,color:Brand.muted),
+              selectedIcon:Icon(Icons.home_rounded,color:Brand.blue),label:s.home),
+            NavigationDestination(icon:Icon(Icons.picture_as_pdf_outlined,color:Brand.muted),
+              selectedIcon:Icon(Icons.picture_as_pdf_rounded,color:Brand.blue),
               label:s.devicePdfs),
-            NavigationDestination(icon:const Footer3DIcon(icon:Icons.assignment_outlined),
-              selectedIcon:const Footer3DIcon(icon:Icons.assignment_rounded,selected:true),
+            NavigationDestination(icon:Icon(_tabLocked(2)?Icons.lock_outline:Icons.assignment_outlined,color:_tabLocked(2)?Brand.muted.withValues(alpha:.45):Brand.muted),
+              selectedIcon:Icon(Icons.assignment_rounded,color:Brand.blue),
               label:S.activeLanguageCode == 'ar' ? 'الواجبات' : 'Homework'),
-            NavigationDestination(icon:const Footer3DIcon(icon:Icons.school_outlined),
-              selectedIcon:const Footer3DIcon(icon:Icons.school_rounded,selected:true),label:PracticeCopy.label(S.activeLanguageCode)),
-            NavigationDestination(icon:const Footer3DIcon(icon:Icons.sports_esports_outlined),
-              selectedIcon:const Footer3DIcon(icon:Icons.sports_esports_rounded,selected:true),label:s.play),
+            NavigationDestination(icon:Icon(_tabLocked(3)?Icons.lock_outline:Icons.school_outlined,color:_tabLocked(3)?Brand.muted.withValues(alpha:.45):Brand.muted),
+              selectedIcon:Icon(Icons.school_rounded,color:Brand.blue),label:PracticeCopy.label(S.activeLanguageCode)),
+            NavigationDestination(icon:Icon(Icons.sports_esports_outlined,color:Brand.muted),
+              selectedIcon:Icon(Icons.sports_esports_rounded,color:Brand.blue),label:s.play),
           ]),
       ]),
     );
