@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 65
     env:
+      SCHOOLPDF_META_CLIENT_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_META_CLIENT_TOKEN || '' }}
       ADMOB_ANDROID_APP_ID: 'ca-app-pub-3218037275900725~8048418854'
       SCHOOLPDF_UPLOAD_KEYSTORE_B64: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_KEYSTORE_B64 || ''}}
       SCHOOLPDF_UPLOAD_STORE_PASSWORD: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD || ''}}
@@ -49,6 +50,14 @@ jobs:
           cp tool/gradle_repositories_init.gradle "$HOME/.gradle/init.d/schoolpdf-repos.gradle"
           flutter create --project-name school_pdf --platforms android --org com.fiftysols .
           python3 tool/patch_platforms.py
+          meta_enabled=false
+          if [ -n "${SCHOOLPDF_META_CLIENT_TOKEN:-}" ]; then meta_enabled=true; fi
+          echo "SCHOOLPDF_META_ENABLED=$meta_enabled" >> "$GITHUB_ENV"
+          echo "Meta build enabled: $meta_enabled (adult opt-in only)"
+          if [ "${GITHUB_REF}" = 'refs/heads/main' ] && [ "$meta_enabled" != true ]; then
+            echo '::error::Missing SCHOOLPDF_META_CLIENT_TOKEN for requested Meta release'
+            exit 1
+          fi
           # Flutter 3.47 supports Android API 24+; guard Android 7 and ARM32
           # against accidentally raising the minimum while shipping new builds.
           grep -Eq 'minSdk[[:space:]]*=[[:space:]]*24' android/app/build.gradle.kts
@@ -117,6 +126,7 @@ jobs:
             --build-name=1.1.12 --build-number=21 \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
             --dart-define=SCHOOLPDF_TEST_ADS=false \
+            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED="$SCHOOLPDF_META_ENABLED" \
             --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-3218037275900725/8379591348
       - name: Audit Families-safe Flutter source and resolved Google SDK
         working-directory: mobile
@@ -157,6 +167,7 @@ jobs:
           manifest="$(find build/app/intermediates/merged_manifests -type f -name AndroidManifest.xml | head -n 1)"
           test -n "$manifest" && test -s "$manifest"
           ! grep -q 'com.google.android.gms.permission.AD_ID' "$manifest"
+          python3 tool/verify_meta_manifest.py "$manifest"
           ! grep -Eq 'android.permission.(READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_MEDIA_VISUAL_USER_SELECTED|READ_EXTERNAL_STORAGE)' "$manifest"
       - name: Verify protected upload signature when configured
         if: env.SCHOOLPDF_RELEASE_SIGNED == 'true'
@@ -197,6 +208,7 @@ jobs:
             --build-name=1.1.12 --build-number=21 \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
             --dart-define=SCHOOLPDF_TEST_ADS=false \
+            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED="$SCHOOLPDF_META_ENABLED" \
             --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-3218037275900725/8379591348
           apk=build/app/outputs/flutter-apk/app-release.apk
           test -s "$apk"
@@ -260,6 +272,8 @@ jobs:
             'application_id':'com.fiftysols.schoolpdf','target_sdk':36,
             'type':'SIGNED_PLAY_UPLOAD_CANDIDATE' if signed else 'UNSIGNED_NOT_FOR_GOOGLE_PLAY',
             'production_ads':True,'families_safe_age_treatment':True,'ad_id_permission':False,
+             'meta_build_enabled':os.getenv('SCHOOLPDF_META_ENABLED')=='true',
+             'meta_live_attribution':'NOT_VERIFIED','portrait_requested':True,
             'runtime_families_and_data_safety_review':'REQUIRED_BEFORE_PUBLICATION',
             'play_upload_certificate_match':'REQUIRES_OWNER_VERIFICATION'
           },indent=2)+'\n')

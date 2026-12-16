@@ -4,16 +4,17 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../data/app_store.dart';
 import 'notifications_service.dart';
 
 /// Privacy-minimal anonymous install registry. Never sends name, grade, subjects,
-/// file names, PDF pages, image bytes or exact location. Opt-in adults only.
-/// No telemetry request at all unless the toggle is enabled.
+/// file names, PDF pages, image bytes or exact location. Analytics is adult-only.
+/// Service notifications require their own explicit consent and OS permission.
 class TelemetryService {
   static const api = String.fromEnvironment('SCHOOLPDF_API_BASE',
       defaultValue: 'https://sclpdf.50sols.com/api');
-  static const version = '1.1.7';
+  static Future<String> appVersion() async => (await PackageInfo.fromPlatform()).version;
   static bool _sending = false;
   static bool allowsAnalytics(String age, bool consent) => age == 'adult' && consent;
   static bool allowsPush({required bool osPermission, required bool connected,
@@ -78,7 +79,7 @@ class TelemetryService {
         return;
       }
       final fields = <String,dynamic>{
-        'app_version': version,
+        'app_version': await appVersion(),
         'locale': store.settings.english ? 'en' : 'ar',
         'analytics_consent': analytics,
         'adult_confirmed': analytics,

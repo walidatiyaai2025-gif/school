@@ -1,6 +1,7 @@
 import '../widgets/clean_3d_dialog.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../services/meta_attribution_service.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../core/brand.dart';
 import '../core/strings.dart';
@@ -144,6 +145,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // Stop analytics before unregistering so a resumed app cannot create
       // a fresh installation record during the deletion window.
       widget.store.settings.analyticsConsent = false;
+      widget.store.settings.metaAdsConsent = false;
+      widget.store.settings.serviceUpdatesConsent = false;
+      widget.store.settings.notifyUpdates = false;
       await widget.store.saveSettings();
       final serverDeleted = await TelemetryService.unregister();
       if (!serverDeleted && mounted) {
@@ -331,7 +335,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             DropdownMenuItem(value:'teen',child:Text(s.t('13-17','13-17'))),
             DropdownMenuItem(value:'adult',child:Text(s.t('18+','18+'))),
           ],onChanged:(v)async{if(v!=null){u.ageGroup=v;
-            if(v!='adult') u.analyticsConsent=false;
+            if(v!='adult') {u.analyticsConsent=false;u.metaAdsConsent=false;}
             await widget.store.saveSettings();
             await TelemetryService.sync(widget.store,widget.notifications);
             if(mounted)setState((){});}})),
@@ -342,13 +346,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onChanged:(v)async{u.analyticsConsent=v;await widget.store.saveSettings();
             await TelemetryService.sync(widget.store,widget.notifications);
             if(mounted)setState((){});}),
+        if(u.ageGroup=='adult' && MetaAttributionService.available) SwitchListTile.adaptive(
+          value:u.metaAdsConsent,
+          title:Text(s.t('قياس تثبيت التطبيق عبر Meta','Meta app install measurement')),
+          subtitle:Text(s.t('اختياري للبالغين؛ بيانات تقنية للإسناد فقط، بدون ملفات أو واجبات.','Optional adult consent; technical attribution data, no files or homework.')),
+          onChanged:(v)async{u.metaAdsConsent=v;await widget.store.saveSettings();if(mounted)setState((){});}),
         ListTile(leading:const Icon(Icons.privacy_tip_outlined),
           title:Text(s.t('سياسة الخصوصية','Privacy policy')),
           onTap:()=>launchUrl(Uri.https('sclpdf.50sols.com','/privacy',{'lang':widget.store.settings.english?'en':'ar'}),mode:LaunchMode.externalApplication)),
         ListTile(leading:const Icon(Icons.delete_outline),
           title:Text(s.t('حذف سجل الجهاز من الخادم','Delete server device record')),
           subtitle:Text(s.t('لا يحذف ملفات PDF من جهازك','Does not delete local PDFs')),
-          onTap:()async{u.analyticsConsent=false;u.notifyUpdates=false;
+          onTap:()async{u.analyticsConsent=false;u.metaAdsConsent=false;u.notifyUpdates=false;
             u.serviceUpdatesConsent=false;
             await widget.store.saveSettings();
             final deleted=await TelemetryService.unregister();if(mounted){setState((){});feedback(context,deleted?s.t('تم حذف سجل هذا الجهاز','Device record deleted'):s.t('لم يتصل بالخادم؛ سيتم إعادة محاولة الحذف عند التشغيل','Deletion pending; will retry on next launch'));}}),

@@ -23,6 +23,13 @@ manifest=root/'android/app/src/main/AndroidManifest.xml'
 if manifest.exists():
     x=manifest.read_text()
     x=x.replace('android:label="school_pdf"','android:label="School PDF"')
+    # Lock native launch orientation before Flutter initializes.
+    if 'android:screenOrientation="portrait"' not in x:
+        x,n=re.subn(r'(<activity\b[^>]*android:name="\.MainActivity")',r'\1 android:screenOrientation="portrait"',x,count=1)
+        if not n:
+            raise SystemExit('MainActivity portrait lock missing')
+    if 'android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY' not in x:
+        x=x.replace('</application>', '    <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />\n    </application>',1)
     # Mixed audience: deliberately omit Android Advertising ID permission.
     # This prevents AAID for child/unknown users even before age screening.
     # All AdMob requests use non-personalized, age-limited Google inventory.
@@ -63,6 +70,24 @@ if manifest.exists():
         x=x.replace('</application>',f'    {firebase_meta}\n    </application>',1)
     if 'com.google.android.gms.ads.APPLICATION_ID' not in x:
         x=x.replace('</application>',f'    {app_meta}\n    </application>',1)
+    # No SDK ContentProvider initialization: even AutoInitEnabled=false alone
+    # does not prevent the provider from executing SDK startup code.
+    if 'com.facebook.internal.FacebookInitProvider' not in x:
+        x=x.replace('</application>', '    <provider android:name="com.facebook.internal.FacebookInitProvider" android:authorities="com.fiftysols.schoolpdf.FacebookInitProvider" tools:node="remove" />\n    </application>',1)
+    for flag in ('AutoInitEnabled','AutoLogAppEventsEnabled','AdvertiserIDCollectionEnabled','AutoLogMetaDataEnabled','AutoLogProductImprovementEnabled'):
+        name='com.facebook.sdk.'+flag
+        if name not in x:
+            x=x.replace('</application>', f'    <meta-data android:name="{name}" android:value="false" />\n    </application>',1)
+    # Only the public app ID and public client token are embedded; never App Secret.
+    from xml.sax.saxutils import escape as meta_escape
+    token=os.environ.get('SCHOOLPDF_META_CLIENT_TOKEN','').strip()
+    resources=root/'android/app/src/main/res/values/schoolpdf_meta.xml'
+    resources.parent.mkdir(parents=True,exist_ok=True)
+    resources.write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+        '  <string name="schoolpdf_meta_app_id" translatable="false">1891359038946523</string>\n'
+        f'  <string name="schoolpdf_meta_client_token" translatable="false">{meta_escape(token)}</string>\n</resources>\n')
+    if 'com.facebook.sdk.ApplicationId' not in x:
+        x=x.replace('</application>', '    <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/schoolpdf_meta_app_id" />\n    <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/schoolpdf_meta_client_token" />\n    </application>',1)
     rcv='''<receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
             android:exported="false" />
         <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
@@ -158,6 +183,8 @@ if build.exists():
     # Fail closed if a Flutter template changed: no accidental debug-signed AAB.
     if 'getByName("schoolPdfUpload")' not in s:
         raise SystemExit('Release must not use the generated debug signing key')
+    if 'com.facebook.android:facebook-core:' not in s:
+        s+='\n\ndependencies { implementation("com.facebook.android:facebook-core:19.0.1") }\n'
     build.write_text(s)
 
 pbx=root/'ios/Runner.xcodeproj/project.pbxproj'
@@ -188,6 +215,9 @@ if info.exists():
     plist['UIBackgroundModes']=background
     # Defer Firebase Messaging token creation until the user enables notifications.
     plist['FirebaseMessagingAutoInitEnabled']=False
+    plist['UISupportedInterfaceOrientations']=['UIInterfaceOrientationPortrait']
+    plist['UISupportedInterfaceOrientations~ipad']=['UIInterfaceOrientationPortrait']
+    plist['UIRequiresFullScreen']=True
     plist.update({
         'NSCameraUsageDescription':'Capture homework pages and convert them to PDF.',
         'NSPhotoLibraryUsageDescription':'Select homework photos for PDF conversion.',
@@ -275,6 +305,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import com.facebook.FacebookSdk
+import com.facebook.appevents.AppEventsLogger
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.fiftysols.schoolpdf/open_document"
@@ -322,6 +354,33 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "com.fiftysols.schoolpdf/meta_attribution").setMethodCallHandler { call, result ->
+            if (call.method != "activate") {
+                result.notImplemented()
+            } else if (call.argument<Boolean>("adultConsent") != true ||
+                getString(R.string.schoolpdf_meta_client_token).isBlank()) {
+                result.success(false)
+            } else {
+                try {
+                    // SDK entry point is reached only after separate adult opt-in.
+                    // Do not turn on automatic logging or advertising ID collection.
+                    if (!FacebookSdk.isInitialized()) {
+                        FacebookSdk.sdkInitialize(applicationContext)
+                    }
+                    FacebookSdk.setAutoLogAppEventsEnabled(false)
+                    FacebookSdk.setAdvertiserIDCollectionEnabled(false)
+                    FacebookSdk.setLimitEventAndDataUsage(applicationContext, true)
+                    FacebookSdk.fullyInitialize()
+                    // The supported SDK activation path includes deduplicated install
+                    // reporting. Do not manufacture a custom MOBILE_APP_INSTALL event.
+                    AppEventsLogger.activateApp(application)
+                    result.success(true)
+                } catch (_: Exception) {
+                    result.success(false)
+                }
+            }
+        }
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
         channel?.setMethodCallHandler { call, result ->
             if (call.method == "initialDocument") {
