@@ -46,9 +46,15 @@ class PracticeCopy {
   "de":["Themen auswählen","Alle abwählen","Themen suchen","Keine passenden Themen","Anzahl der Fragen","Frage","Zuordnung","Reihenfolge","Funktion auswählen","← Zurück","Weiter →","Beenden und abgeben","Fortschritt","Speichern und verlassen","Themen ausgewählt","Frage melden","Was muss überprüft werden?","Falsche Antwort","Unklare Frage","Falsche Antwortoptionen","Anderes Problem","Meldung zur Prüfung gesendet.","Gefällt mir entfernen","Frage gefällt mir","Gemeldet","Richtige Antworten","Überprüfe deine Antworten"],
   "fil":["Pumili ng mga paksa","Alisin ang lahat ng pagpili","Maghanap ng mga paksa","Walang tugmang paksa","Bilang ng mga tanong","Tanong","Pagtutugma","Pagsasaayos","Pumili ng tungkulin","← Nakaraan","Susunod →","Tapusin at isumite","Pag-unlad","I-save at lumabas","napiling paksa","Iulat ang tanong","Ano ang kailangang suriin?","Maling sagot","Hindi malinaw na tanong","Maling pagpipilian","Ibang problema","Naipadala ang ulat para sa pagsusuri.","Alisin ang like","I-like ang tanong","Naiulat na","Mga tamang sagot","Suriin ang iyong mga sagot"],
  };
- static bool covers(String code,String key)=>code=='ar'||code=='en'||(_translations[code]?.length==keys.length&&keys.contains(key))||(_extraTranslations[code]?.length==_extraKeys.length&&_extraKeys.contains(key))||(_premiumTranslations[code]?.length==_premiumKeys.length&&_premiumKeys.contains(key));
+ static const _filterCopy=<String,List<String>>{
+  'id':['Semua','Hapus filter'],'hi':['सभी','फ़िल्टर हटाएँ'],'pt-BR':['Todos','Limpar filtros'],'es-419':['Todos','Borrar filtros'],'vi':['Tất cả','Xóa bộ lọc'],'bn':['সব','ফিল্টার মুছুন'],'tr':['Tümü','Filtreleri temizle'],'ur':['سب','فلٹر صاف کریں'],'th':['ทั้งหมด','ล้างตัวกรอง'],'fr':['Tous','Effacer les filtres'],'de':['Alle','Filter löschen'],'fil':['Lahat','I-clear ang mga filter']
+ };
+ static const _filterKeys=['All','Clear filters'];
+ static bool covers(String code,String key)=> (_filterCopy.containsKey(code)&&_filterKeys.contains(key))||code=='ar'||code=='en'||(_translations[code]?.length==keys.length&&keys.contains(key))||(_extraTranslations[code]?.length==_extraKeys.length&&_extraKeys.contains(key))||(_premiumTranslations[code]?.length==_premiumKeys.length&&_premiumKeys.contains(key));
  static String t(String code,String en,String ar){
   if(code=='ar')return ar;
+  final filter=_filterKeys.indexOf(en);
+  if(filter>=0&&_filterCopy.containsKey(code))return _filterCopy[code]![filter];
   final premium=_premiumKeys.indexOf(en), premiumValues=_premiumTranslations[code];
   if(premium>=0&&premiumValues!=null)return premiumValues[premium];
   final extra=_extraKeys.indexOf(en), extraValues=_extraTranslations[code];
