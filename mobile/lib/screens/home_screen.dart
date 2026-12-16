@@ -16,7 +16,8 @@ import 'review_screen.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key,required this.store,required this.scanner,
     required this.notifications,required this.onGoFiles,
-    this.onCaptureFlowChanged, this.onNewsDestination, this.newsActive = false});
+    this.onCaptureFlowChanged, this.onNewsDestination, this.onOpenLearning, this.newsActive = false});
+  final ValueChanged<int>? onOpenLearning;
   final AppStore store;final ScanEngine scanner;
   final NotificationService notifications;final VoidCallback onGoFiles;
   final ValueChanged<bool>? onCaptureFlowChanged;
@@ -306,12 +307,26 @@ class _HomeScreenState extends State<HomeScreen> {
       ]),
       if(picking)...[const SizedBox(height:4),const Center(child:SizedBox(
         width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)))],
-      if (!compact) ...[
-        const SizedBox(height: 10),
-        InfoBanner(text:s.t(
-          'بعد اختيار الصور، يمكنك تعديل زوايا الورقة وقص الخلفية وتحسين الوضوح قبل إنشاء PDF.',
-          'Adjust paper corners, remove the background and enhance text before saving your PDF.'),
-          icon:Icons.crop_rotate_rounded),
+      if(widget.onOpenLearning!=null)...[
+        const SizedBox(height:10),
+        SectionHeader(s.t('أدوات التعلم','Learning tools')),
+        for(final row in [
+          [(2,Icons.assignment_outlined,s.t('الواجبات','Homework'),Brand.blue,const Color(0xFFE8F0FF')),
+           (3,Icons.school_outlined,s.t('التدريبات','Practice'),Brand.green,const Color(0xFFE4F5EF'))],
+          [(1,Icons.picture_as_pdf_outlined,s.t('ملفاتي','My PDFs'),const Color(0xFFD05257),const Color(0xFFFCEBEC)),
+           (4,Icons.sports_esports_outlined,s.t('العب وتعلم','Play & Learn'),const Color(0xFF7957CB),const Color(0xFFF0EAFE'))],
+        ])Padding(padding:const EdgeInsets.only(bottom:6),child:Row(children:[
+          for(final item in row)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Material(
+            color:item.$5,borderRadius:BorderRadius.circular(10),child:InkWell(
+              borderRadius:BorderRadius.circular(10),onTap:()=>widget.onOpenLearning?.call(item.$1),
+              child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),child:Row(children:[
+                Icon(item.$2,color:item.$4,size:23),const SizedBox(width:6),
+                Expanded(child:Text(item.$3,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w700,fontSize:12))),
+                Icon(Icons.chevron_right,size:15,color:item.$4),
+              ])),
+            ),
+          ))),
+        ]))),
       ],
       SizedBox(height: compact ? 4 : 12),
       // On very short viewports the Files tab remains available; the
