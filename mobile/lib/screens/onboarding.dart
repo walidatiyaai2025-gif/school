@@ -81,6 +81,83 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       title:Text(title,style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w700)),
       subtitle:Text(subtitle,style:const TextStyle(fontSize:11,height:1.3,color:Brand.muted)));
 
+  Widget _feature(IconData icon,String label) => Expanded(child:Container(
+    padding:const EdgeInsets.symmetric(horizontal:4,vertical:8),
+    decoration:BoxDecoration(color:const Color(0x22FFFFFF),
+      borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0x33FFFFFF))),
+    child:Column(mainAxisSize:MainAxisSize.min,children:[
+      Icon(icon,color:const Color(0xFFBDEEFF),size:19),
+      const SizedBox(height:4),
+      Text(label,maxLines:2,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,
+        style:const TextStyle(color:Colors.white,fontSize:11,height:1.2,fontWeight:FontWeight.w600)),
+    ])));
+
+  Widget _hero(S s,String headline,double height) {
+    final expanded=height>=200;
+    final symbol=step==1?Icons.shield_outlined:Icons.notifications_active_outlined;
+    return Container(
+      key:const Key('onboarding-premium-hero'),
+      height:height,
+      clipBehavior:Clip.antiAlias,
+      decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),
+        gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+          colors:[Color(0xFF102D61),Color(0xFF1759B8),Color(0xFF2176E7)]),
+        boxShadow:const [BoxShadow(color:Color(0x282168E9),blurRadius:16,offset:Offset(0,6))]),
+      child:Stack(fit:StackFit.expand,children:[
+        const PositionedDirectional(end:-54,top:-70,child:_HeroOrbit(size:210)),
+        const PositionedDirectional(start:-44,bottom:-92,child:_HeroOrbit(size:190)),
+        Padding(padding:EdgeInsets.all(expanded?14:10),
+          child:expanded?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Row(children:[
+              const Logo(size:34),const SizedBox(width:9),
+              Expanded(child:Text(headline,maxLines:2,overflow:TextOverflow.ellipsis,
+                style:const TextStyle(color:Colors.white,fontSize:19,height:1.15,fontWeight:FontWeight.w800))),
+            ]),
+            const SizedBox(height:8),
+            Expanded(child:ExcludeSemantics(child:Row(children:[
+              Expanded(flex:5,child:step==0?
+                Image.asset('assets/branding/home_promo.webp',key:const Key('onboarding-feature-illustration'),
+                  fit:BoxFit.contain):
+                Center(child:Container(width:84,height:84,alignment:Alignment.center,
+                  decoration:BoxDecoration(color:const Color(0x22FFFFFF),
+                    borderRadius:BorderRadius.circular(25),border:Border.all(color:const Color(0x55FFFFFF))),
+                  child:Icon(symbol,color:Colors.white,size:48)))),
+              const SizedBox(width:8),
+              Expanded(flex:4,child:CustomPaint(
+                key:const Key('onboarding-feature-diagram'),
+                painter:_OnboardingDiagram(step:step),
+                child:const SizedBox.expand())),
+            ]))),
+            const SizedBox(height:8),
+            if(step==0)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              _feature(Icons.document_scanner_outlined,s.camera),
+              const SizedBox(width:5),
+              _feature(Icons.photo_library_outlined,s.gallery),
+              const SizedBox(width:5),
+              _feature(Icons.picture_as_pdf_outlined,s.share),
+            ])else if(step==1)
+              Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+                const Icon(Icons.lock_outline_rounded,color:Color(0xFFBDEEFF),size:18),
+                const SizedBox(width:7),
+                Flexible(child:Text(s.t('سياسة الخصوصية','Privacy policy'),maxLines:2,overflow:TextOverflow.ellipsis,
+                  style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w600))),
+              ])
+            else
+              Row(children:[
+                _feature(Icons.picture_as_pdf_outlined,s.pdfReadyBody),
+                const SizedBox(width:6),
+                _feature(Icons.notifications_outlined,s.reminderBody),
+              ]),
+          ]):Row(children:[
+            if(step==0)const Logo(size:42) else Icon(symbol,color:Colors.white,size:36),
+            const SizedBox(width:12),
+            Expanded(child:Text(headline,maxLines:3,overflow:TextOverflow.ellipsis,
+              style:const TextStyle(color:Colors.white,fontSize:18,height:1.2,fontWeight:FontWeight.w800))),
+          ])),
+      ]),
+    );
+  }
+
   @override Widget build(BuildContext context){
     final s=S(widget.store.settings.english);
     final headline=step==0?s.t('بياناتك مرة واحدة فقط','Your details, just once'):
@@ -112,29 +189,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             // safety escape for the keyboard, tiny screens and large text.
             Expanded(child:LayoutBuilder(builder:(context,bounds){
               final compact=bounds.maxHeight<500;
+              final textScale=MediaQuery.textScalerOf(context).scale(14)/14;
+              // Reserve space for actual form content. The illustration uses
+              // remaining height; the age screen is neutral, with no rewards.
+              final reserve=step==0?330.0:step==1?
+                (age=='adult'?(MetaAttributionService.available?340.0:245.0):148.0):220.0;
+              final heroHeight=(bounds.maxHeight-reserve*textScale)
+                .clamp(86.0,380.0).toDouble();
               return SingleChildScrollView(
                 key:const Key('onboarding-accessibility-fallback'),
                 physics:const ClampingScrollPhysics(),
                 keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,
                 child:ConstrainedBox(constraints:BoxConstraints(minHeight:bounds.maxHeight),
-                  child:Column(mainAxisAlignment:MainAxisAlignment.center,
+                  child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,
                     crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                    Container(key:const Key('onboarding-premium-hero'),
-                      padding:EdgeInsets.all(compact?10:16),
-                      decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),
-                        gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-                          colors:[Color(0xFF102D61),Color(0xFF1759B8),Color(0xFF2176E7)])),
-                      child:Row(children:[
-                        if(step==0)Logo(size:compact?42:54) else Container(
-                          width:compact?42:54,height:compact?42:54,
-                          decoration:BoxDecoration(color:Colors.white24,borderRadius:BorderRadius.circular(14)),
-                          child:Icon(step==1?Icons.shield_outlined:Icons.notifications_active_outlined,
-                            color:Colors.white,size:26)),
-                        const SizedBox(width:12),
-                        Expanded(child:Text(headline,style:TextStyle(color:Colors.white,
-                          fontSize:compact?17:21,height:1.2,fontWeight:FontWeight.w800))),
-                      ])),
-                    SizedBox(height:compact?10:16),
+                    _hero(s,headline,heroHeight),
+                    SizedBox(height:compact?8:12),
                     if(step==0)...[
                       _panel([
                         TextField(controller:name,textInputAction:TextInputAction.next,
@@ -226,4 +296,69 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ))),
     );
   }
+}
+
+class _HeroOrbit extends StatelessWidget {
+  const _HeroOrbit({required this.size});
+  final double size;
+  @override Widget build(BuildContext context)=>Container(width:size,height:size,
+    decoration:BoxDecoration(shape:BoxShape.circle,
+      color:const Color(0x0FFFFFFF),border:Border.all(color:const Color(0x22FFFFFF),width:2)));
+}
+
+/// Decorative feature illustration, not a chart of user statistics.
+/// The three variants show document workflow, privacy and notifications.
+class _OnboardingDiagram extends CustomPainter {
+  const _OnboardingDiagram({required this.step});
+  final int step;
+  @override void paint(Canvas canvas,Size size){
+    if(size.width<=0||size.height<=0)return;
+    final scale=(size.width/120 < size.height/110?size.width/120:size.height/110);
+    canvas.save();
+    canvas.translate((size.width-120*scale)/2,(size.height-110*scale)/2);
+    canvas.scale(scale);
+    final card=Paint()..color=const Color(0x26FFFFFF);
+    final line=Paint()..color=const Color(0x60FFFFFF)..style=PaintingStyle.stroke..strokeWidth=1.2;
+    final aqua=Paint()..color=const Color(0xFF82E8FF)..strokeWidth=2.5..strokeCap=StrokeCap.round;
+    final white=Paint()..color=Colors.white;
+    void panel(Rect r){
+      final rr=RRect.fromRectAndRadius(r,const Radius.circular(11));
+      canvas.drawRRect(rr,card);canvas.drawRRect(rr,line);
+    }
+    void stroke(double x,double y,double w){
+      canvas.drawLine(Offset(x,y),Offset(x+w,y),aqua);
+    }
+    if(step==0){
+      panel(const Rect.fromLTWH(8,6,104,98));
+      // An illustrative document, scan lines and conversion progress.
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(23,17,34,46),const Radius.circular(5)),white);
+      for(final y in [29.0,38.0,47.0]){
+        canvas.drawLine(Offset(29,y),Offset(50,y),Paint()..color=const Color(0xFF5C9DF0)..strokeWidth=2..strokeCap=StrokeCap.round);
+      }
+      canvas.drawLine(const Offset(63,39),const Offset(91,39),aqua);
+      canvas.drawLine(const Offset(91,39),const Offset(85,33),aqua);
+      canvas.drawLine(const Offset(91,39),const Offset(85,45),aqua);
+      for(var i=0;i<3;i++){
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(23+i*23,83-i*5,15,10+i*5),const Radius.circular(3)),
+          Paint()..color=[const Color(0xFF75BBFF),const Color(0xFF7CE5F6),Colors.white][i]);
+      }
+      stroke(23,73,66);
+    }else{
+      for(var i=0;i<3;i++){
+        final top=8.0+i*33;
+        panel(Rect.fromLTWH(8,top,104,27));
+        canvas.drawCircle(Offset(22,top+13),6,white);
+        stroke(36,top+10,47-i*5);
+        canvas.drawLine(Offset(36,top+17),Offset(66,top+17),line);
+        if(step==1){
+          canvas.drawLine(Offset(94,top+13),Offset(98,top+17),aqua);
+          canvas.drawLine(Offset(98,top+17),Offset(104,top+9),aqua);
+        }else{
+          canvas.drawCircle(Offset(100,top+13),3,aqua);
+        }
+      }
+    }
+    canvas.restore();
+  }
+  @override bool shouldRepaint(covariant _OnboardingDiagram oldDelegate)=>oldDelegate.step!=step;
 }
