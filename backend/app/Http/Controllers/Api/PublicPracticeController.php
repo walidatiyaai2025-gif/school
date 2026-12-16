@@ -58,14 +58,21 @@ final class PublicPracticeController
         $submitted=$attempt->submitted_at!==null;
         $answers=$submitted?json_decode($attempt->answers,true):[];
         $favorites=DB::table('public_practice_favorites')->where('student_id',$attempt->student_id)->pluck('question_id')->flip();
+        $items=DB::table('public_practice_items')->where('attempt_id',$attempt->id)->orderBy('sort_order')->get();
+        $ids=$items->pluck('question_id')->filter()->unique()->values();
+        $likes=DB::table('public_practice_likes')->where('student_id',$attempt->student_id)->whereIn('question_id',$ids)->pluck('question_id')->flip();
+        $reports=DB::table('public_practice_question_reports')->where('student_id',$attempt->student_id)->whereIn('question_id',$ids)->pluck('question_id')->flip();
         return ['id'=>$attempt->id,'total'=>(int)$attempt->total,'score'=>$submitted?(float)$attempt->score:null,
             'submitted_at'=>$attempt->submitted_at,'curriculum'=>json_decode($attempt->curriculum,true),
-            'questions'=>DB::table('public_practice_items')->where('attempt_id',$attempt->id)->orderBy('sort_order')->get()
-              ->map(function($q)use($submitted,$answers,$favorites){
+            'questions'=>$items
+              ->map(function($q)use($submitted,$answers,$favorites,$likes,$reports){
                 $out=['id'=>$q->id,'topic_id'=>$q->topic_id,'body'=>$q->body,'type'=>$q->type,
                     'options'=>json_decode($q->options,true),'points'=>(int)$q->points,'favorite'=>$q->question_id!==null&&$favorites->has($q->question_id)];
                 if($submitted)$out+=['answer'=>$answers[$q->id]??null,'correct_index'=>(int)$q->correct_index,
-                    'answer_key'=>json_decode($q->answer_key??'null',true),'earned'=>(float)$q->earned];
+                    'answer_key'=>json_decode($q->answer_key??'null',true),'earned'=>(float)$q->earned,
+                     'liked'=>$q->question_id!==null&&$likes->has($q->question_id),
+                     'reported'=>$q->question_id!==null&&$reports->has($q->question_id),
+                     'feedback_available'=>$q->question_id!==null];
                 return $out;
               })->all()];
     }
@@ -163,6 +170,38 @@ final class PublicPracticeController
             DB::table('public_practice_favorites')->where('student_id',$s->id)->where('question_id',$question)->delete();
         },3);
         return response()->json(['favorite'=>false]);
+    }
+    private function feedbackQuestion(object $student,int $item): int {
+        $locked=DB::table('public_practice_students')->where('id',$student->id)->lockForUpdate()->first();
+        abort_unless($locked&&$locked->token_hash===$student->token_hash,401);
+        $question=DB::table('public_practice_items as i')->join('public_practice_attempts as a','a.id','=','i.attempt_id')
+            ->where('a.student_id',$student->id)->whereNotNull('a.submitted_at')->where('i.id',$item)
+            ->whereNotNull('i.question_id')->value('i.question_id');
+        abort_unless($question,404);
+        abort_unless(DB::table('public_practice_questions')->where('id',$question)->exists(),404);
+        return (int)$question;
+    }
+    public function like(Request $r,int $item,PublicPracticeIdentity $identity){
+        $this->available();$s=$identity->current($r);$data=$r->validate(['liked'=>'required|boolean']);
+        DB::transaction(function()use($s,$item,$data){
+            $question=$this->feedbackQuestion($s,$item);
+            $key=['student_id'=>$s->id,'question_id'=>$question];
+            if($data['liked'])DB::table('public_practice_likes')->insertOrIgnore($key+['created_at'=>now(),'updated_at'=>now()]);
+            else DB::table('public_practice_likes')->where($key)->delete();
+        },3);
+        return response()->json(['liked'=>(bool)$data['liked']]);
+    }
+    public function reportQuestion(Request $r,int $item,PublicPracticeIdentity $identity){
+        $this->available();$s=$identity->current($r);
+        $data=$r->validate(['reason'=>'required|in:wrong_answer,unclear_question,wrong_options,other']);
+        DB::transaction(function()use($s,$item,$data){
+            $question=$this->feedbackQuestion($s,$item);
+            DB::table('public_practice_question_reports')->insertOrIgnore([
+                'student_id'=>$s->id,'question_id'=>$question,'reason'=>$data['reason'],
+                'created_at'=>now(),'updated_at'=>now(),
+            ]);
+        },3);
+        return response()->json(['reported'=>true]);
     }
     public function goal(Request $r,PublicPracticeIdentity $identity){
         $this->available();$s=$identity->current($r);

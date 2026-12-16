@@ -20,7 +20,7 @@ final class PublicPracticeAdminController
             'q'=>'nullable|string|max:120','topic_id'=>'nullable|integer|min:1',
             'topic_q'=>'nullable|string|max:120','type'=>'nullable|in:mcq,true_false,matching,ordering',
             'category'=>'nullable|string|max:120','tag'=>'nullable|string|max:120',
-            'published'=>'nullable|in:0,1','sort'=>'nullable|in:id,subject,topic,body,type,points,published',
+            'published'=>'nullable|in:0,1','feedback'=>'nullable|in:liked,reported','sort'=>'nullable|in:id,subject,topic,body,type,points,published,likes_count,reports_count',
             'direction'=>'nullable|in:asc,desc','topic_sort'=>'nullable|in:country,certificate,grade,term,subject,topic,published',
             'topic_direction'=>'nullable|in:asc,desc',
         ]);
@@ -34,7 +34,9 @@ final class PublicPracticeAdminController
         $topics=$topicQuery->orderBy($filter['topic_sort']??'country',$filter['topic_direction']??'asc')
             ->orderBy('id')->paginate(\App\Support\AdminGrid::size($r,'topics_page'),['*'],'topics_page')->withQueryString();
         $questions=DB::table('public_practice_questions as q')->join('public_practice_topics as t','t.id','=','q.topic_id')
-            ->select('q.*','t.country','t.certificate','t.grade','t.term','t.subject','t.topic');
+            ->select('q.*','t.country','t.certificate','t.grade','t.term','t.subject','t.topic')
+            ->selectSub(DB::table('public_practice_likes as l')->selectRaw('COUNT(*)')->whereColumn('l.question_id','q.id'),'likes_count')
+            ->selectSub(DB::table('public_practice_question_reports as r')->selectRaw('COUNT(*)')->whereColumn('r.question_id','q.id')->whereNull('r.resolved_at'),'reports_count');
         if(!empty($filter['q']))$questions->where(fn($q)=>$q->where('q.body','like','%'.$filter['q'].'%')->orWhere('q.category','like','%'.$filter['q'].'%')->orWhere('q.tags','like','%'.$filter['q'].'%'));
         if(!empty($filter['topic_id']))$questions->where('q.topic_id',$filter['topic_id']);
         foreach(PublicPracticeTopics::FIELDS as $field)if(!empty($filter[$field]))$questions->where('t.'.$field,$filter[$field]);
@@ -42,7 +44,10 @@ final class PublicPracticeAdminController
         if(isset($filter['tag']))$questions->whereJsonContains('q.tags',$filter['tag']);
         if(!empty($filter['type']))$questions->where('q.type',$filter['type']);
         if(isset($filter['published']))$questions->where('q.published',(int)$filter['published']);
-        $sort=$filter['sort']??'id';$column=in_array($sort,['subject','topic'],true)?'t.'.$sort:'q.'.$sort;
+        if(($filter['feedback']??null)==='liked')$questions->whereExists(fn($q)=>$q->selectRaw('1')->from('public_practice_likes as l')->whereColumn('l.question_id','q.id'));
+        if(($filter['feedback']??null)==='reported')$questions->whereExists(fn($q)=>$q->selectRaw('1')->from('public_practice_question_reports as r')->whereColumn('r.question_id','q.id')->whereNull('r.resolved_at'));
+        $sort=$filter['sort']??'id';
+        $column=in_array($sort,['likes_count','reports_count'],true)?$sort:(in_array($sort,['subject','topic'],true)?'t.'.$sort:'q.'.$sort);
         $questions=$questions->orderBy($column,$filter['direction']??'desc')->orderByDesc('q.id')
             ->paginate(\App\Support\AdminGrid::size($r,'questions_page'),['*'],'questions_page')->withQueryString();
         $options=[];
@@ -56,7 +61,20 @@ final class PublicPracticeAdminController
         }
         $options['tag']=array_keys($tags);sort($options['tag'],SORT_NATURAL|SORT_FLAG_CASE);
         $topicChoices=DB::table('public_practice_topics')->orderBy('subject')->orderBy('topic')->orderBy('id')->get(['id','country','certificate','grade','term','subject','topic']);
-        return view('admin.public-practice',compact('settings','topics','questions','options','topicChoices'));
+        $likedQuestions=DB::table('public_practice_likes')->distinct()->count('question_id');
+        $totalLikes=DB::table('public_practice_likes')->count();
+        $reportedQuestions=DB::table('public_practice_question_reports')->whereNull('resolved_at')->distinct()->count('question_id');
+        $reportReasons=DB::table('public_practice_question_reports')->whereNull('resolved_at')
+            ->whereIn('question_id',$questions->getCollection()->pluck('id'))
+            ->select('question_id','reason')->selectRaw('COUNT(*) as total')->groupBy('question_id','reason')->get()->groupBy('question_id');
+        return view('admin.public-practice',compact('settings','topics','questions','options','topicChoices','likedQuestions','totalLikes','reportedQuestions','reportReasons'));
+    }
+    public function resolveQuestionReports(Request $r,int $question)
+    {
+        abort_unless(DB::table('public_practice_questions')->where('id',$question)->exists(),404);
+        DB::table('public_practice_question_reports')->where('question_id',$question)->whereNull('resolved_at')
+            ->update(['resolved_at'=>now(),'updated_at'=>now()]);
+        return back()->with('ok','Question reports marked reviewed / تم تسجيل مراجعة بلاغات السؤال.');
     }
     public function bulkQuestions(Request $r)
     {

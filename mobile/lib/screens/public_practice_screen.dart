@@ -123,6 +123,31 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final r=await api.call("items/${q['id']}/favorite",method:'PUT',body:{'favorite':q['favorite']!=true});
   q['favorite']=r['favorite'];
  });
+ Future<void> toggleLike(Map q)=>run(()async{
+  final r=await api.call("items/${q['id']}/like",method:'PUT',body:{'liked':q['liked']!=true});
+  q['liked']=r['liked'];
+ });
+ Future<void> reportQuestion(Map q)async{
+  final reason=await showDialog<String>(context:context,builder:(c)=>AlertDialog(
+   title:Text(practiceText('Report a question','الإبلاغ عن سؤال')),
+   content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    Text(practiceText('What needs review?','ما الخطأ الذي يحتاج مراجعة؟')),
+    for(final entry in [
+     ('wrong_answer',practiceText('Incorrect answer','الإجابة الصحيحة خاطئة')),
+     ('unclear_question',practiceText('Unclear question','السؤال غير واضح')),
+     ('wrong_options',practiceText('Incorrect choices','الاختيارات غير صحيحة')),
+     ('other',practiceText('Other issue','خطأ آخر'))
+    ])OutlinedButton(onPressed:()=>Navigator.pop(c,entry.$1),child:Text(entry.$2))
+   ])),
+   actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(practiceText('Cancel','إلغاء')))]
+  ));
+  if(reason==null||!mounted)return;
+  await run(()async{
+   final r=await api.call("items/${q['id']}/report",method:'POST',body:{'reason':reason});
+   q['reported']=r['reported'];
+   if(mounted&&q['reported']==true)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(practiceText('Report sent for review.','تم إرسال البلاغ للمراجعة.'))));
+  });
+ }
  Future<void> removeFavorite(dynamic q)=>run(()async{
   await api.call("favorites/${q['id']}",method:'DELETE');
   final r=await api.call('favorites',query:{'page':'1'});
@@ -321,12 +346,54 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   if(value is List&&opts is List)return value.map((i)=>opts[i as int]).join(' → ');
   return '—';
  }
- List<Widget> resultWidgets()=>[
-  panel(Column(children:[const Icon(Icons.emoji_events_rounded,size:40,color:Color(0xFF1265E6)),Text('${practiceText('Score','النتيجة')}: ${attempt!['score']} / ${attempt!['total']}',style:Theme.of(context).textTheme.headlineSmall)])),
-  for(final q in attempt!['questions'] as List)ListTile(title:Text('${q['body']}'),subtitle:Text('${practiceText('Your answer','إجابتك')}: ${answerText(q,q['answer'])}\n${practiceText('Correct answer','الإجابة الصحيحة')}: ${answerText(q,q['answer_key']??q['correct_index'])}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text('${q['earned']}/${q['points']}'),favoriteButton(q as Map)])),
-  action(practiceText('Printable PDF','PDF للطباعة'),shareWorksheet),
-  action(practiceText('My achievement','تحصيلي الدراسي'),loadAchievement)
- ];
+ Widget reviewedQuestion(Map q,int number){
+  final correct=q['earned']!=null&&q['earned']==q['points'];
+  const good=Color(0xFF166534),bad=Color(0xFFB91C1C);
+  final options=q['options'],key=q['answer_key']??q['correct_index'];
+  final canFeedback=q['feedback_available']==true;
+  return panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Row(children:[
+    Icon(correct?Icons.check_circle:Icons.cancel_outlined,color:correct?good:bad),
+    const SizedBox(width:6),
+    Expanded(child:Text('${practiceText('Question','السؤال')} $number · ${q['earned']}/${q['points']}',style:TextStyle(color:correct?good:bad,fontWeight:FontWeight.w700))),
+   ]),
+   Wrap(alignment:WrapAlignment.end,children:[
+    favoriteButton(q),
+    if(canFeedback)IconButton(tooltip:q['liked']==true?practiceText('Remove like','إلغاء الإعجاب'):practiceText('Like question','أعجبني السؤال'),onPressed:busy?null:()=>toggleLike(q),icon:Icon(q['liked']==true?Icons.thumb_up:Icons.thumb_up_outlined,color:q['liked']==true?Brand.blue:null)),
+    if(canFeedback)IconButton(tooltip:q['reported']==true?practiceText('Reported','تم الإبلاغ'):practiceText('Report a question','الإبلاغ عن سؤال'),onPressed:busy||q['reported']==true?null:()=>reportQuestion(q),icon:Icon(q['reported']==true?Icons.flag:Icons.outlined_flag,color:q['reported']==true?bad:null))
+   ]),
+   Text('${q['body']}',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)),
+   const SizedBox(height:8),
+   if(options is List&&(q['type']=='mcq'||q['type']=='true_false'))...[
+    for(int i=0;i<options.length;i++)
+     Container(margin:const EdgeInsets.symmetric(vertical:3),padding:const EdgeInsets.all(10),decoration:BoxDecoration(
+      color:i==key?const Color(0xFFE1F5EB):i==q['answer']?const Color(0xFFFEE2E2):Theme.of(context).colorScheme.surface,
+      border:Border.all(color:i==key?good:i==q['answer']?bad:Theme.of(context).colorScheme.outlineVariant),borderRadius:BorderRadius.circular(8)),
+      child:Row(children:[
+       Icon(i==key?Icons.check_circle:i==q['answer']?Icons.cancel_outlined:Icons.radio_button_unchecked,color:i==key?good:i==q['answer']?bad:null),
+       const SizedBox(width:8),
+       Expanded(child:Text('${options[i]}',style:TextStyle(color:i==key?good:i==q['answer']?bad:null,fontWeight:i==key?FontWeight.w700:null)))
+      ]))
+   ],
+   const SizedBox(height:6),
+   Text('${practiceText('Your answer','إجابتك')}: ${answerText(q,q['answer'])}',style:TextStyle(color:correct?good:bad,fontWeight:FontWeight.w600)),
+   const SizedBox(height:4),
+   Container(width:double.infinity,padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:const Color(0xFFE1F5EB),borderRadius:BorderRadius.circular(8)),
+    child:Text('${practiceText('Correct answer','الإجابة الصحيحة')}: ${answerText(q,key)}',style:const TextStyle(color:good,fontWeight:FontWeight.w700))),
+   if(q['reported']==true)Padding(padding:const EdgeInsets.only(top:6),child:Text(practiceText('Report sent for review.','تم إرسال البلاغ للمراجعة.'),style:const TextStyle(color:bad))),
+  ]));
+ }
+ List<Widget> resultWidgets(){
+  final questions=attempt!['questions'] as List;
+  final correct=questions.where((q)=>q['earned']!=null&&q['earned']==q['points']).length;
+  return [
+   panel(Column(children:[const Icon(Icons.emoji_events_rounded,size:40,color:Color(0xFF1265E6)),Text('${practiceText('Score','النتيجة')}: ${attempt!['score']} / ${attempt!['total']}',style:Theme.of(context).textTheme.headlineSmall),Text('$correct / ${questions.length} ${practiceText('Correct answers','إجابات صحيحة')}',style:const TextStyle(color:Color(0xFF166534),fontWeight:FontWeight.w700))])),
+   Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(practiceText('Review your answers','راجع إجاباتك'),style:Theme.of(context).textTheme.titleLarge)),
+   for(int i=0;i<questions.length;i++)reviewedQuestion(questions[i] as Map,i+1),
+   action(practiceText('Printable PDF','PDF للطباعة'),shareWorksheet),
+   action(practiceText('My achievement','تحصيلي الدراسي'),loadAchievement)
+  ];
+ }
  bool get rtl=>widget.locale=='ar'||widget.locale=='ur';
  String pct(dynamic n)=>n==null?'—':'$n%';
  Future<void> shareWorksheet()=>run(()async{

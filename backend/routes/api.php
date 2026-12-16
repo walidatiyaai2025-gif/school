@@ -49,5 +49,7 @@ Route::middleware('installed')->prefix('v1/practice')->group(function(){
  Route::get('favorites',[$controller,'favorites'])->middleware('throttle:60,1,practice-favorites-read');
  Route::put('items/{item}/favorite',[$controller,'favorite'])->whereNumber('item')->middleware('throttle:60,1,practice-favorites-write');
  Route::delete('favorites/{question}',[$controller,'removeFavorite'])->whereNumber('question')->middleware('throttle:60,1,practice-favorites-write');
+ Route::put('items/{item}/like',[$controller,'like'])->whereNumber('item')->middleware('throttle:60,1,practice-likes');
+ Route::post('items/{item}/report',[$controller,'reportQuestion'])->whereNumber('item')->middleware('throttle:20,1,practice-question-reports');
  Route::put('goal',[$controller,'goal'])->middleware('throttle:15,1,practice-goal');
 });

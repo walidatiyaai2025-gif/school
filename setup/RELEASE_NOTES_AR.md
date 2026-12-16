@@ -339,3 +339,5 @@ All actual cPanel installation and Google Play acceptance remain separate owner 
 - رابط SSV لم يتغير: https://sclpdf.50sols.com/api/v1/ads/rewarded/ssv
 - ترقية WEB_VERSION من 1.1.10 إلى 1.1.11 عبر SchoolPDF-Update-v1.1.11.zip الموقّع؛ بدون إعادة تثبيت، مع الحفاظ على .env وقاعدة البيانات والمستخدمين والملفات المرفوعة وapp-ads.txt.
 - يجب اختبار Setup ZIP الجديد وUpdate ZIP نفسه ضد النسخة الإنتاجية الموقعة 1.1.10، ولا يُعتبر التحديث منشورًا على الاستضافة قبل تركيبه والتحقق الفعلي من Google AdMob.
+
+- مراجعة التدريب بعد التسليم: الإجابة الصحيحة بالأخضر والخاطئة بالأحمر، وإعجابات مستقلة وبلاغات مرتبطة بالسؤال مع عدادات وفلاتر ومراجعة البلاغات في لوحة الإدارة.

@@ -120,4 +120,45 @@ class PublicPracticeTest extends TestCase {
   $this->assertDatabaseMissing('public_practice_students',['id'=>$student]);
   $this->assertDatabaseMissing('public_practice_attempts',['student_id'=>$student]);
  }
+ public function test_submitted_question_feedback_is_idempotent_private_and_visible_to_admin(): void {
+  DB::table('public_practice_settings')->update(['enabled'=>true]);
+  [$student,$headers]=$this->identity('feedback@example.invalid');
+  [, $other]=$this->identity('feedback-other@example.invalid');
+  $topic=DB::table('public_practice_topics')->insertGetId(['path_hash'=>hash('sha256','feedback'),'country'=>'Kuwait','certificate'=>'British','grade'=>'7','term'=>'1','subject'=>'Science','topic'=>'Energy','published'=>true,'created_at'=>now(),'updated_at'=>now()]);
+  $question=DB::table('public_practice_questions')->insertGetId(['topic_id'=>$topic,'category'=>'Energy','tags'=>'[]','type'=>'mcq','body'=>'Choose B','options'=>'["A","B"]','correct_index'=>1,'points'=>2,'published'=>true,'created_at'=>now(),'updated_at'=>now()]);
+  $base='/api/v1/practice';
+  $payload=['request_id'=>(string)Str::uuid(),'topic_ids'=>[$topic],'count'=>1];
+  $a=$this->postJson($base.'/attempts',$payload,$headers)->assertOk()->assertJsonMissingPath('questions.0.correct_index')->json();
+  $item=$a['questions'][0]['id'];$like=$base.'/items/'.$item.'/like';$report=$base.'/items/'.$item.'/report';
+  $this->putJson($like,['liked'=>true],$headers)->assertNotFound();
+  $this->postJson($report,['reason'=>'wrong_answer'],$headers)->assertNotFound();
+  $this->postJson($base.'/attempts/'.$a['id'].'/submit',['answers'=>[$item=>0]],$headers)->assertOk()->assertJsonPath('questions.0.correct_index',1)->assertJsonPath('questions.0.liked',false);
+  $this->putJson($like,['liked'=>true],$other)->assertNotFound();
+  $this->postJson($report,['reason'=>'wrong_answer'],$other)->assertNotFound();
+  $this->postJson($report,['reason'=>'free text'],$headers)->assertUnprocessable();
+  for($i=0;$i<2;$i++){
+   $this->putJson($like,['liked'=>true],$headers)->assertOk()->assertJsonPath('liked',true);
+   $this->postJson($report,['reason'=>'wrong_answer'],$headers)->assertOk()->assertJsonPath('reported',true);
+  }
+  $this->assertDatabaseCount('public_practice_likes',1);
+  $this->assertDatabaseCount('public_practice_question_reports',1);
+  $this->getJson($base.'/attempts/'.$a['id'],$headers)->assertOk()->assertJsonPath('questions.0.liked',true)->assertJsonPath('questions.0.reported',true);
+  $this->putJson($like,['liked'=>false],$headers)->assertOk();
+  $this->assertDatabaseCount('public_practice_likes',0);
+  $this->putJson($like,['liked'=>true],$headers)->assertOk();
+  $this->post('/admin/practice/questions/'.$question.'/resolve-reports')->assertRedirect('/admin/login');
+  $admin=\App\Models\User::create(['name'=>'Admin','email'=>'feedback-admin@example.invalid','password'=>\Illuminate\Support\Facades\Hash::make('secret123'),'role'=>'super_admin','is_active'=>true]);
+  $response=$this->actingAs($admin)->get('/admin/practice?feedback=reported&sort=reports_count')->assertOk();
+  $this->assertSame(1,$response->viewData('likedQuestions'));
+  $this->assertSame(1,$response->viewData('reportedQuestions'));
+  $this->assertSame(1,(int)$response->viewData('questions')->items()[0]->likes_count);
+  $this->assertSame(1,(int)$response->viewData('questions')->items()[0]->reports_count);
+  $response->assertSee('Incorrect answer');
+  $this->post('/admin/practice/questions/'.$question.'/resolve-reports')->assertRedirect();
+  $this->assertSame(0,$this->get('/admin/practice?feedback=reported')->assertOk()->viewData('reportedQuestions'));
+  $this->deleteJson($base.'/me',[],$headers)->assertOk();
+  $this->assertDatabaseCount('public_practice_likes',0);
+  $this->assertDatabaseCount('public_practice_question_reports',0);
+ }
+
 }
