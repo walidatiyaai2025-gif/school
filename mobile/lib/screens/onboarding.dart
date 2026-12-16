@@ -339,7 +339,7 @@ class _OnboardingDiagram extends CustomPainter {
       canvas.drawLine(const Offset(91,39),const Offset(85,33),aqua);
       canvas.drawLine(const Offset(91,39),const Offset(85,45),aqua);
       for(var i=0;i<3;i++){
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(23+i*23,83-i*5,15,10+i*5),const Radius.circular(3)),
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(23.0+i*23,83.0-i*5,15,10.0+i*5),const Radius.circular(3)),
           Paint()..color=[const Color(0xFF75BBFF),const Color(0xFF7CE5F6),Colors.white][i]);
       }
       stroke(23,73,66);
@@ -348,7 +348,7 @@ class _OnboardingDiagram extends CustomPainter {
         final top=8.0+i*33;
         panel(Rect.fromLTWH(8,top,104,27));
         canvas.drawCircle(Offset(22,top+13),6,white);
-        stroke(36,top+10,47-i*5);
+        stroke(36,top+10,47.0-i*5);
         canvas.drawLine(Offset(36,top+17),Offset(66,top+17),line);
         if(step==1){
           canvas.drawLine(Offset(94,top+13),Offset(98,top+17),aqua);
