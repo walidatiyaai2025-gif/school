@@ -1,3 +1,9 @@
+# Dashboard 1.1.29 / Android 1.1.18 (build 27)
+
+- Canonical bilingual Kuwait curriculum labels and safe existing-topic migration; repair published-question visibility for the affected Grade 7 catalog without publishing draft questions.
+- Whole filtered subject practice, actual total question counts, compact editable curriculum path, discard unfinished practice without counting it, red resume, three progress KPI cards and simplified full-width home.
+- Dashboard 1.1.29 must be installed before the new Android app. Upgrade baseline: verified 1.1.28 Setup, signed ZIP and exact-head tests required.
+
 # Dashboard 1.1.28 / Android 1.1.17 (build 26)
 
 - فلاتر التدريب اختيارية ومستقلة، وعدد الأسئلة المنشورة الفعلي لكل موضوع، والبحث عبر جميع الصفحات.
