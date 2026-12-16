@@ -12,11 +12,14 @@ import '../data/models.dart';
 import '../services/notifications_service.dart';
 import '../widgets/brand_widgets.dart';
 import '../services/telemetry_service.dart';
+import '../services/public_practice_api.dart';
+import '../services/practice_draft_store.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key,required this.store,required this.notifications});
+  const SettingsScreen({super.key,required this.store,required this.notifications,this.onPracticeDeleted});
+  final VoidCallback? onPracticeDeleted;
   final AppStore store;final NotificationService notifications;
   @override State<SettingsScreen> createState()=>_SettingsScreenState();
 }
@@ -25,6 +28,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController name=TextEditingController(text:widget.store.settings.name);
   late final TextEditingController group=TextEditingController(text:widget.store.settings.schoolClass);
   @override void dispose(){name.dispose();group.dispose();super.dispose();}
+  bool _deletingPractice=false;
+  Future<void> _deletePractice() async {
+    if(_deletingPractice)return;
+    final s=S(widget.store.settings.english);
+    final confirm=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(
+      title:Text(s.t('حذف ملف التدريبات؟','Delete practice profile?')),
+      content:Text(s.t('سيُحذف ملف التدريبات ونتائجه المرتبطة نهائيًا. ملفات PDF لن تتأثر.','The practice profile and associated results will be permanently deleted. Your PDF files are unaffected.')),
+      actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:Text(s.cancel)),FilledButton(onPressed:()=>Navigator.pop(d,true),child:Text(s.t('حذف','Delete')))],
+    ));
+    if(confirm!=true||!mounted)return;
+    setState(()=>_deletingPractice=true);
+    try{
+      final api=PracticeApi();await api.restore();
+      if(api.token==null){if(mounted)feedback(context,s.t('لا توجد جلسة تدريبات على هذا الجهاز. تواصل مع الدعم إذا لزم الأمر.','No practice session on this device. Contact support if needed.'));return;}
+      final profile=await api.call('me');final id=(profile['id'] as num).toInt();
+      await api.call('me',method:'DELETE');
+      await api.clear();widget.onPracticeDeleted?.call();
+      await PracticeDraftStore().clearStudent(id);
+      if(mounted)feedback(context,s.t('تم حذف ملف التدريبات.','Practice profile deleted.'));
+    }catch(_){if(mounted)feedback(context,s.t('تعذر تأكيد الحذف الكامل. حاول مرة أخرى أو تواصل مع الدعم.','Could not confirm complete deletion. Retry or contact support.'));}
+    finally{if(mounted)setState(()=>_deletingPractice=false);}
+  }
   Future<void> _save() async {
     if(name.text.trim().isEmpty||group.text.trim().isEmpty){
       feedback(context,S(widget.store.settings.english).t('الاسم والفصل مطلوبان','Name and class are required'));return;
@@ -334,7 +359,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             DropdownMenuItem(value:'child',child:Text(s.t('أقل من 13','Under 13'))),
             DropdownMenuItem(value:'teen',child:Text(s.t('13-17','13-17'))),
             DropdownMenuItem(value:'adult',child:Text(s.t('18+','18+'))),
-          ],onChanged:(v)async{if(v!=null){u.ageGroup=v;
+          ],onChanged:(v)async{if(v!=null){u.ageGroup=v;u.ageScreenCompleted=true;
             if(v!='adult') {u.analyticsConsent=false;u.metaAdsConsent=false;}
             await widget.store.saveSettings();
             await TelemetryService.sync(widget.store,widget.notifications);
@@ -354,6 +379,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ListTile(leading:const Icon(Icons.privacy_tip_outlined),
           title:Text(s.t('سياسة الخصوصية','Privacy policy')),
           onTap:()=>launchUrl(Uri.https('sclpdf.50sols.com','/privacy',{'lang':widget.store.settings.english?'en':'ar'}),mode:LaunchMode.externalApplication)),
+        ListTile(leading:const Icon(Icons.delete_outline),
+          title:Text(s.t('حذف ملف التدريبات','Delete practice profile')),
+          subtitle:Text(s.t('متاح حتى في وضع PDF فقط','Available even in PDF-only mode')),
+          onTap:_deletingPractice?null:_deletePractice),
         ListTile(leading:const Icon(Icons.delete_outline),
           title:Text(s.t('حذف سجل الجهاز من الخادم','Delete server device record')),
           subtitle:Text(s.t('لا يحذف ملفات PDF من جهازك','Does not delete local PDFs')),
