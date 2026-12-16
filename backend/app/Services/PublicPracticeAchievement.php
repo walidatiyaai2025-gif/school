@@ -40,7 +40,20 @@ final class PublicPracticeAchievement
                 'percent'=>self::percentage((float)$a->score,(float)$a->total),
                 'submitted_at'=>$a->submitted_at,'curriculum'=>json_decode($a->curriculum,true),
             ]);
+        $ranked=$mastery->filter(fn($r)=>$r['questions']>=3)->sortBy('percent')->values();
+        $daily=(clone $base)->selectRaw('DATE(submitted_at) as day, COUNT(*) as attempts, SUM(score) as earned, SUM(total) as possible')
+            ->groupByRaw('DATE(submitted_at)')->orderByDesc('day')->limit(30)->get()->reverse()->values()
+            ->map(fn($r)=>['day'=>$r->day,'attempts'=>(int)$r->attempts,'percent'=>self::percentage((float)$r->earned,(float)$r->possible)]);
+        $correct=DB::table('public_practice_items as pi')->joinSub(self::latestItems($student),'latest',fn($j)=>$j->on('pi.id','=','latest.id'))
+            ->whereColumn('pi.earned','>=','pi.points')->count();
         return [
+            'fully_correct_questions'=>$correct,
+            'questions_to_review'=>(int)$mastery->sum('questions')-$correct,
+            'strengths'=>$ranked->filter(fn($r)=>$r['percent']>=80)->sortByDesc('percent')->values(),
+            'weaknesses'=>$ranked->filter(fn($r)=>$r['percent']<60)->values(),
+            'minimum_topic_sample'=>3,
+            'daily_trend'=>$daily,
+            'last_activity'=>$totals->last_at,
             'completed_attempts'=>(int)$totals->attempts,
             'attempt_average'=>self::percentage((float)$totals->earned,(float)$totals->possible),
             'unique_questions'=>(int)$mastery->sum('questions'),

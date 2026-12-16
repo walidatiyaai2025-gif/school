@@ -93,6 +93,27 @@ final class PublicPracticeAdminController
         $profile=DB::table('public_practice_students')->find($student)?:abort(404);
         $email=Crypt::decryptString($profile->email_encrypted);
         $report=$achievement->forStudent($student);
-        return response()->view('admin.public-practice-student',compact('email','report'))->header('Cache-Control','no-store, private');
+        return response()->view('admin.public-practice-student',compact('email','report','student'))->header('Cache-Control','no-store, private');
+    }
+    public function exportStudent(int $student,PublicPracticeAchievement $achievement)
+    {
+        abort_unless(DB::table('public_practice_students')->where('id',$student)->exists(),404);
+        $report=$achievement->forStudent($student);
+        return response()->streamDownload(function()use($report){
+            $out=fopen('php://output','w');
+            fwrite($out,"\xEF\xBB\xBF");
+            // Neutralize spreadsheet formulas even when user-authored curriculum text is exported.
+            $write=function(array $row)use($out){
+                $safe=array_map(fn($v)=>is_string($v)&&preg_match('/^[\s\p{Cf}]*[=+@-]/u',$v)?"'".$v:$v,$row);
+                fputcsv($out,$safe,',','"','');
+            };
+            $write(['Section','Country','Curriculum','Grade','Term','Subject','Topic','Questions','Earned','Possible','Percent','Date']);
+            foreach($report['topics'] as $t)$write(['Topic',$t['country'],$t['certificate'],$t['grade'],$t['term'],$t['subject'],$t['topic'],$t['questions'],$t['earned'],$t['possible'],$t['percent'],null]);
+            foreach($report['recent_attempts'] as $a){
+                $c=$a['curriculum'];
+                $write(['Attempt',$c['country']??null,$c['certificate']??null,$c['grade']??null,$c['term']??null,$c['subject']??null,null,null,$a['score'],$a['total'],$a['percent'],$a['submitted_at']]);
+            }
+            fclose($out);
+        },'SchoolPDF-Achievement-'.$student.'.csv',['Content-Type'=>'text/csv; charset=UTF-8','Cache-Control'=>'private, no-store']);
     }
 }

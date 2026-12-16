@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
+import '../services/homework_worksheet_pdf.dart';
 import '../core/practice_copy.dart';
 import '../services/public_practice_api.dart';
 import 'homework_screen.dart' show isCompleteHomeworkAnswer;
@@ -122,6 +124,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final q=(questions[index] as Map).cast<String,dynamic>(),id='${q['id']}',opts=q['options'],type=q['type'];
   final answer=answers[id];
   return [
+   action(t('Printable PDF','PDF للطباعة'),shareWorksheet),
    Text('${index+1} / ${questions.length}'),
    LinearProgressIndicator(value:(index+1)/questions.length),
    Padding(padding:const EdgeInsets.all(12),child:Text('${q['body']}',style:Theme.of(context).textTheme.titleLarge)),
@@ -156,8 +159,42 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  List<Widget> resultWidgets()=>[
   Text('${t('Score','النتيجة')}: ${attempt!['score']} / ${attempt!['total']}',style:Theme.of(context).textTheme.headlineSmall),
   for(final q in attempt!['questions'] as List)ListTile(title:Text('${q['body']}'),subtitle:Text('${t('Your answer','إجابتك')}: ${answerText(q,q['answer'])}\n${t('Correct answer','الإجابة الصحيحة')}: ${answerText(q,q['answer_key']??q['correct_index'])}'),trailing:Text('${q['earned']}/${q['points']}')),
+  action(t('Printable PDF','PDF للطباعة'),shareWorksheet),
   action(t('My achievement','تحصيلي الدراسي'),loadAchievement)
  ];
+ bool get rtl=>widget.locale=='ar'||widget.locale=='ur';
+ String pct(dynamic n)=>n==null?'—':'$n%';
+ Future<void> shareWorksheet()=>run(()async{
+  final a=attempt!;
+  final data={'title':t('Practice','اتدرب'),'subject_name':a['curriculum']?['subject'],'questions':a['questions']};
+  final bytes=await HomeworkWorksheetPdf.generate(data,english:!rtl,rightToLeft:rtl,heading:t('Printable practice','تدريب قابل للطباعة'),translate:t);
+  await Printing.sharePdf(bytes:bytes,filename:'SchoolPDF-Practice.pdf');
+ });
+ Future<void> shareAchievement()=>run(()async{
+  final a=achievement!;
+  final lines=<String>[
+   '${t('Completed attempts','المحاولات المكتملة')}: ${a['completed_attempts']}',
+   '${t('Average score','متوسط النتائج')}: ${pct(a['attempt_average'])}',
+   '${t('Mastery','الإتقان')}: ${pct(a['mastery'])}',
+   '${t('Unique questions','الأسئلة المختلفة')}: ${a['unique_questions']}',
+   '${t('Questions to review','أسئلة تحتاج مراجعة')}: ${a['questions_to_review']??0}',
+   t('Subjects','المواد'),
+   for(final r in a['subjects'] as List? ?? []) '${r['country']} / ${r['certificate']} / ${r['grade']} / ${r['term']} / ${r['subject']}: ${pct(r['percent'])}',
+   t('Topic mastery','إتقان الموضوعات'),
+   for(final r in a['topics'] as List? ?? []) '${r['subject']} / ${r['topic']}: ${pct(r['percent'])} (${r['questions']})',
+   t('Strengths','نقاط القوة'),
+   for(final r in a['strengths'] as List? ?? []) '${r['subject']} / ${r['topic']}: ${pct(r['percent'])}',
+   t('Review topics','موضوعات للمراجعة'),
+   for(final r in a['weaknesses'] as List? ?? []) '${r['subject']} / ${r['topic']}: ${pct(r['percent'])}',
+   t('Daily performance','تطور النتائج اليومي'),
+   for(final r in a['daily_trend'] as List? ?? []) '${r['day']}: ${pct(r['percent'])} (${r['attempts']})',
+   t('Attempt history','سجل المحاولات'),
+   for(final r in a['recent_attempts'] as List? ?? []) '${r['submitted_at']} / ${r['curriculum']?['subject']}: ${r['score']} / ${r['total']}',
+   t('Practice results are not official grades.','نتائج التدريب ليست درجات رسمية.'),
+  ];
+  final bytes=await HomeworkWorksheetPdf.generate({'title':t('My achievement','تحصيلي الدراسي')},english:!rtl,rightToLeft:rtl,heading:t('Achievement report','تقرير التحصيل'),reportLines:lines,translate:t);
+  await Printing.sharePdf(bytes:bytes,filename:'SchoolPDF-Achievement.pdf');
+ });
  List<Widget> achievementWidgets(){
   final a=achievement!;
   return [
@@ -167,6 +204,16 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    for(final s in (a['subjects'] as List? ?? []))ListTile(title:Text('${s['subject']}'),trailing:Text('${s['percent']}%')),
    Text(t('Topic mastery','إتقان الموضوعات'),style:Theme.of(context).textTheme.titleMedium),
    for(final s in (a['topics'] as List? ?? []))ListTile(title:Text('${s['subject']} / ${s['topic']}'),subtitle:LinearProgressIndicator(value:((double.tryParse('${s['percent']}')??0)/100).clamp(0.0,1.0).toDouble()),trailing:Text('${s['percent']}%')),
+   Text('${t('Questions to review','أسئلة تحتاج مراجعة')}: ${a['questions_to_review']??0}'),
+   Text(t('Topic insights need at least 3 unique questions.','تحليل الموضوع يحتاج ٣ أسئلة مختلفة على الأقل.')),
+   for(final section in [('strengths',t('Strengths','نقاط القوة')),('weaknesses',t('Review topics','موضوعات للمراجعة'))])...[
+    Text(section.$2,style:Theme.of(context).textTheme.titleMedium),
+    if((a[section.$1] as List? ?? []).isEmpty)Text(t('No matching topics or insufficient data','لا توجد موضوعات مطابقة أو البيانات غير كافية')),
+    for(final r in a[section.$1] as List? ?? [])ListTile(title:Text('${r['subject']} / ${r['topic']}'),trailing:Text(pct(r['percent'])))
+   ],
+   Text(t('Daily performance','تطور النتائج اليومي'),style:Theme.of(context).textTheme.titleMedium),
+   for(final r in a['daily_trend'] as List? ?? [])ListTile(title:Text('${r['day']}'),subtitle:LinearProgressIndicator(value:((double.tryParse('${r['percent']}')??0)/100).clamp(0.0,1.0).toDouble()),trailing:Text(pct(r['percent']))),
+   action(t('Achievement report PDF','تقرير التحصيل PDF'),shareAchievement),
    action(t('Attempt history','سجل المحاولات'),loadHistory)
   ];
  }
@@ -178,7 +225,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    if(confirm==true&&mounted)await run(()async{await api.call('me',method:'DELETE');await api.clear();account=null;attempt=null;achievement=null;history.clear();answers.clear();page='catalog';});
   },child:Text(t('Delete my practice data','حذف بيانات التدريبات')))
  ];
- @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(12),children:[
+ @override Widget build(BuildContext context)=>Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ListView(padding:const EdgeInsets.all(12),children:[
   Text(PracticeCopy.label(widget.locale),style:Theme.of(context).textTheme.headlineSmall),
   if(account!=null)Wrap(spacing:4,children:[
    TextButton(onPressed:busy?null:()=>setState(()=>page='catalog'),child:Text(t('Practice','اتدرب'))),
@@ -193,5 +240,5 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    'history'=>[for(final h in history)ListTile(title:Text('${h['created_at']}'),subtitle:Text('${h['score']??"—"} / ${h['total']}'),onTap:busy?null:()=>openAttempt(h['id'])),action(t('Load more','عرض المزيد'),()=>loadHistory(append:true))],
    _=>catalogWidgets()
   }
- ]);
+ ]));
 }

@@ -44,7 +44,10 @@ class PublicPracticeTest extends TestCase {
   $payload['request_id']=(string)Str::uuid();$payload['mode']='mistakes';
   $second=$this->postJson('/api/v1/practice/attempts',$payload,$headers)->assertOk()->json();
   $this->postJson('/api/v1/practice/attempts/'.$second['id'].'/submit',['answers'=>[$second['questions'][0]['id']=>1]],$headers)->assertOk()->assertJsonPath('score',2);
-  $this->getJson('/api/v1/practice/achievement',$headers)->assertOk()->assertJsonPath('mastery',100)->assertJsonPath('attempt_average',50)->assertJsonPath('unique_questions',1)->assertJsonPath('completed_attempts',2);
+  $this->getJson('/api/v1/practice/achievement',$headers)->assertOk()->assertJsonPath('mastery',100)->assertJsonPath('attempt_average',50)->assertJsonPath('unique_questions',1)->assertJsonPath('completed_attempts',2)->assertJsonPath('questions_to_review',0)->assertJsonPath('fully_correct_questions',1)->assertJsonCount(0,'strengths')->assertJsonCount(0,'weaknesses')->assertJsonCount(1,'daily_trend');
+  $this->get('/admin/practice/students/'.$student.'/export')->assertRedirect('/admin/login');
+  $admin=\App\Models\User::create(['name'=>'Admin','email'=>'admin@example.invalid','password'=>\Illuminate\Support\Facades\Hash::make('secret123'),'role'=>'super_admin','is_active'=>true]);
+  $this->actingAs($admin)->get('/admin/practice/students/'.$student.'/export')->assertOk()->assertDownload('SchoolPDF-Achievement-'.$student.'.csv');
   $this->deleteJson('/api/v1/practice/me',[],$headers)->assertOk();
   $this->assertDatabaseMissing('public_practice_students',['id'=>$student]);
   $this->assertDatabaseMissing('public_practice_attempts',['student_id'=>$student]);
