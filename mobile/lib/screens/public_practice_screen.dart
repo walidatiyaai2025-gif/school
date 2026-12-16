@@ -116,6 +116,8 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  int topicCount(dynamic v)=>int.tryParse('${v['question_count']}')??0;
  int get selectedCount=>allMatching?totalQuestions:options.where((v)=>selected.contains(v['id'])).fold<int>(0,(sum,v)=>sum+topicCount(v));
  List<int> get countChoices=>practiceQuestionChoices(selectedCount);
+ bool get hasSubject=>(filters['subject']??'').trim().isNotEmpty;
+ bool get canStartPractice=>available&&hasSubject&&selectedCount>0&&countChoices.contains(count);
  void syncCount(){
   final choices=countChoices;
   if(choices.isNotEmpty&&!choices.contains(count)){count=choices.where((v)=>v<=count).fold<int>(choices.first,(prev,v)=>v);}
@@ -129,14 +131,16 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final r=await api.call(wasChanging?'profile/email':'profile',method:wasChanging?'PUT':'POST',body:{'email':value,'device':api.device});
   await api.save(r['token'] as String);
   account=await api.call('me');changing=false;page='catalog';
-  if(!wasChanging&&selectedCount>0)await beginAttempt();
+  if(!wasChanging&&canStartPractice)await beginAttempt();
  });
  Future<void> start()=>run(()async{
+  if(!canStartPractice)return;
   if(attempt!=null&&attempt!['submitted_at']==null){page='quiz';return;}
   if(api.token==null){page='email';return;}
   await beginAttempt();
  });
  Future<void> beginAttempt()async{
+  if(!canStartPractice)return;
   requestId??=PracticeApi.uuid();
   attempt=await api.call('attempts',method:'POST',body:{'request_id':requestId,if(allMatching)...{'all_matching':true,'filters':filters,'search':topicSearch}else 'topic_ids':selected.toList(),'count':count,'mode':mode,'mixed_curriculum':true});
   requestId=null;answers.clear();index=0;page='quiz';
@@ -387,7 +391,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
       final twoColumns=bounds.maxWidth>=260&&MediaQuery.textScalerOf(context).scale(14)<=18;
       final width=twoColumns?(bounds.maxWidth-8)/2:bounds.maxWidth;
       return Wrap(spacing:8,runSpacing:10,children:[
-       for(final name in curriculumFields)SizedBox(
+       for(final name in const ['country','certificate','grade','subject','term'])SizedBox(
         width:width,child:curriculumFilter(name)),
        SizedBox(width:width,child:questionCountFilter()),
       ]);
@@ -657,7 +661,9 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    ])),
    if(topics)Material(color:Colors.white,elevation:3,child:Padding(padding:const EdgeInsets.fromLTRB(12,7,12,4),child:Column(mainAxisSize:MainAxisSize.min,children:[
     Text('${allMatching?totalTopics:selected.length} ${practiceText('topics selected','موضوع محدد')} · $selectedCount ${practiceText('questions','سؤال')}',style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w600,fontSize:12)),
-    action(practiceText('Start practice','ابدأ التدريب'),selectedCount==0||!countChoices.contains(count)?null:start),
+    if(!hasSubject)Text(practiceText('Choose a subject first','اختر المادة أولًا'),
+     textAlign:TextAlign.center,style:const TextStyle(color:Color(0xFFB91C1C),fontSize:12,fontWeight:FontWeight.w700)),
+    action(practiceText('Start practice','ابدأ التدريب'),canStartPractice?start:null),
    ]))),
    if(page=='quiz'&&attempt!=null&&(attempt!['questions'] as List).isNotEmpty)quizFooter(),
   ])));
