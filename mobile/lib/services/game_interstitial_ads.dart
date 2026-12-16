@@ -57,7 +57,7 @@ class GameInterstitialAds {
   }
 
   Future<void> preload() async {
-    if (_disposed || _ad != null || _loading || _showing) return;
+    if (!FamiliesAdPolicy.canRequestAds(ageGroup) || _disposed || _ad != null || _loading || _showing) return;
     _loading = true;
     try {
       final unit = await _approvedUnit();
@@ -115,7 +115,7 @@ class GameInterstitialAds {
   /// No ad is shown if not ready, on a closed route, or after approval revocation.
   /// True means the SDK actually showed the interstitial.
   Future<bool> showIfStillApproved({required bool Function() canShow}) async {
-    if (!isReady || !canShow()) return false;
+    if (!FamiliesAdPolicy.canRequestAds(ageGroup) || !isReady || !canShow()) return false;
     _showing = true;
     try {
       final currentUnit = await _approvedUnit();
