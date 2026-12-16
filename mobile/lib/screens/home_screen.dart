@@ -180,6 +180,31 @@ class _HomeScreenState extends State<HomeScreen> {
         images: files.map((x) => ScanPage(x.path)).toList())));
   }
 
+  Widget _learningTile(int index, IconData icon, String label, Color foreground, Color background) {
+    final locked = widget.isLearningLocked?.call(index) == true;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal:3),
+      child: Material(
+        color: locked ? const Color(0xFFF0F3F8) : background,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => widget.onOpenLearning?.call(index),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal:8, vertical:12),
+            child: Row(children:[
+              Icon(locked ? Icons.lock_outline : icon, color: locked ? Brand.muted : foreground, size:23),
+              const SizedBox(width:6),
+              Expanded(child: Text(label, maxLines:2, overflow:TextOverflow.ellipsis,
+                style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w700,fontSize:12))),
+              Icon(Icons.chevron_right,size:15,color:locked?Brand.muted:foreground),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override Widget build(BuildContext context){
     final s=S(widget.store.settings.english), u=widget.store.settings;
     final subjects=<String>{
@@ -311,23 +336,15 @@ class _HomeScreenState extends State<HomeScreen> {
       if(widget.onOpenLearning!=null)...[
         const SizedBox(height:10),
         SectionHeader(s.t('أدوات التعلم','Learning tools')),
-        for(final row in [
-          [(2,Icons.assignment_outlined,s.t('الواجبات','Homework'),Brand.blue,const Color(0xFFE8F0FF')),
-           (3,Icons.school_outlined,s.t('التدريبات','Practice'),Brand.green,const Color(0xFFE4F5EF'))],
-          [(1,Icons.picture_as_pdf_outlined,s.t('ملفاتي','My PDFs'),const Color(0xFFD05257),const Color(0xFFFCEBEC)),
-           (4,Icons.sports_esports_outlined,s.t('العب وتعلم','Play & Learn'),const Color(0xFF7957CB),const Color(0xFFF0EAFE'))],
-        ])Padding(padding:const EdgeInsets.only(bottom:6),child:Row(children:[
-          for(final item in row)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Material(
-            color:widget.isLearningLocked?.call(item.$1)==true?const Color(0xFFF0F3F8):item.$5,borderRadius:BorderRadius.circular(10),child:InkWell(
-              borderRadius:BorderRadius.circular(10),onTap:()=>widget.onOpenLearning?.call(item.$1),
-              child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),child:Row(children:[
-                Icon(widget.isLearningLocked?.call(item.$1)==true?Icons.lock_outline:item.$2,color:widget.isLearningLocked?.call(item.$1)==true?Brand.muted:item.$4,size:23),const SizedBox(width:6),
-                Expanded(child:Text(item.$3,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w700,fontSize:12))),
-                Icon(Icons.chevron_right,size:15,color:item.$4),
-              ])),
-            ),
-          ))),
-        ])),
+        Row(children:[
+          Expanded(child:_learningTile(2, Icons.assignment_outlined, s.t('الواجبات','Homework'), Brand.blue, const Color(0xFFE8F0FF))),
+          Expanded(child:_learningTile(3, Icons.school_outlined, s.t('التدريبات','Practice'), Brand.green, const Color(0xFFE4F5EF))),
+        ]),
+        const SizedBox(height:6),
+        Row(children:[
+          Expanded(child:_learningTile(1, Icons.picture_as_pdf_outlined, s.t('ملفاتي','My PDFs'), const Color(0xFFD05257), const Color(0xFFFCEBEC))),
+          Expanded(child:_learningTile(4, Icons.sports_esports_outlined, s.t('العب وتعلم','Play & Learn'), const Color(0xFF7957CB), const Color(0xFFF0EAFE))),
+        ]),
       ],
       SizedBox(height: compact ? 4 : 12),
       // On very short viewports the Files tab remains available; the
