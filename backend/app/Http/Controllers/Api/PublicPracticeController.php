@@ -21,7 +21,10 @@ final class PublicPracticeController
             ->whereExists(fn($q)=>$q->selectRaw('1')->from('public_practice_questions as q')->whereColumn('q.topic_id','t.id')->where('q.published',true));
         foreach($fields as $field) {
             if(!$r->filled($field)){
-                if($field==='topic')return response()->json(['level'=>'topic','items'=>$query->orderBy('t.topic')->orderBy('t.id')->paginate(100,['t.id','t.topic'])->items()]);
+                if($field==='topic'){
+                    $page=$query->orderBy('t.topic')->orderBy('t.id')->paginate(100,['t.id','t.topic']);
+                    return response()->json(['level'=>'topic','items'=>$page->items(),'has_more'=>$page->hasMorePages()]);
+                }
                 return response()->json(['level'=>$field,'items'=>$query->distinct()->orderBy('t.'.$field)->limit(500)->pluck('t.'.$field)]);
             }
             $data=$r->validate([$field=>'required|string|max:120']);
@@ -39,8 +42,10 @@ final class PublicPracticeController
     public function delete(Request $r,PublicPracticeIdentity $identity){
         $s=$identity->current($r);
         DB::transaction(function()use($s){
+            $locked=DB::table('public_practice_students')->where('id',$s->id)->lockForUpdate()->first();
+            abort_unless($locked && $locked->token_hash===$s->token_hash,401);
             DB::table('public_practice_email_challenges')->where('email_hash',$s->email_hash)->delete();
-            DB::table('public_practice_students')->where('id',$s->id)->where('token_hash',$s->token_hash)->delete();
+            DB::table('public_practice_students')->where('id',$s->id)->delete();
         });
         return response()->json(['deleted'=>true]);
     }
@@ -79,9 +84,7 @@ final class PublicPracticeController
                 throw ValidationException::withMessages(['topic_ids'=>'Select topics from one subject and curriculum.']);
             $query=DB::table('public_practice_questions')->whereIn('topic_id',$data['topic_ids'])->where('published',true);
             if(($data['mode']??'normal')==='mistakes') {
-                $latest=DB::table('public_practice_items as pi')->join('public_practice_attempts as pa','pa.id','=','pi.attempt_id')
-                    ->where('pa.student_id',$student->id)->whereNotNull('pa.submitted_at')->whereNotNull('pi.question_id')
-                    ->groupBy('pi.question_id')->selectRaw('MAX(pi.id) as id');
+                $latest=PublicPracticeAchievement::latestItems($student->id);
                 $query->whereIn('id',DB::table('public_practice_items')->whereIn('id',$latest)->whereColumn('earned','<','points')->select('question_id'));
             }
             $questions=$query->inRandomOrder()->limit($data['count'])->get();

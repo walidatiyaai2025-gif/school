@@ -81,7 +81,7 @@ final class PublicPracticeIdentity
         $result=DB::transaction(function()use($data,$device,$student,$token){
             $challenge=DB::table('public_practice_email_challenges')->where('id',$data['challenge'])->lockForUpdate()->first();
             if(!$challenge || $challenge->device_hash!==$device ||
-                (string)$challenge->student_id!==(string)$student?->id ||
+                (string)$challenge->student_id!==(string)($student?->id) ||
                 $challenge->attempts>=5 || now()->greaterThanOrEqualTo($challenge->expires_at))return null;
             if(!hash_equals($challenge->code_hash,self::digest('practice-otp:'.$challenge->id.':'.$data['code']))) {
                 DB::table('public_practice_email_challenges')->where('id',$challenge->id)->increment('attempts');

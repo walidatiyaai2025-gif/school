@@ -7,13 +7,27 @@ use Illuminate\Support\Facades\DB;
 /** Attempts measure activity; mastery uses each unique question's latest completed answer. */
 final class PublicPracticeAchievement
 {
+    public static function latestItems(int $student): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('public_practice_items as pi')
+            ->join('public_practice_attempts as pa','pa.id','=','pi.attempt_id')
+            ->where('pa.student_id',$student)->whereNotNull('pa.submitted_at')->whereNotNull('pi.question_id')
+            ->whereNotExists(function($q){
+                $q->selectRaw('1')->from('public_practice_items as ni')
+                  ->join('public_practice_attempts as na','na.id','=','ni.attempt_id')
+                  ->whereColumn('na.student_id','pa.student_id')->whereColumn('ni.question_id','pi.question_id')
+                  ->whereNotNull('na.submitted_at')->where(function($newer){
+                    $newer->whereColumn('na.submitted_at','>','pa.submitted_at')->orWhere(function($tie){
+                        $tie->whereColumn('na.submitted_at','pa.submitted_at')->whereColumn('na.id','>','pa.id');
+                    });
+                  });
+            })->select('pi.id');
+    }
     public function forStudent(int $student): array
     {
         $base=DB::table('public_practice_attempts')->where('student_id',$student)->whereNotNull('submitted_at');
         $totals=(clone $base)->selectRaw('COUNT(*) as attempts, COALESCE(SUM(score),0) as earned, COALESCE(SUM(total),0) as possible, MAX(submitted_at) as last_at')->first();
-        $latest=DB::table('public_practice_items as pi')->join('public_practice_attempts as pa','pa.id','=','pi.attempt_id')
-            ->where('pa.student_id',$student)->whereNotNull('pa.submitted_at')->whereNotNull('pi.question_id')
-            ->groupBy('pi.question_id')->selectRaw('MAX(pi.id) as id');
+        $latest=self::latestItems($student);
         $mastery=DB::table('public_practice_items as pi')->joinSub($latest,'latest',fn($join)=>$join->on('pi.id','=','latest.id'))
             ->join('public_practice_topics as t','t.id','=','pi.topic_id')
             ->select('t.id as topic_id','t.country','t.certificate','t.grade','t.term','t.subject','t.topic')

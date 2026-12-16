@@ -28,3 +28,19 @@ Route::middleware('installed')->prefix('v1/homework')->group(function(){
  Route::post('/notifications/token',[\App\Http\Controllers\Homework\StudentController::class,'apiPushToken'])->middleware('throttle:10,1');
  Route::post('/logout',[\App\Http\Controllers\Homework\StudentController::class,'apiLogout'])->middleware('throttle:20,1');
 });
+
+Route::middleware('installed')->prefix('v1/practice')->group(function(){
+ $controller=\App\Http\Controllers\Api\PublicPracticeController::class;
+ Route::get('catalog',[$controller,'catalog'])->middleware('throttle:60,1');
+ Route::post('email/request',[$controller,'requestCode'])->middleware('throttle:5,1');
+ Route::post('email/verify',[$controller,'verifyCode'])->middleware('throttle:10,1');
+ Route::post('email/change/request',[$controller,'requestChange'])->middleware('throttle:5,1');
+ Route::post('email/change/verify',[$controller,'verifyChange'])->middleware('throttle:10,1');
+ Route::get('me',[$controller,'me'])->middleware('throttle:60,1');
+ Route::delete('me',[$controller,'delete'])->middleware('throttle:5,1');
+ Route::get('attempts',[$controller,'history'])->middleware('throttle:60,1');
+ Route::post('attempts',[$controller,'start'])->middleware('throttle:15,1');
+ Route::get('attempts/{attempt}',[$controller,'show'])->whereNumber('attempt')->middleware('throttle:60,1');
+ Route::post('attempts/{attempt}/submit',[$controller,'submit'])->whereNumber('attempt')->middleware('throttle:15,1');
+ Route::get('achievement',[$controller,'achievement'])->middleware('throttle:30,1');
+});

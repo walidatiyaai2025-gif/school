@@ -20,6 +20,23 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
  Route::middleware('admin')->group(function(){
   Route::get('/',[DashboardController::class,'index'])->name('dashboard');
   Route::get('app-news',[\App\Http\Controllers\Admin\AppNewsController::class,'index'])->name('app-news.index');
+  Route::prefix('practice')->name('practice.')->group(function(){
+   $c=\App\Http\Controllers\Admin\PublicPracticeAdminController::class;
+   $i=\App\Http\Controllers\Admin\PublicPracticeImportController::class;
+   Route::get('/',[$c,'index'])->name('index');
+   Route::post('settings',[$c,'settings'])->name('settings');
+   Route::post('topics',[$c,'topic'])->name('topic');
+   Route::post('topics/{topic}/publish',[$c,'publishTopic'])->whereNumber('topic')->name('publish-topic');
+   Route::post('topics/{topic}/publish-all',[$c,'publishAll'])->whereNumber('topic')->name('publish-all');
+   Route::post('questions',[$c,'question'])->name('question');
+   Route::post('questions/{question}/publish',[$c,'publishQuestion'])->whereNumber('question')->name('publish-question');
+   Route::get('students',[$c,'students'])->name('students');
+   Route::get('students/{student}',[$c,'student'])->whereNumber('student')->name('student');
+   Route::get('import/template',[$i,'template'])->name('import.template');
+   Route::post('import/preview',[$i,'preview'])->middleware('throttle:5,1')->name('import.preview');
+   Route::get('import/review',[$i,'review'])->name('import.review');
+   Route::post('import/confirm',[$i,'confirm'])->middleware('throttle:5,1')->name('import.confirm');
+  });
   Route::post('app-news/settings',[\App\Http\Controllers\Admin\AppNewsController::class,'settings'])->name('app-news.settings');
   Route::post('app-news',[\App\Http\Controllers\Admin\AppNewsController::class,'save'])->name('app-news.create');
   Route::post('app-news/{news}',[\App\Http\Controllers\Admin\AppNewsController::class,'save'])->whereNumber('news')->name('app-news.update');
