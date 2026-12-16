@@ -185,19 +185,15 @@ class _HomeScreenState extends State<HomeScreen> {
       ...u.customSubjects,
     }.toList();
     final latest=widget.store.records.isEmpty?null:widget.store.records.first;
-    // Primary capture controls must remain visible above the navigation/ad
-    // allocation. Scale the compact fixed-width design as a unit rather than
-    // allowing an extra vertical ListView when an ad becomes eligible.
+    // Keep the home canvas at full viewport width. On short screens allow
+    // vertical scrolling instead of shrinking all controls and creating side gutters.
     return LayoutBuilder(builder:(context, bounds) {
       final compact = bounds.maxHeight < 580;
       final ultraCompact = bounds.maxHeight < 385;
-      return Align(alignment: Alignment.topCenter,
-        child: FittedBox(
+      return SingleChildScrollView(
           key: const Key('home-fit-canvas'),
-          alignment: Alignment.topCenter,
-          fit: BoxFit.scaleDown,
           child: SizedBox(width: bounds.maxWidth, child: Padding(
-            padding: EdgeInsets.fromLTRB(6, compact ? 5 : 11, 6, 9),
+            padding: EdgeInsets.fromLTRB(0, compact ? 5 : 11, 0, 9),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
 
       if (!compact) Row(children:[const Logo(size:46),const SizedBox(width:10),
@@ -349,7 +345,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ])),
             ]),
           )),
-        ),
       );
     });
   }
