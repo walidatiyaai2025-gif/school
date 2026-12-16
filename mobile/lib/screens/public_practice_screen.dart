@@ -65,6 +65,8 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  String level='country',page='catalog',mode='normal';
  String? error,requestId;
  bool initialized=false,busy=false,available=false,changing=false,moreTopics=false;
+ double? _loadProgress;
+ String? _loadDetail;
  int count=10,index=0,topicPage=1,historyPage=1;
  String practiceText(String en,String ar)=>PracticeCopy.t(widget.locale,en,ar);
  @override void initState(){super.initState();if(widget.active)initialize();}
@@ -72,7 +74,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  @override void dispose(){email.dispose();searchController.dispose();super.dispose();}
  Future<void> run(Future<void> Function() job)async{
   if(busy)return;
-  setState((){busy=true;error=null;});
+  setState((){busy=true;error=null;_loadProgress=null;_loadDetail=null;});
   try{await job();}catch(e){
    if(mounted){
     if(api.token==null&&account!=null){account=null;attempt=null;answers.clear();achievement=null;history=[];favorites=[];favoriteRequestId=null;page='catalog';initialized=false;available=false;mode='normal';}
@@ -85,7 +87,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     else if(message.contains('Session expired')){error=practiceText('Session expired. Open practice again.','انتهت الجلسة. افتح التدريبات مجددًا.');}
     else{error=practiceText('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.');}
    }
-  }finally{if(mounted)setState(()=>busy=false);}
+  }finally{if(mounted)setState((){busy=false;_loadProgress=null;_loadDetail=null;});}
  }
  Future<void> initialize()=>run(()async{
   await api.restore();
@@ -112,8 +114,10 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final m=nextMode??mode;
   final nextPage=append?topicPage+1:1;
   Future<Map<String,dynamic>> fetch(Map<String,String> scope,{int page=1,String querySearch=''})=>api.call('catalog',query:{...scope,'browse':'1','mode':m,'page':'$page',if(querySearch.isNotEmpty)'search':querySearch});
+  if(mounted)setState((){_loadProgress=0;_loadDetail=append?'0 / 1':'0 / 2';});
   final data=await fetch(f,page:nextPage,querySearch:search);
   if(data['facets'] is! Map)throw const FormatException('Request unavailable (404)');
+  if(!append&&mounted)setState((){_loadProgress=0.5;_loadDetail='1 / 2';});
   final nextFacets=append?facets:await loadPracticeCurriculumFacets(f,data,(scope)=>fetch(scope));
   final list=data['items'] as List;
   final newFilters=Map<String,String>.of(f);
@@ -1442,7 +1446,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final topics=page=='catalog'&&available&&level=='topic';
   final inQuiz=page=='quiz'&&attempt!=null&&(attempt!['questions'] as List).isNotEmpty;
   final inReview=page=='result'&&attempt!=null;
-  return LoadingPopup(active:widget.active&&busy,child:Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ColoredBox(color:Brand.bg,child:Column(children:[
+  return LoadingPopup(active:widget.active&&busy,progress:_loadProgress,detail:_loadDetail,child:Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ColoredBox(color:Brand.bg,child:Column(children:[
    if(inQuiz)quizHeader(),
    if(inReview)reviewHeader(),
    if(account!=null&&!inQuiz&&!inReview&&page!='quiz')practiceNavigation(),

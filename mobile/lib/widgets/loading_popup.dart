@@ -95,10 +95,10 @@ class LoadingPopupCard extends StatelessWidget {
               Center(child:SizedBox(width:106,height:106,child:Stack(alignment:Alignment.center,children:[
                 Container(width:104,height:104,decoration:const BoxDecoration(shape:BoxShape.circle,
                   gradient:LinearGradient(colors:[Color(0xFFF1F6FF),Color(0xFFE0EEFF)]))),
-                SizedBox(width:94,height:94,child:CircularProgressIndicator(
-                  value:value??(reduced?0.25:null),strokeWidth:6,color:Brand.blue,
+                if(value!=null||!reduced)SizedBox(width:94,height:94,child:CircularProgressIndicator(
+                  value:value,strokeWidth:6,color:Brand.blue,
                   backgroundColor:const Color(0xFFD6E4F6))),
-                if(value!=null)Text('${(value*100).round()}%',key:const Key('app-loading-percent'),
+                if(value!=null)Text('${(value*100).floor()}%',key:const Key('app-loading-percent'),
                   style:const TextStyle(color:Brand.navy,fontSize:26,fontWeight:FontWeight.w900))
                 else const Icon(Icons.hourglass_top_rounded,color:Brand.blue,size:32),
               ]))),

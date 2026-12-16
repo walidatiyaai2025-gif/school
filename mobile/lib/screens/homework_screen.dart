@@ -31,6 +31,8 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Timer? timer;
   String? token,error;
   bool busy=false,loading=true;
+  bool _refreshing=false;
+  int _refreshStep=0;
   int _loginGeneration=0;
   Map<String,dynamic>? me,detail;
   List<dynamic> assignments=[],notices=[];
@@ -190,15 +192,21 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
     }catch(_) { /* Notification delivery is optional. */ }
   }
   Future<void> refresh() async {
-    if(token==null)return;
-    final m=await request('/me');
-    final a=await request('/assignments');
-    final n=await request('/notifications');
-    if(mounted)setState((){
-      me=m;assignments=(a['assignments'] as List?)??[];
-      notices=(n['notices'] as List?)??[];
-    });
-    await registerNotifications();
+    if(token==null||_refreshing)return;
+    if(mounted)setState((){_refreshing=true;_refreshStep=0;});
+    try{
+      final m=await request('/me');
+      if(mounted)setState(()=>_refreshStep=1);
+      final a=await request('/assignments');
+      if(mounted)setState(()=>_refreshStep=2);
+      final n=await request('/notifications');
+      if(mounted)setState((){
+        me=m;assignments=(a['assignments'] as List?)??[];
+        notices=(n['notices'] as List?)??[];
+        _refreshStep=3;
+      });
+      await registerNotifications();
+    }finally{if(mounted)setState((){_refreshing=false;_refreshStep=0;});}
   }
   Future<void> signIn() async {
     if(busy)return;setState((){busy=true;error=null;});
@@ -731,7 +739,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   @override Widget build(BuildContext context){
     final focus=widget.active&&detail!=null;
     if(_reportedFocus!=focus){_reportedFocus=focus;WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&_reportedFocus==focus)widget.onFocusChanged?.call(focus);});}
-    return LoadingPopup(active:widget.active&&(busy||loading),child:Directionality(
+    return LoadingPopup(active:widget.active&&(busy||loading||_refreshing),progress:_refreshing?_refreshStep/4:null,detail:_refreshing?'$_refreshStep / 4':null,child:Directionality(
     textDirection:widget.english?TextDirection.ltr:TextDirection.rtl,
     child:Column(children:[
       if(error!=null)MaterialBanner(content:Text(error!),actions:[
