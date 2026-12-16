@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Drafts are scoped to the authenticated server student ID, never email or question-bank IDs.
-/// Only answer indices and the current position are stored. Server snapshots remain authoritative.
+/// Answer indices, position and local practice timing are stored. Server snapshots remain authoritative.
 class PracticeDraftStore {
   PracticeDraftStore({FlutterSecureStorage storage = const FlutterSecureStorage()})
       : _storage = storage;
@@ -13,6 +13,13 @@ class PracticeDraftStore {
   String _owner(int student)=>_prefix+student.toString()+'_';
   String _key(int student,int attempt)=>_owner(student)+attempt.toString();
   String _latest(int student)=>_owner(student)+'latest';
+  String _duration(int student,int attempt)=>'${_key(student,attempt)}_duration';
+  Future<void> saveDuration(int student,int attempt,int seconds)=>_serialize(()=>_storage.write(key:_duration(student,attempt),value:'$seconds'));
+  Future<int?> readDuration(int student,int attempt)async{
+    await _tail;
+    final seconds=int.tryParse(await _storage.read(key:_duration(student,attempt))??'');
+    return seconds!=null&&seconds>=0?seconds:null;
+  }
 
   Future<void> _serialize(Future<void> Function() task) {
     final next=_tail.then((_)=>task());
@@ -21,9 +28,9 @@ class PracticeDraftStore {
   }
 
   Future<void> save({required int student,required int attempt,required int position,
-      required Map<String,dynamic> answers}) {
+      required Map<String,dynamic> answers,int? startedAtMillis}) {
     // Encode before queuing so later UI edits cannot mutate a queued snapshot.
-    final data=jsonEncode({'student':student,'attempt':attempt,'position':position,'answers':answers});
+    final data=jsonEncode({'student':student,'attempt':attempt,'position':position,'answers':answers,if(startedAtMillis!=null)'started_at_millis':startedAtMillis});
     return _serialize(()async{
       await _storage.write(key:_key(student,attempt),value:data);
       await _storage.write(key:_latest(student),value:'$attempt');

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
@@ -8,6 +9,13 @@ import '../core/practice_copy.dart';
 import '../services/public_practice_api.dart';
 import '../services/practice_draft_store.dart';
 import 'homework_screen.dart' show isCompleteHomeworkAnswer;
+
+String practiceElapsedLabel(int seconds){
+ final safe=seconds<0?0:seconds;
+ final hours=safe~/3600,minutes=(safe~/60)%60,secs=safe%60;
+ final mm=minutes.toString().padLeft(2,'0'),ss=secs.toString().padLeft(2,'0');
+ return hours>0?'$hours:$mm:$ss':'$mm:$ss';
+}
 
 List<int> practiceQuestionChoices(int available){
  if(available<=0)return [];
@@ -28,7 +36,10 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  final email=TextEditingController();
  String topicSearch='';
  final searchController=TextEditingController();
- static const curriculumFields=['country','certificate','grade','term','subject'];
+ DateTime? practiceStartedAt;
+ int? completedDurationSeconds;
+ int get elapsedPracticeSeconds=>practiceStartedAt==null?0:DateTime.now().toUtc().difference(practiceStartedAt!).inSeconds.clamp(0,2147483647).toInt();
+ void resetPracticeClock(){practiceStartedAt=DateTime.now().toUtc();completedDurationSeconds=null;}
  Map<String,dynamic> facets={};
  int totalTopics=0,totalQuestions=0;
  bool allMatching=true;
@@ -168,13 +179,14 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   if(!canStartPractice)return;
   requestId??=PracticeApi.uuid();
   attempt=await api.call('attempts',method:'POST',body:{'request_id':requestId,if(allMatching)...{'all_matching':true,'filters':filters,'search':topicSearch}else 'topic_ids':selected.toList(),'count':count,'mode':mode,'mixed_curriculum':true});
-  requestId=null;answers.clear();index=0;page='quiz';
+  requestId=null;answers.clear();index=0;resetPracticeClock();page='quiz';
   await persistDraft();
  }
  Future<void> submit()=>run(()async{
   final student=studentId!,id=(attempt!['id'] as num).toInt();
   final questions=attempt!['questions'] as List;
   if(attempt!['submitted_at']!=null||!questions.every((q)=>isCompleteHomeworkAnswer(q,answers['${q['id']}'])))return;
+  final durationSeconds=elapsedPracticeSeconds;
   // Run the real submission concurrently with the minimum presentation time.
   // Never display a grade until the server acknowledges it.
   Object? failure;
@@ -185,7 +197,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     final result=await api.call('attempts/$id/submit',method:'POST',body:{'answers':answers});
     if(result['submitted_at']==null)throw const FormatException('Submission not acknowledged');
     // The server result is authoritative even if local cleanup must be retried.
-    try{await drafts.remove(student,id);}catch(_){debugPrint('Practice draft cleanup deferred');}
+    try{await drafts.saveDuration(student,id,durationSeconds);await drafts.remove(student,id);}catch(_){debugPrint('Practice draft cleanup deferred');}
     await minimum;
     return result;
    }catch(e){failure=e;return null;}
@@ -196,11 +208,11 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     context:context,barrierDismissible:false,
     builder:(dialogContext)=>Directionality(
      textDirection:rtl?TextDirection.rtl:TextDirection.ltr,
-     child:_PracticeGradingDialog(grading:grading,translate:practiceText)));
+     child:_PracticeGradingDialog(grading:grading,translate:practiceText,durationSeconds:durationSeconds)));
   }
   final result=await grading;
   if(result==null)throw failure??const FormatException('Submission not acknowledged');
-  if(mounted)setState((){attempt=result;page='result';reviewFilter='all';reviewPosition=0;});
+  if(mounted)setState((){attempt=result;completedDurationSeconds=durationSeconds;page='result';reviewFilter='all';reviewPosition=0;});
  });
  Future<void> loadFavorites({bool append=false})=>run(()async{
   final next=append?favoritePage+1:1;
@@ -254,7 +266,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   if(favoriteRequestTopic!=topic){favoriteRequestTopic=topic;favoriteRequestId=null;}
   favoriteRequestId??=PracticeApi.uuid();
   attempt=await api.call('attempts',method:'POST',body:{'request_id':favoriteRequestId,'topic_ids':[topic],'count':favoriteCount,'mode':'favorites'});
-  favoriteRequestId=null;answers.clear();index=0;page='quiz';await persistDraft();
+  favoriteRequestId=null;answers.clear();index=0;resetPracticeClock();page='quiz';await persistDraft();
  });
  Future<void> editGoal(int current)async{
   var target=current;
@@ -381,7 +393,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  Future<void> persistDraft({int? position}) async{
   final student=studentId,a=attempt;
   if(student==null||a==null||a['submitted_at']!=null)return;
-  await drafts.save(student:student,attempt:(a['id'] as num).toInt(),position:position??index,answers:answers);
+  await drafts.save(student:student,attempt:(a['id'] as num).toInt(),position:position??index,answers:answers,startedAtMillis:practiceStartedAt?.millisecondsSinceEpoch);
  }
  Future<void> editDraft(VoidCallback edit)=>run(()async{
   edit();await persistDraft();
@@ -402,10 +414,13 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final student=studentId!;
   final data=await api.call('attempts/$id');
   final saved=await drafts.read(student,id);
-  attempt=data;answers.clear();index=0;
+  attempt=data;answers.clear();index=0;practiceStartedAt=null;completedDurationSeconds=null;
   if(data['submitted_at']!=null){
+   completedDurationSeconds=await drafts.readDuration(student,id);
    page='result';reviewFilter='all';reviewPosition=0;await drafts.remove(student,id);return;
   }
+  final started=saved?['started_at_millis'];
+  practiceStartedAt=started is int&&started>0&&started<=DateTime.now().millisecondsSinceEpoch?DateTime.fromMillisecondsSinceEpoch(started,isUtc:true):DateTime.now().toUtc();
   final questions=data['questions'] as List;
   if(saved!=null&&questions.isNotEmpty){
    answers.addAll(PracticeDraftStore.validAnswers(questions,saved['answers'] as Map));
@@ -656,6 +671,8 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
      Text('$answered/${questions.length}',style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w800)),
      const SizedBox(width:4),
      const Icon(Icons.check_circle_outline_rounded,color:Color(0xFF9FF5C6),size:16),
+     const SizedBox(width:10),
+     _PracticeElapsedClock(startedAt:practiceStartedAt,label:practiceText('Time elapsed','الوقت المستغرق')),
     ])),
    ]));
  }
@@ -771,7 +788,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
      Text('${q['body']}',style:const TextStyle(color:Brand.navy,fontSize:17,height:1.45,fontWeight:FontWeight.w700)),
      const SizedBox(height:12),
      if(choices)...[
-      for(int i=0;i<(options as List).length;i++)...[
+      for(int i=0;i<options.length;i++)...[
        Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(
         color:i==key?const Color(0xFFE8F7EF):i==chosen?const Color(0xFFFFEEEE):const Color(0xFFF6F8FC),
         border:Border.all(color:i==key?const Color(0xFF83CFA5):i==chosen?const Color(0xFFE5A3A3):const Color(0xFFE0E8F4)),
@@ -794,7 +811,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
         ])),
        const SizedBox(height:6),
       ],
-      if(chosen is! int||chosen<0||chosen>=(options as List).length)
+      if(chosen is! int||chosen<0||chosen>=options.length)
        answerBlock(practiceText('Your answer','إجابتك'),answerText(q,chosen),bad,const Color(0xFFFFEEEE),Icons.info_outline_rounded),
      ]else...[
       answerBlock(practiceText('Your answer','إجابتك'),answerText(q,chosen),correct?good:bad,
@@ -840,6 +857,10 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
        const SizedBox(height:6),
        Text('$correct / ${questions.length} ${practiceText('Correct answers','إجابات صحيحة')}',
         style:const TextStyle(color:Color(0xFFBDF6D5),fontSize:12,fontWeight:FontWeight.w600)),
+       if(completedDurationSeconds!=null)...[
+        const SizedBox(height:4),
+        Text('${practiceText('Time elapsed','الوقت المستغرق')}: ${practiceElapsedLabel(completedDurationSeconds!)}',style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w700)),
+       ],
       ])),
      ])),
     ])),
@@ -950,7 +971,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   padding:const EdgeInsets.symmetric(horizontal:8,vertical:10),
   decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),
    border:Border.all(color:const Color(0xFFE0E8F4))),
-  child:Column(mainAxisSize:MainAxisSize.min,children:[
+  child:Column(mainAxisAlignment:MainAxisAlignment.center,mainAxisSize:MainAxisSize.min,children:[
    Container(width:34,height:34,alignment:Alignment.center,decoration:BoxDecoration(color:surface,borderRadius:BorderRadius.circular(10)),
     child:Icon(icon,color:color,size:20)),
    const SizedBox(height:6),
@@ -1115,14 +1136,14 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   return [
    achievementHero(a),
    const SizedBox(height:8),
-   Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     for(final item in [
      (practiceText('Completed','المكتمل'),'${a['completed_attempts']??0}',Icons.task_alt_rounded,const Color(0xFF1756B2),const Color(0xFFEAF2FF)),
      (practiceText('Unique questions','الأسئلة المختلفة'),'${a['unique_questions']??0}',Icons.quiz_outlined,const Color(0xFF166534),const Color(0xFFE7F5ED)),
      (practiceText('Questions to review','أسئلة للمراجعة'),'${a['questions_to_review']??0}',Icons.replay_rounded,const Color(0xFF92400E),const Color(0xFFFFF4DC)),
     ])Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),
      child:progressMetric(item.$1,item.$2,item.$3,item.$4,item.$5))),
-   ]),
+   ])),
    const SizedBox(height:8),
    Container(key:const Key('practice-progress-tabs'),padding:const EdgeInsets.all(4),
     decoration:BoxDecoration(color:const Color(0xFFE9EFF8),borderRadius:BorderRadius.circular(13)),
@@ -1449,7 +1470,8 @@ class _PracticeStartButton extends StatelessWidget {
 
 /// The countdown represents presentation time, not a fabricated server status.
 class _PracticeGradingDialog extends StatelessWidget {
- const _PracticeGradingDialog({required this.grading,required this.translate});
+ const _PracticeGradingDialog({required this.grading,required this.translate,required this.durationSeconds});
+ final int durationSeconds;
  final Future<Map<String,dynamic>?> grading;
  final String Function(String,String) translate;
  @override Widget build(BuildContext context){
@@ -1557,6 +1579,12 @@ class _PracticeGradingDialog extends StatelessWidget {
     Expanded(child:_metric(Icons.replay_rounded,'${questions.length-correct}',translate('Questions to review','أسئلة للمراجعة'),const Color(0xFF92400E),const Color(0xFFFFF4DC))),
    ]),
    const SizedBox(height:12),
+   Container(width:double.infinity,padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:const Color(0xFFEDF4FF),borderRadius:BorderRadius.circular(12)),
+    child:Row(children:[const Icon(Icons.timer_outlined,color:Brand.blue,size:22),const SizedBox(width:8),
+     Expanded(child:Text(translate('Time elapsed','الوقت المستغرق'),style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w700))),
+     Text(practiceElapsedLabel(durationSeconds),key:const Key('practice-completion-duration'),style:const TextStyle(color:Brand.blue,fontSize:19,fontWeight:FontWeight.w800)),
+    ])),
+   const SizedBox(height:10),
    FilledButton.icon(
     style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(48),backgroundColor:const Color(0xFF1756B2),
      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
@@ -1574,4 +1602,30 @@ class _PracticeGradingDialog extends StatelessWidget {
    Text(value,style:TextStyle(color:color,fontSize:21,fontWeight:FontWeight.w900)),
    Text(label,textAlign:TextAlign.center,style:TextStyle(color:color,fontSize:12,fontWeight:FontWeight.w600)),
   ]));
+}
+
+
+/// Only this small clock widget rebuilds once per second.
+class _PracticeElapsedClock extends StatefulWidget {
+ const _PracticeElapsedClock({required this.startedAt,required this.label});
+ final DateTime? startedAt;
+ final String label;
+ @override State<_PracticeElapsedClock> createState()=>_PracticeElapsedClockState();
+}
+class _PracticeElapsedClockState extends State<_PracticeElapsedClock>{
+ Timer? _ticker;
+ @override void initState(){
+  super.initState();
+  _ticker=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState((){});});
+ }
+ @override void dispose(){_ticker?.cancel();super.dispose();}
+ @override Widget build(BuildContext context){
+  final started=widget.startedAt;
+  final text=practiceElapsedLabel(started==null?0:DateTime.now().toUtc().difference(started).inSeconds);
+  return Tooltip(message:widget.label,child:Row(mainAxisSize:MainAxisSize.min,children:[
+   const Icon(Icons.timer_outlined,size:16,color:Colors.white),
+   const SizedBox(width:4),
+   Text(text,key:const Key('practice-elapsed-clock'),style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w800)),
+  ]));
+ }
 }
