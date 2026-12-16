@@ -44,7 +44,7 @@ $media = [
 </form>
 </div>
 
-<div class="card" style="border:2px solid #c6dcfa;background:#f7fbff">
+<div data-admin-tabs="marketing" data-default-panel="editor"><div class="card" data-admin-panel="media" data-tab-ar="الوسائط" data-tab-en="Media" style="border:2px solid #c6dcfa;background:#f7fbff">
 <h2>🖼️ {{ $mediaUI['upload'] }}</h2>
 <p class="muted">{{ $mediaUI['hint'] }}. {{ $mediaUI['draft_note'] }}</p>
 <form method="post" action="{{ route('admin.marketing.media.upload') }}" enctype="multipart/form-data">
@@ -163,4 +163,4 @@ value="{{ old('gallery_alt.'.$key, $sections['gallery_alt'][$key] ?? $uploaded->
 </div>
 </div>
 <p class="muted">Google Play: {{ config('marketing.store_url') }} · <a href="{{ url('/sitemap.xml') }}" target="_blank" rel="noopener">Sitemap.xml</a></p>
-</x-shell>
+</div></x-shell>

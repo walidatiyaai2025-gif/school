@@ -5,8 +5,8 @@
 </div>
 @if(session('status'))<p class="ok">{{ session('status') }}</p>@endif
 @if($errors->any())<p class="error">{{ $errors->first() }}</p>@endif
-<div class="grid">
-  <section class="card">
+<div data-admin-tabs="firebase">
+  <section class="card" data-admin-panel="connection" data-tab-ar="حالة الاتصال" data-tab-en="Connection">
     <h2>حالة الاتصال</h2>
     @if($settings)
       <p class="ok">تم حفظ حساب الخدمة بشكل مشفر ✓</p>
@@ -21,7 +21,7 @@
       <p class="error">لم يتم رفع حساب خدمة Firebase من لوحة الإدارة.</p>
     @endif
   </section>
-  <section class="card">
+  <section class="card" data-admin-panel="connect" data-tab-ar="الربط" data-tab-en="Connect">
     <h2>ربط Firebase بدون cPanel</h2>
     <p>Firebase Console → Project Settings → Service Accounts → Generate New Private Key. ارفع ملف JSON هنا مباشرة؛ سيتم فحصه ثم تشفيره على خادم الموقع.</p>
     <form action="{{ route('admin.firebase.save') }}" method="post" enctype="multipart/form-data">
@@ -32,9 +32,8 @@
       <button>تحقق من الحساب واحفظه بأمان</button>
     </form>
   </section>
-</div>
 @if($settings)
-<section class="card">
+<section class="card" data-admin-panel="remove" data-tab-ar="إزالة الربط" data-tab-en="Remove connection">
   <h2>إزالة إعدادات Firebase المخزنة في لوحة الإدارة</h2>
   <p class="muted">يمكنك استبدال المفتاح برفع JSON جديد. الإزالة توقف الاعتماد على المفتاح المخزن، لكنها لا تغير إعدادات الاستضافة القديمة إن وُجدت.</p>
   <form action="{{ route('admin.firebase.remove') }}" method="post" onsubmit="return confirm('إزالة بيانات اعتماد Firebase المخزنة؟')">
@@ -43,4 +42,4 @@
   </form>
 </section>
 @endif
-</x-shell>
+</div></x-shell>

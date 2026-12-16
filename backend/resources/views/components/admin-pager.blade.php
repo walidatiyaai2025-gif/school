@@ -20,7 +20,7 @@
  <li class="page-item {{ $paginator->onFirstPage()?'disabled':'' }}">
  @if($paginator->onFirstPage())<span class="page-link" aria-disabled="true">‹</span>@else<a class="page-link" href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Previous">‹</a>@endif</li>
  @if($paginator instanceof \Illuminate\Pagination\LengthAwarePaginator)
- @php $pages=array_unique(array_merge([1],range(max(1,$paginator->currentPage()-2),min($paginator->lastPage(),max(1,$paginator->currentPage()+2))),[$paginator->lastPage()]));sort($pages);$previous=0; @endphp
+ @php $center=min($paginator->lastPage(),max(1,$paginator->currentPage()));$pages=array_unique(array_merge([1],range(max(1,$center-2),min($paginator->lastPage(),$center+2)),[$paginator->lastPage()]));sort($pages);$previous=0; @endphp
  @foreach($pages as $number)
  @if($number>$previous+1)<li class="page-item disabled"><span class="page-link">…</span></li>@endif
  <li class="page-item {{ $number===$paginator->currentPage()?'active':'' }}">@if($number===$paginator->currentPage())<span class="page-link" aria-current="page">{{ $number }}</span>@else<a class="page-link" href="{{ $paginator->url($number) }}">{{ $number }}</a>@endif</li>
