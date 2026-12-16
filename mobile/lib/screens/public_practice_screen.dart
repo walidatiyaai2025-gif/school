@@ -47,6 +47,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  bool showTopicDetails=false;
  String reviewFilter='all';
  String progressTab='overview';
+ String? masterySubject;
  int reviewPosition=0;
  final expandedFilters=<String>{};
  bool? _reportedFocus;
@@ -380,7 +381,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   ];
  }
  Future<void> loadAchievement()=>run(()async{
-  achievement=await api.call('achievement');progressTab='overview';page='achievement';
+  achievement=await api.call('achievement');progressTab='overview';masterySubject=null;page='achievement';
  });
  Future<void> loadHistory({bool append=false})=>run(()async{
   final next=append?historyPage+1:1;
@@ -1129,6 +1130,48 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    ],
   ]));
  }
+ List<Widget> topicMasteryWidgets(List topics,Map<String,dynamic> report){
+  final names=topics.map((row)=>row['subject']?.toString()??'')
+   .where((name)=>name.trim().isNotEmpty).toSet().toList()
+   ..sort((a,b)=>a.toLowerCase().compareTo(b.toLowerCase()));
+  final subject=names.contains(masterySubject)?masterySubject:null;
+  final matching=subject==null?<dynamic>[]:topics.where((row)=>row['subject']?.toString()==subject).toList();
+  return [
+   panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    progressTitle(practiceText('Topic mastery','إتقان الموضوعات'),Icons.menu_book_outlined),
+    const SizedBox(height:10),
+    DropdownButtonFormField<String>(
+     key:ValueKey('practice-mastery-subject:${subject??""}:${names.join("|")}'),
+     initialValue:subject,isExpanded:true,
+     decoration:practiceField(practiceText('Subject','المادة'),icon:Icons.school_outlined),
+     hint:Text(practiceText('Choose a subject first','اختر المادة أولًا'),maxLines:1,overflow:TextOverflow.ellipsis),
+     items:[for(final name in names)DropdownMenuItem(value:name,child:Text(name,maxLines:1,overflow:TextOverflow.ellipsis))],
+     onChanged:busy||names.isEmpty?null:(value)=>setState(()=>masterySubject=value)),
+    if(subject!=null)...[
+     const SizedBox(height:10),
+     Row(children:[
+      const Icon(Icons.menu_book_outlined,color:Brand.blue,size:18),
+      const SizedBox(width:6),
+      Expanded(child:Text('${matching.length} ${practiceText('Topics','الموضوعات')}',style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w700))),
+     ]),
+    ],
+    if(names.isEmpty)progressEmpty(),
+    if(subject==null&&names.isNotEmpty)Padding(padding:const EdgeInsets.only(top:12,bottom:2),
+     child:Text(practiceText('Choose a subject first','اختر المادة أولًا'),style:const TextStyle(color:Brand.muted,fontSize:12),textAlign:TextAlign.center)),
+   ])),
+   if(subject!=null)...[
+    panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     Text("${practiceText('Minimum unique questions','الحد الأدنى للأسئلة الفريدة')}: ${report['minimum_topic_sample']}",
+      style:const TextStyle(color:Brand.muted,fontSize:12)),
+     const SizedBox(height:6),
+     for(int i=0;i<matching.length;i++)...[
+      if(i>0)const Divider(height:1,color:Color(0xFFE8EDF5)),
+      masteryRow(matching[i],topic:true),
+     ],
+    ])),
+   ],
+  ];
+ }
  List<Widget> achievementWidgets(){
   final a=achievement!;
   final goal=a['daily_goal'] as Map?;
@@ -1173,11 +1216,8 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     masteryPanel(practiceText('Review topics','موضوعات للمراجعة'),Icons.replay_rounded,weaknesses,topic:true),
    ]else if(progressTab=='subjects')
     masteryPanel(practiceText('Subjects','المواد'),Icons.school_outlined,subjects,topic:false)
-   else if(progressTab=='topics')...[
-    panel(Text("${practiceText('Minimum unique questions','الحد الأدنى للأسئلة الفريدة')}: ${a['minimum_topic_sample']}",
-     style:const TextStyle(color:Brand.muted,fontSize:12))),
-    masteryPanel(practiceText('Topic mastery','إتقان الموضوعات'),Icons.menu_book_outlined,topics,topic:true),
-   ]else dailyChart(daily),
+   else if(progressTab=='topics')...topicMasteryWidgets(topics,a)
+   else dailyChart(daily),
    const SizedBox(height:4),
    Row(children:[
     Expanded(child:OutlinedButton.icon(onPressed:busy?null:shareAchievement,
