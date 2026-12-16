@@ -32,12 +32,14 @@ final class PublicPracticeController
         }
         return response()->json(['level'=>'topic','items'=>$query->limit(100)->get(['t.id','t.topic'])]);
     }
+    public function deviceProfile(Request $r,PublicPracticeIdentity $identity){return response()->json($identity->deviceProfile($r));}
+    public function changeDeviceEmail(Request $r,PublicPracticeIdentity $identity){return response()->json($identity->deviceProfile($r,true));}
     public function requestCode(Request $r,PublicPracticeIdentity $identity){return response()->json($identity->requestCode($r));}
     public function verifyCode(Request $r,PublicPracticeIdentity $identity){return response()->json($identity->verify($r));}
     public function requestChange(Request $r,PublicPracticeIdentity $identity){return response()->json($identity->requestCode($r,$identity->current($r)));}
     public function verifyChange(Request $r,PublicPracticeIdentity $identity){return response()->json($identity->verify($r,$identity->current($r)));}
     public function me(Request $r,PublicPracticeIdentity $identity){
-        $s=$identity->current($r);return response()->json(['id'=>$s->id,'email'=>Crypt::decryptString($s->email_encrypted)]);
+        $s=$identity->current($r);return response()->json(['id'=>$s->id,'email'=>Crypt::decryptString($s->email_encrypted),'email_verified'=>$s->verified_at!==null]);
     }
     public function delete(Request $r,PublicPracticeIdentity $identity){
         $s=$identity->current($r);
