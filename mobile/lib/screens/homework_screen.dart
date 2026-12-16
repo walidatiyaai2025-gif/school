@@ -11,7 +11,8 @@ import '../services/homework_worksheet_pdf.dart';
 /// Isolated homework experience. Does not change existing PDF tools or games.
 class HomeworkScreen extends StatefulWidget {
   const HomeworkScreen({super.key,required this.english,required this.notifications,
-    required this.active,this.accessToken,this.onAccessTokenHandled});
+    required this.active,this.accessToken,this.onAccessTokenHandled,this.onFocusChanged});
+  final ValueChanged<bool>? onFocusChanged;
   final bool english,active;
   final String? accessToken;
   final VoidCallback? onAccessTokenHandled;
@@ -31,6 +32,8 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Map<String,dynamic>? me,detail;
   List<dynamic> assignments=[],notices=[];
   int? selectedSubject;
+  int _homeSection=0;
+  bool? _reportedFocus;
   int _questionIndex=0;
   final Map<String,dynamic> answers={};
   final _quizScroll=ScrollController();
@@ -374,7 +377,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         child:Column(mainAxisSize:MainAxisSize.min,children:[
           const Logo(size:58),const SizedBox(height:12),
           Text(labelText('الواجبات','Homework'),style:const TextStyle(
-            color:Brand.navy,fontSize:23,fontWeight:FontWeight.w900)),
+            color:Brand.navy,fontSize:19,fontWeight:FontWeight.w700)),
           const SizedBox(height:10),
           Text(labelText('ادخل بكود الطالب والباسورد من المدرس.',
             'Sign in using your teacher-issued code and password.'),
@@ -403,24 +406,37 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
       }
     }
     return RefreshIndicator(onRefresh:refresh,
-    child:ListView(padding:const EdgeInsets.all(14),children:[
+    child:ListView(padding:const EdgeInsets.all(8),children:[
       Row(children:[
         Expanded(child:Text(labelText('المواد الدراسية','Subjects'),
           style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,
             color:Brand.navy))),
-        TextButton(onPressed:signOut,child:Text(labelText('خروج','Sign out'))),
+        PopupMenuButton<String>(icon:const Icon(Icons.account_circle_outlined,color:Brand.blue),onSelected:(_)=>signOut(),itemBuilder:(_)=>[PopupMenuItem(value:'signout',child:Text(labelText('خروج','Sign out')))]),
       ]),
       Text((me?['name']??'').toString()+' • '+(me?['group']??'').toString(),
         style:const TextStyle(color:Brand.muted)),
-      const SizedBox(height:12),
+      const SizedBox(height:8),
+      if(selectedSubject==null)...[
+        Row(children:[
+          for(final item in [(subjects.length,labelText('المواد','Subjects')),(assignments.length,labelText('الواجبات','Assignments')),(notices.length,labelText('الإشعارات','Notifications'))])
+            Expanded(child:Card(child:Padding(padding:const EdgeInsets.symmetric(vertical:8,horizontal:3),child:Column(children:[
+              Text('${item.$1}',style:const TextStyle(fontSize:21,fontWeight:FontWeight.w700,color:Brand.blue)),
+              Text(item.$2,style:const TextStyle(fontSize:11,color:Brand.muted),maxLines:1,overflow:TextOverflow.ellipsis),
+            ])))),
+        ]),
+        const SizedBox(height:6),
+        Row(children:[
+          for(final item in [(0,labelText('المواد','Subjects')),(1,labelText('النتائج','Results')),(2,labelText('الإشعارات','Notifications'))])
+            Expanded(child:TextButton(onPressed:()=>setState(()=>_homeSection=item.$1),style:TextButton.styleFrom(backgroundColor:_homeSection==item.$1?const Color(0xFFE8F0FF):Colors.transparent),child:Text(item.$2,maxLines:1,overflow:TextOverflow.ellipsis))),
+        ]),
+      ],
       if(!widget.notifications.permissionGranted)
         Card(child:ListTile(leading:const Icon(Icons.notifications_active_outlined,
           color:Brand.blue),title:Text(labelText('إشعارات الواجبات','Homework notifications')),
           trailing:TextButton(onPressed:enableNotifications,
             child:Text(labelText('تفعيل','Enable'))))),
-      if(selectedSubject==null)...[
-        Text(labelText('اختر المادة لعرض واجباتها واختباراتها',
-          'Choose a subject to see its homework and quizzes')),
+      if(selectedSubject==null&&_homeSection==0)...[
+        Text(labelText('موادي','My subjects'),style:const TextStyle(fontWeight:FontWeight.w700,color:Brand.navy)),
         for(final entry in subjects.entries)
           Card(child:ListTile(
             leading:const Icon(Icons.menu_book_outlined,color:Brand.blue),
@@ -430,7 +446,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
                 .length.toString()+' '+labelText('واجب / اختبار','assignments / quizzes')),
             trailing:const Icon(Icons.chevron_right),
             onTap:()=>setState(()=>selectedSubject=entry.key))),
-      ]else...[
+      ]else if(selectedSubject!=null)...[
         Row(children:[
           IconButton(onPressed:()=>setState(()=>selectedSubject=null),
             icon:const Icon(Icons.arrow_back,color:Brand.blue)),
@@ -468,16 +484,21 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
                 ])),
             ])),
       ],
+      if(selectedSubject==null&&_homeSection==1)
+        for(final item in assignments.where((a)=>a['submitted']==true))
+          Card(child:ListTile(leading:const Icon(Icons.assessment_outlined,color:Brand.green),title:Text('${item['title']}'),
+            subtitle:Text('${item['score']} / ${item['total']}'),trailing:const Icon(Icons.chevron_right),
+            onTap:busy?null:()=>showAssignmentHistory(item['id'] as int))),
       if(assignments.isEmpty)Padding(padding:const EdgeInsets.all(20),
         child:Text(labelText('لا توجد واجبات منشورة.','No published homework yet.'))),
       const SizedBox(height:15),
-      Text(labelText('الإشعارات','Notifications'),
+      if(selectedSubject==null&&_homeSection!=1)Text(labelText('الإشعارات','Recent activity'),
         style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold,
           color:Brand.navy)),
-      for(final notice in notices.take(10))
-        ListTile(leading:const Icon(Icons.notifications_none,color:Brand.aqua),
+      if(selectedSubject==null&&_homeSection!=1)for(final notice in notices.take(_homeSection==2?notices.length:3))
+        Card(child:ListTile(leading:const Icon(Icons.notifications_none,color:Brand.aqua),
           title:Text((notice[widget.english?'title_en':'title_ar']??'').toString()),
-          subtitle:Text((notice[widget.english?'body_en':'body_ar']??'').toString())),
+          subtitle:Text((notice[widget.english?'body_en':'body_ar']??'').toString()))),
     ]));
   }
   Widget quizView(){
@@ -514,9 +535,8 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
         LinearProgressIndicator(value:answered/questions.length,color:Brand.green),
         const SizedBox(height:8),
       ],
-      TextButton.icon(onPressed:busy?null:()=>shareAssignmentPdf(current['id'] as int),
-        icon:const Icon(Icons.picture_as_pdf_outlined,color:Colors.red),
-        label:Text(labelText('واجب PDF للمشاركة أو الطباعة','Printable PDF / Share'))),
+      Align(alignment:AlignmentDirectional.centerEnd,child:IconButton(onPressed:busy?null:()=>shareAssignmentPdf(current['id'] as int),
+        icon:const Icon(Icons.picture_as_pdf_outlined,color:Brand.blue),tooltip:labelText('واجب PDF للمشاركة أو الطباعة','Printable PDF / Share'))),
       if(submitted is Map)TextButton.icon(
         onPressed:()=>showResultPopup({
           'score':submitted['score'],'total':submitted['total']
@@ -648,6 +668,10 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
       Material(elevation:4,color:Theme.of(context).colorScheme.surface,
         child:Padding(padding:const EdgeInsets.fromLTRB(12,8,12,8),
           child:Column(mainAxisSize:MainAxisSize.min,children:[
+            if(questions.length>1)SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,children:[
+              for(var i=0;i<questions.length;i++)Padding(padding:const EdgeInsetsDirectional.only(end:4),child:ChoiceChip(label:Text('${i+1}'),selected:i==position,
+                backgroundColor:_completeAnswer(questions[i])?const Color(0xFFE1F5EB):const Color(0xFFF0F3F8),onSelected:busy?null:(_)=>_goToQuestion(i))),
+            ])),
             if(questions.length>1)Row(children:[
               Expanded(child:OutlinedButton(
                 key:const Key('homework-previous'),
@@ -676,7 +700,10 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
           ]))),
     ]);
   }
-  @override Widget build(BuildContext context)=>Directionality(
+  @override Widget build(BuildContext context){
+    final focus=widget.active&&detail!=null;
+    if(_reportedFocus!=focus){_reportedFocus=focus;WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&_reportedFocus==focus)widget.onFocusChanged?.call(focus);});}
+    return Directionality(
     textDirection:widget.english?TextDirection.ltr:TextDirection.rtl,
     child:Column(children:[
       if(error!=null)MaterialBanner(content:Text(error!),actions:[
@@ -685,6 +712,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
       Expanded(child:loading?const Center(child:CircularProgressIndicator())
         :token==null?loginView():detail==null?listView():quizView()),
     ]));
+  }
 }
 /// Validate shape and bounds, not correctness: wrong answers are gradeable.
 bool isCompleteHomeworkAnswer(dynamic question,dynamic answer) {
