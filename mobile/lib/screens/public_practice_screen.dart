@@ -376,13 +376,13 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    if(groups.isEmpty)Padding(padding:const EdgeInsets.all(10),child:Text(practiceText('No matching topics','لا توجد موضوعات مطابقة'))),
    if(showTopicDetails&&groups.isNotEmpty)...[
     const SizedBox(height:6),
-    RadioListTile<bool>(
+    Semantics(selected:allMatching,button:true,child:ListTile(
      key:const Key('practice-all-topics'),
-     value:true,groupValue:allMatching,activeColor:Brand.blue,
-     onChanged:busy?null:(_)=>chooseAllTopics(),
+     leading:Icon(allMatching?Icons.radio_button_checked:Icons.radio_button_off,color:Brand.blue),
+     onTap:busy?null:chooseAllTopics,
      title:Text(practiceText('All topics','كل الموضوعات'),style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
-     secondary:Text('$totalQuestions',style:const TextStyle(color:Brand.blue,fontWeight:FontWeight.w800)),
-     contentPadding:const EdgeInsets.symmetric(horizontal:4)),
+     trailing:Text('$totalQuestions',style:const TextStyle(color:Brand.blue,fontWeight:FontWeight.w800)),
+     contentPadding:const EdgeInsets.symmetric(horizontal:4))),
     Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),
      child:Text(practiceText('Select topics','اختر الموضوعات'),style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w700))),
     if(!allMatching&&selected.length>=maxExplicitTopics)
