@@ -31,9 +31,26 @@ class PracticeCopy {
   "de":["Übungen sind vorübergehend nicht verfügbar.","Zu viele Anfragen. Versuche es später erneut.","Prüfe die Angaben oder ausgewählten Fragen.","Dieses Profil wird bereits auf diesem Gerät verwendet.","Ein Übungsupdate ist erforderlich.","Sitzung abgelaufen. Öffne die Übungen erneut.","Gib eine gültige E-Mail-Adresse ein.","Dein Übungsprofil ist an dieses Gerät gebunden. Die E-Mail-Inhaberschaft wird nicht geprüft.","Die E-Mail-Inhaberschaft wird nicht geprüft."],
   "fil":["Pansamantalang hindi available ang pagsasanay.","Masyadong maraming kahilingan. Subukan muli mamaya.","Suriin ang impormasyon o napiling tanong.","Ginagamit na ang profile na ito sa device.","Kailangan ng update sa pagsasanay.","Nag-expire ang session. Buksan muli ang pagsasanay.","Maglagay ng wastong email address.","Nakaugnay ang profile sa device na ito. Hindi beripikado ang pagmamay-ari ng email.","Hindi beripikado ang pagmamay-ari ng email."],
  };
- static bool covers(String code,String key)=>code=='ar'||code=='en'||(_translations[code]?.length==keys.length&&keys.contains(key))||(_extraTranslations[code]?.length==_extraKeys.length&&_extraKeys.contains(key));
+ static const _premiumKeys=<String>["Select topics","Deselect all","Search topics","No matching topics","Number of questions","Question","Matching","Ordering","Select a function","← Previous","Next →","Finish & submit","Progress","Save & exit","topics selected"];
+ static const _premiumTranslations=<String,List<String>>{
+  "id":["Pilih topik","Batalkan semua pilihan","Cari topik","Tidak ada topik yang cocok","Jumlah soal","Soal","Mencocokkan","Mengurutkan","Pilih fungsi","← Sebelumnya","Berikutnya →","Selesaikan dan kirim","Kemajuan","Simpan dan keluar","topik dipilih"],
+  "hi":["विषय चुनें","सभी चयन हटाएँ","विषय खोजें","कोई मिलता हुआ विषय नहीं","प्रश्नों की संख्या","प्रश्न","मिलान","क्रम निर्धारण","कार्य चुनें","← पिछला","अगला →","समाप्त करें और जमा करें","प्रगति","सहेजें और बाहर निकलें","विषय चुने गए"],
+  "pt-BR":["Selecionar tópicos","Desmarcar todos","Pesquisar tópicos","Nenhum tópico correspondente","Número de questões","Questão","Associação","Ordenação","Selecione uma função","← Anterior","Próximo →","Concluir e enviar","Progresso","Salvar e sair","tópicos selecionados"],
+  "es-419":["Seleccionar temas","Deseleccionar todos","Buscar temas","No hay temas coincidentes","Número de preguntas","Pregunta","Emparejamiento","Ordenamiento","Selecciona una función","← Anterior","Siguiente →","Finalizar y entregar","Progreso","Guardar y salir","temas seleccionados"],
+  "vi":["Chọn chủ đề","Bỏ chọn tất cả","Tìm chủ đề","Không có chủ đề phù hợp","Số câu hỏi","Câu hỏi","Ghép cặp","Sắp xếp","Chọn chức năng","← Trước","Tiếp →","Hoàn thành và nộp bài","Tiến độ","Lưu và thoát","chủ đề đã chọn"],
+  "bn":["বিষয় নির্বাচন করুন","সব নির্বাচন বাতিল করুন","বিষয় খুঁজুন","মিল থাকা বিষয় নেই","প্রশ্নের সংখ্যা","প্রশ্ন","মেলানো","ক্রম সাজানো","কাজ নির্বাচন করুন","← আগের","পরের →","শেষ করে জমা দিন","অগ্রগতি","সংরক্ষণ করে বের হন","বিষয় নির্বাচিত"],
+  "tr":["Konuları seç","Tüm seçimleri kaldır","Konularda ara","Eşleşen konu yok","Soru sayısı","Soru","Eşleştirme","Sıralama","Bir işlev seç","← Önceki","Sonraki →","Bitir ve gönder","İlerleme","Kaydet ve çık","konu seçildi"],
+  "ur":["موضوعات منتخب کریں","تمام انتخاب ختم کریں","موضوعات تلاش کریں","کوئی مماثل موضوع نہیں","سوالات کی تعداد","سوال","ملانا","ترتیب دینا","ایک کام منتخب کریں","← پچھلا","اگلا →","مکمل کر کے جمع کریں","پیش رفت","محفوظ کر کے نکلیں","موضوعات منتخب"],
+  "th":["เลือกหัวข้อ","ยกเลิกการเลือกทั้งหมด","ค้นหาหัวข้อ","ไม่มีหัวข้อที่ตรงกัน","จำนวนคำถาม","คำถาม","จับคู่","จัดลำดับ","เลือกหน้าที่","← ก่อนหน้า","ถัดไป →","เสร็จสิ้นและส่งคำตอบ","ความคืบหน้า","บันทึกและออก","หัวข้อที่เลือก"],
+  "fr":["Choisir les thèmes","Tout désélectionner","Rechercher des thèmes","Aucun thème correspondant","Nombre de questions","Question","Association","Classement","Choisir une fonction","← Précédent","Suivant →","Terminer et envoyer","Progression","Enregistrer et quitter","thèmes sélectionnés"],
+  "de":["Themen auswählen","Alle abwählen","Themen suchen","Keine passenden Themen","Anzahl der Fragen","Frage","Zuordnung","Reihenfolge","Funktion auswählen","← Zurück","Weiter →","Beenden und abgeben","Fortschritt","Speichern und verlassen","Themen ausgewählt"],
+  "fil":["Pumili ng mga paksa","Alisin ang lahat ng pagpili","Maghanap ng mga paksa","Walang tugmang paksa","Bilang ng mga tanong","Tanong","Pagtutugma","Pagsasaayos","Pumili ng tungkulin","← Nakaraan","Susunod →","Tapusin at isumite","Pag-unlad","I-save at lumabas","napiling paksa"],
+ };
+ static bool covers(String code,String key)=>code=='ar'||code=='en'||(_translations[code]?.length==keys.length&&keys.contains(key))||(_extraTranslations[code]?.length==_extraKeys.length&&_extraKeys.contains(key))||(_premiumTranslations[code]?.length==_premiumKeys.length&&_premiumKeys.contains(key));
  static String t(String code,String en,String ar){
   if(code=='ar')return ar;
+  final premium=_premiumKeys.indexOf(en), premiumValues=_premiumTranslations[code];
+  if(premium>=0&&premiumValues!=null)return premiumValues[premium];
   final extra=_extraKeys.indexOf(en), extraValues=_extraTranslations[code];
   if(extra>=0&&extraValues!=null)return extraValues[extra];
   final i=keys.indexOf(en), values=_translations[code];
