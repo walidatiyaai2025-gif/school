@@ -1184,7 +1184,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    sectionHero(Icons.history_rounded,practiceText('Attempt history','سجل المحاولات'),practiceText('Practice results are not official grades.','نتائج التدريب ليست درجات رسمية.')),
    const SizedBox(height:7),
    Row(children:[
-    for(final item in [('all',practiceText('All','الكل')),('completed',practiceText('Completed','المكتمل')),('unfinished',practiceText('Resume practice','غير المكتمل'))])
+    for(final item in [('all',practiceText('All','الكل')),('completed',practiceText('Completed','المكتمل')),('unfinished',practiceText('Unfinished','غير المكتمل'))])
      Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:ChoiceChip(
       label:Center(child:Text(item.$2,maxLines:2,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700))),
       selected:historyFilter==item.$1,showCheckmark:false,selectedColor:const Color(0xFFDDEBFF),
@@ -1202,7 +1202,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
        SizedBox(width:57,height:57,child:CircularProgressIndicator(value:ratio??0,strokeWidth:5,
         color:const Color(0xFF168453),backgroundColor:const Color(0xFFE5EDF7))),
        if(ratio!=null)Text('${(ratio*100).round()}%',style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w800))
-       else const Icon(Icons.play_arrow_rounded,color:Brand.blue,size:29),
+       else const Icon(Icons.schedule_rounded,color:Brand.blue,size:26),
       ])),
       const SizedBox(width:12),
       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -1210,7 +1210,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
        const SizedBox(height:4),
        Text(historyDate(h['submitted_at']??h['created_at']),style:const TextStyle(color:Brand.muted,fontSize:11)),
        const SizedBox(height:5),
-       Text(done?'${practiceText('Score','النتيجة')}: ${h['score']??'—'} / ${h['total']}':practiceText('Resume practice','استكمال التدريب'),
+       Text(done?'${practiceText('Score','النتيجة')}: ${h['score']??'—'} / ${h['total']}':practiceText('Unfinished','غير مكتمل'),
         style:TextStyle(color:done?const Color(0xFF166534):Brand.blue,fontSize:13,fontWeight:FontWeight.w700)),
       ])),
       Icon(rtl?Icons.chevron_left_rounded:Icons.chevron_right_rounded,color:Brand.blue),
@@ -1313,6 +1313,62 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
      label:Text(practiceText('Finish & submit','إنهاء وتسليم'))),
    ])));
  }
+ Widget practiceNavigation()=>Container(key:const Key('practice-section-tabs'),margin:const EdgeInsets.fromLTRB(10,6,10,0),padding:const EdgeInsets.all(4),
+      decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),
+       border:Border.all(color:const Color(0xFFE0E8F4))),
+      child:Row(children:[
+       for(final item in <(String,IconData,String,VoidCallback)>[
+        ('catalog',Icons.school_outlined,practiceText('Practice','التدريب'),()=>run(()async{await catalog();available=true;})),
+        ('achievement',Icons.bar_chart_outlined,practiceText('Progress','تحصيلي'),loadAchievement),
+        ('favorites',Icons.favorite_border,practiceText('Favorites','المفضلة'),()=>loadFavorites()),
+        ('history',Icons.history,practiceText('History','السجل'),loadHistory),
+        ('account',Icons.account_circle_outlined,practiceText('Account','حسابي'),()=>setState(()=>page='account')),
+       ])Expanded(child:Semantics(selected:page==item.$1,button:true,child:Material(
+        color:Colors.transparent,
+        borderRadius:BorderRadius.circular(11),child:InkWell(
+         borderRadius:BorderRadius.circular(11),onTap:busy?null:item.$4,
+         child:AnimatedContainer(duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:180),decoration:BoxDecoration(color:page==item.$1?const Color(0xFFE8F1FF):Colors.transparent,borderRadius:BorderRadius.circular(11)),padding:const EdgeInsets.symmetric(vertical:7,horizontal:2),
+          child:Column(mainAxisSize:MainAxisSize.min,children:[
+           Icon(item.$2,color:page==item.$1?Brand.blue:Brand.muted,size:21),
+           const SizedBox(height:4),
+           Text(item.$3,maxLines:2,textAlign:TextAlign.center,overflow:TextOverflow.ellipsis,
+            style:TextStyle(fontSize:11,color:page==item.$1?Brand.blue:Brand.navy,fontWeight:FontWeight.w700)),
+           const SizedBox(height:4),
+           Container(width:18,height:3,decoration:BoxDecoration(color:page==item.$1?Brand.blue:Colors.transparent,borderRadius:BorderRadius.circular(4))),
+          ])))))),
+      ]));
+ Widget resumeCard(){
+  final questions=attempt?['questions'] as List? ?? const [];
+  final answered=questions.where((q)=>isCompleteHomeworkAnswer(q,answers['${q['id']}'])).length;
+  final ratio=questions.isEmpty?0.0:answered/questions.length;
+  return Container(key:const Key('practice-resume-card'),
+   margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(10),
+   decoration:BoxDecoration(color:const Color(0xFFEAF2FF),borderRadius:BorderRadius.circular(16),
+    border:Border.all(color:const Color(0xFFCFDFF8))),
+   child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    Row(children:[
+     Container(width:38,height:38,alignment:Alignment.center,
+      decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(11)),
+      child:const Icon(Icons.play_circle_outline_rounded,color:Brand.blue,size:25)),
+     const SizedBox(width:9),
+     Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(practiceText('Resume practice','استكمال التدريب'),style:const TextStyle(color:Brand.navy,fontSize:14,fontWeight:FontWeight.w800)),
+      Text('$answered / ${questions.length} ${practiceText('questions','سؤال')}',
+       style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w600)),
+     ])),
+     IconButton(tooltip:practiceText('Discard','إنهاء'),onPressed:busy?null:discardPractice,
+      icon:const Icon(Icons.close_rounded,color:Brand.muted,size:20)),
+    ]),
+    const SizedBox(height:5),
+    progressBar(ratio,Brand.blue,height:5),
+    const SizedBox(height:8),
+    FilledButton.icon(key:const Key('practice-resume-button'),onPressed:busy||questions.isEmpty?null:()=>setState(()=>page='quiz'),
+     style:FilledButton.styleFrom(minimumSize:const Size(0,44),backgroundColor:const Color(0xFF1756B2),
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(11))),
+     icon:const Icon(Icons.play_arrow_rounded,size:20),
+     label:Text(practiceText('Resume practice','استكمال التدريب'),textAlign:TextAlign.center)),
+   ]));
+ }
  @override Widget build(BuildContext context){
   final focus=widget.active&&page=='quiz';
   if(_reportedFocus!=focus){
@@ -1325,36 +1381,9 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   return Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ColoredBox(color:Brand.bg,child:Column(children:[
    if(inQuiz)quizHeader(),
    if(inReview)reviewHeader(),
-   Expanded(child:ListView(key:inQuiz?ValueKey('practice-quiz-body-$index'):inReview?ValueKey('practice-review-body-$reviewFilter-$reviewPosition'):const ValueKey('practice-page-body'),padding:const EdgeInsets.fromLTRB(10,8,10,8),children:[
-    if(account!=null&&page!='quiz'&&!inReview)...[
-     Container(padding:const EdgeInsets.all(5),
-      decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),
-       border:Border.all(color:const Color(0xFFE0E8F4))),
-      child:Row(children:[
-       for(final item in <(String,IconData,String,VoidCallback)>[
-        ('catalog',Icons.school_outlined,practiceText('Practice','التدريب'),()=>run(()async{await catalog();available=true;})),
-        ('achievement',Icons.bar_chart_outlined,practiceText('Progress','تحصيلي'),loadAchievement),
-        ('favorites',Icons.favorite_border,practiceText('Favorites','المفضلة'),()=>loadFavorites()),
-        ('history',Icons.history,practiceText('History','السجل'),loadHistory),
-        ('account',Icons.account_circle_outlined,practiceText('Account','حسابي'),()=>setState(()=>page='account')),
-       ])Expanded(child:Semantics(selected:page==item.$1,button:true,child:Material(
-        color:page==item.$1?const Color(0xFFE5EFFF):Colors.transparent,
-        borderRadius:BorderRadius.circular(11),child:InkWell(
-         borderRadius:BorderRadius.circular(11),onTap:busy?null:item.$4,
-         child:Padding(padding:const EdgeInsets.symmetric(vertical:8,horizontal:2),
-          child:Column(mainAxisSize:MainAxisSize.min,children:[
-           Icon(item.$2,color:page==item.$1?Brand.blue:Brand.muted,size:21),
-           const SizedBox(height:4),
-           Text(item.$3,maxLines:2,textAlign:TextAlign.center,overflow:TextOverflow.ellipsis,
-            style:TextStyle(fontSize:11,color:page==item.$1?Brand.blue:Brand.muted,fontWeight:FontWeight.w700)),
-          ])))))),
-      ])),
-     const SizedBox(height:6),
-     if(attempt!=null&&attempt!['submitted_at']==null)Row(children:[
-      Expanded(child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white),onPressed:busy?null:()=>setState(()=>page='quiz'),icon:const Icon(Icons.play_arrow),label:Text(practiceText('Resume practice','استكمال التدريب')))),
-      IconButton(tooltip:practiceText('Discard','إنهاء'),onPressed:busy?null:discardPractice,icon:const Icon(Icons.close,color:Color(0xFFB91C1C))),
-     ]),
-    ],
+   if(account!=null&&!inQuiz&&!inReview&&page!='quiz')practiceNavigation(),
+   Expanded(child:ListView(key:inQuiz?ValueKey('practice-quiz-body-$index'):inReview?ValueKey('practice-review-body-$reviewFilter-$reviewPosition'):ValueKey('practice-page-body-$page'),padding:const EdgeInsets.fromLTRB(10,8,10,8),children:[
+    if(page=='catalog'&&account!=null&&attempt!=null&&attempt!['submitted_at']==null)resumeCard(),
     if(page=='quiz'&&!inQuiz)TextButton.icon(
      onPressed:busy?null:()=>run(()async{await persistDraft();await catalog();}),
      icon:const Icon(Icons.arrow_back),label:Text(practiceText('Save & exit','حفظ وخروج'))),
