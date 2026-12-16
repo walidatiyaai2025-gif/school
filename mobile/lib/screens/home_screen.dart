@@ -247,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         if(selected)const Icon(Icons.check_circle_rounded,color:Color(0xFF8CF0BE),size:18),
                       ]),
                       const SizedBox(height:3),
-                      Text(selected?s.subjectName(selectedSubject!):s.t(
+                      Text(s.t(
                         'من فضلك اختر المادة لتستطيع تجهيز الواجب أو الملف',
                         'Please select a subject to prepare your homework or file'),
                         key:const Key('subject-required-warning'),maxLines:2,overflow:TextOverflow.ellipsis,

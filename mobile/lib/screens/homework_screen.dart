@@ -142,7 +142,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   Future<void> restore() async {
     final generation=_loginGeneration;
     try{
-      final saved=await secure.read(key:key);
+      final saved=await secure.read(key:key).timeout(const Duration(seconds:5));
       if(generation!=_loginGeneration)return;
       token=saved;
       if(token!=null)await refresh();

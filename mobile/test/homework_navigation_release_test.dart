@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:school_pdf/core/language_catalog.dart';
 import 'package:school_pdf/data/app_store.dart';
@@ -21,6 +22,7 @@ void main() {
       'Play release: five footer tabs and working header files/settings in $language',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
+        FlutterSecureStorage.setMockInitialValues({});
         final store = await AppStore.load();
         store.settings
           ..name = 'Student'
@@ -58,6 +60,9 @@ void main() {
         await tester.pump();
         expect(tester.widget<NavigationBar>(navFinder).selectedIndex, 2);
         expect(find.byType(HomeworkScreen), findsOneWidget);
+        // An empty mocked secure store completes the real session restore.
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('app-loading-popup')), findsNothing);
 
         // Existing PDF file records are available via the header overflow.
         final menu = find.byKey(const Key('schoolpdf-header-more-menu'));
