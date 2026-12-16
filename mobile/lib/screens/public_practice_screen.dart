@@ -301,7 +301,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   return [
    DropdownButtonFormField<int>(
     key:ValueKey('topic-filter:${allMatching?0:(selected.isEmpty?0:selected.first)}:${options.length}'),
-    initialValue:allMatching?0:selected.firstOrNull??0,isExpanded:true,
+    initialValue:allMatching?0:(selected.isEmpty?0:selected.first),isExpanded:true,
     decoration:InputDecoration(labelText:field('topic')),
     items:[DropdownMenuItem(value:0,child:Text('${practiceText('All topics','كل الموضوعات')} · $totalQuestions')),
      for(final v in visibleTopics)DropdownMenuItem(value:v['id'] as int,child:Text('${topicLabel(v)} · ${topicCount(v)}',overflow:TextOverflow.ellipsis))],
