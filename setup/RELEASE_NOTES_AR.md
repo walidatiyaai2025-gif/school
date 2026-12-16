@@ -1,3 +1,9 @@
+# Dashboard 1.1.28 / Android 1.1.17 (build 26)
+
+- فلاتر التدريب اختيارية ومستقلة، وعدد الأسئلة المنشورة الفعلي لكل موضوع، والبحث عبر جميع الصفحات.
+- Optional curriculum filters, published question counts, server-side topic search, and eligible question count choices.
+- Install dashboard update before the new Android app. Existing app catalog contract is preserved.
+
 # School PDF Dashboard 1.1.27 / Android 1.1.16 (build 25)
 
 - Premium compact app shell, retained Home promotional hero, flat capture cards, learning shortcuts, topic search and grouping, fixed quiz navigation and question status, and student Homework summary.

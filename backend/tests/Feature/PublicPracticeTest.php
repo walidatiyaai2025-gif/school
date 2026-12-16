@@ -78,6 +78,47 @@ class PublicPracticeTest extends TestCase {
   $this->deleteJson($base.'/me',[],$headers)->assertOk();
   $this->assertDatabaseCount('public_practice_favorites',0);
  }
+ public function test_optional_catalog_counts_search_and_mixed_attempts(): void {
+  DB::table('public_practice_settings')->update(['enabled'=>true]);
+  $make=function($certificate,$subject,$topic,$number,$published=true){
+   $id=DB::table('public_practice_topics')->insertGetId(['path_hash'=>hash('sha256',$certificate.$subject.$topic),'country'=>'Kuwait','certificate'=>$certificate,'grade'=>'7','term'=>'1','subject'=>$subject,'topic'=>$topic,'published'=>$published,'created_at'=>now(),'updated_at'=>now()]);
+   for($i=0;$i<$number;$i++)DB::table('public_practice_questions')->insert(['topic_id'=>$id,'category'=>'Topic','tags'=>'[]','type'=>'mcq','body'=>'Question '.$i,'options'=>'["A","B"]','correct_index'=>1,'points'=>1,'published'=>true,'created_at'=>now(),'updated_at'=>now()]);
+   DB::table('public_practice_questions')->insert(['topic_id'=>$id,'category'=>'Topic','tags'=>'[]','type'=>'mcq','body'=>'Hidden','options'=>'["A","B"]','correct_index'=>1,'points'=>1,'published'=>false,'created_at'=>now(),'updated_at'=>now()]);
+   return $id;
+  };
+  $a=$make('IGCSE','Science','Energy',3);$b=$make('Ministry','English','Grammar',2);
+  $make('IGCSE','Science','Hidden',4,false);$make('IGCSE','Science','Empty',0);
+  $base='/api/v1/practice';
+  $this->getJson($base.'/catalog?browse=1')->assertOk()->assertJsonPath('total_topics',2)->assertJsonPath('items.0.question_count',3)->assertJsonPath('items.1.question_count',2)->assertJsonCount(2,'facets.certificate');
+  $this->getJson($base.'/catalog?browse=1&subject=English')->assertOk()->assertJsonPath('total_topics',1)->assertJsonPath('items.0.id',$b);
+  $this->getJson($base.'/catalog?browse=1&search=grammar')->assertOk()->assertJsonPath('items.0.id',$b)->assertJsonPath('total_topics',1);
+  $admin=\App\Models\User::create(['name'=>'Admin','email'=>'counts-admin@example.invalid','password'=>\Illuminate\Support\Facades\Hash::make('secret123'),'role'=>'super_admin','is_active'=>true]);
+  $this->actingAs($admin)->get('/admin/practice?panel=topics')->assertOk()->assertViewHas('topics',function($topics)use($a){
+   $row=$topics->getCollection()->firstWhere('id',$a);
+   return $row&&(int)$row->question_total===4&&(int)$row->question_published===3;
+  });
+  $this->getJson($base.'/catalog?browse=1&mode=mistakes')->assertUnauthorized();
+  [, $headers]=$this->identity('mixed@example.invalid');
+  $payload=['request_id'=>(string)Str::uuid(),'topic_ids'=>[$a,$b],'count'=>5];
+  $this->postJson($base.'/attempts',$payload,$headers)->assertUnprocessable();
+  $payload['mixed_curriculum']=true;
+  $attempt=$this->postJson($base.'/attempts',$payload,$headers)->assertOk()->assertJsonCount(5,'questions')->assertJsonPath('curriculum.subject',null)->json();
+  $answers=[];foreach($attempt['questions'] as $q)$answers[$q['id']]=0;
+  $this->postJson($base.'/attempts/'.$attempt['id'].'/submit',['answers'=>$answers],$headers)->assertOk();
+  $this->getJson($base.'/catalog?browse=1&mode=mistakes',$headers)->assertOk()->assertJsonPath('items.0.question_count',3);
+ }
+ public function test_optional_catalog_paginates_all_topics_and_searches_beyond_first_page(): void {
+  DB::table('public_practice_settings')->update(['enabled'=>true]);
+  for($i=1;$i<=101;$i++){
+   $name=sprintf('Topic %03d',$i);
+   $id=DB::table('public_practice_topics')->insertGetId(['path_hash'=>hash('sha256',$name),'country'=>'Kuwait','certificate'=>'IGCSE','grade'=>'7','term'=>'1','subject'=>'Science','topic'=>$name,'published'=>true,'created_at'=>now(),'updated_at'=>now()]);
+   DB::table('public_practice_questions')->insert(['topic_id'=>$id,'category'=>'Topic','tags'=>'[]','type'=>'mcq','body'=>$name,'options'=>'["A","B"]','correct_index'=>1,'points'=>1,'published'=>true,'created_at'=>now(),'updated_at'=>now()]);
+  }
+  $url='/api/v1/practice/catalog?browse=1';
+  $this->getJson($url)->assertOk()->assertJsonPath('total_topics',101)->assertJsonPath('has_more',true)->assertJsonCount(100,'items');
+  $this->getJson($url.'&page=2')->assertOk()->assertJsonPath('has_more',false)->assertJsonCount(1,'items')->assertJsonPath('items.0.topic','Topic 101')->assertJsonPath('items.0.question_count',1);
+  $this->getJson($url.'&search=101')->assertOk()->assertJsonCount(1,'items')->assertJsonPath('items.0.topic','Topic 101');
+ }
  public function test_catalog_rate_limit_does_not_consume_student_or_admin_budget(): void {
   DB::table('public_practice_settings')->update(['enabled'=>true]);
   [$student,$headers]=$this->identity('rate-limit@example.invalid');

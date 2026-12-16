@@ -27,7 +27,10 @@ final class PublicPracticeAdminController
         foreach(PublicPracticeTopics::FIELDS as $field){
             $filter[$field]=$r->validate([$field=>'nullable|string|max:120'])[$field]??null;
         }
-        $topicQuery=DB::table('public_practice_topics');
+        $topicQuery=DB::table('public_practice_topics')
+            ->select('public_practice_topics.*')
+            ->selectSub(DB::table('public_practice_questions as q')->selectRaw('COUNT(*)')->whereColumn('q.topic_id','public_practice_topics.id'),'question_total')
+            ->selectSub(DB::table('public_practice_questions as q')->selectRaw('COUNT(*)')->whereColumn('q.topic_id','public_practice_topics.id')->where('q.published',true),'question_published');
         if(!empty($filter['topic_q']))$topicQuery->where(function($q)use($filter){
             foreach(PublicPracticeTopics::FIELDS as $field)$q->orWhere($field,'like','%'.$filter['topic_q'].'%');
         });
