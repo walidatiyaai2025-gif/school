@@ -32,8 +32,8 @@ class QuestionBankExcelImportTest extends TestCase {
         ]);
     }
     /** Makes a real XLSX from the public sample, modifying only Questions sheet. */
-    private function workbook(array $questions, bool $formula = false): UploadedFile {
-        $path = app(HomeworkQuestionSpreadsheet::class)->templateFile();
+    private function workbook(array $questions, bool $formula = false, bool $academic = false): UploadedFile {
+        $path = app(HomeworkQuestionSpreadsheet::class)->templateFile($academic);
         $this->temp[] = $path;
         $z = new ZipArchive();
         $this->assertTrue($z->open($path) === true);
@@ -198,4 +198,64 @@ class QuestionBankExcelImportTest extends TestCase {
         $this->assertSame([], Storage::disk('local')->allFiles('teacher-question-imports/'.$teacher->id));
         $this->assertDatabaseCount('homework_bank_questions', 0);
     }
+    public function test_repeat_workbook_and_manual_duplicate_are_rejected_across_categories(): void {
+        $teacher=$this->teacher();
+        $this->actingAs($teacher)->post('/teacher/questions/import/preview',['file'=>$this->workbook($this->goodRows())])->assertRedirect();
+        $this->post('/teacher/questions/import/confirm')->assertRedirect('/teacher?view=questions');
+        $this->post('/teacher/questions/import/preview',['file'=>$this->workbook($this->goodRows())])->assertRedirect();
+        $this->get('/teacher/questions/import/review')->assertOk()->assertSee('Already present in your bank');
+        $this->post('/teacher/questions/import/confirm')->assertRedirect('/teacher/questions/import/review');
+        $data=['category'=>'Other','type'=>'mcq','body'=>'WHICH  of these is a compound?', 'options'=>['Water','Iron'],'correct_index'=>0,'points'=>1];
+        $this->postJson('/teacher/questions',$data)->assertUnprocessable()->assertJsonValidationErrors('body');
+        $this->assertDatabaseCount('homework_bank_questions',2);
+        $other=$this->teacher('independent@example.test');
+        $this->actingAs($other)->post('/teacher/questions',$data)->assertRedirect();
+        $this->assertDatabaseCount('homework_bank_questions',3);
+    }
+    public function test_duplicate_rows_in_same_workbook_even_with_different_category(): void {
+        $teacher=$this->teacher();
+        $rows=$this->goodRows();
+        $duplicate=$rows[0];$duplicate[0]='Other';$duplicate[3]='Which  of these is a compound?';
+        $rows[]=$duplicate;
+        $this->actingAs($teacher)->post('/teacher/questions/import/preview',['file'=>$this->workbook($rows)])->assertRedirect();
+        $this->get('/teacher/questions/import/review')->assertOk()->assertSee('Duplicate of row');
+        $this->post('/teacher/questions/import/confirm')->assertRedirect('/teacher/questions/import/review');
+        $this->assertDatabaseCount('homework_bank_questions',0);
+    }
+
+    public function test_public_excel_reupload_and_manual_then_import_are_rejected(): void {
+        $admin=$this->teacher('public-admin@example.test');
+        $admin->update(['role'=>'super_admin']);
+        $this->actingAs($admin);
+        $row=array_merge(['Kuwait','IGCSE','7','1','Science','Chemistry'],$this->goodRows()[0]);
+        $this->post('/admin/practice/import/preview',['file'=>$this->workbook([$row],false,true)])->assertRedirect();
+        $this->post('/admin/practice/import/confirm')->assertRedirect();
+        $this->assertDatabaseCount('public_practice_questions',1);
+        $row[5]='New topic';$row[6]='New category';$row[9]='WHICH  OF THESE IS A COMPOUND?';
+        $this->post('/admin/practice/import/preview',['file'=>$this->workbook([$row],false,true)])->assertRedirect();
+        $this->get('/admin/practice/import/review')->assertOk()->assertSee('Already present in the public question bank');
+        $this->postJson('/admin/practice/import/confirm')->assertUnprocessable()->assertJsonValidationErrors('file');
+        $this->assertDatabaseCount('public_practice_questions',1);
+        $topic=(int)DB::table('public_practice_topics')->value('id');
+        $this->post('/admin/practice/questions',['topic_id'=>$topic,'category'=>'Science','type'=>'mcq','body'=>'New manual question','options'=>['A','B'],'correct_index'=>0,'points'=>1])->assertRedirect();
+        $this->assertDatabaseCount('public_practice_questions',2);
+        $row[9]='New manual  question';
+        $this->post('/admin/practice/import/preview',['file'=>$this->workbook([$row],false,true)])->assertRedirect();
+        $this->get('/admin/practice/import/review')->assertOk()->assertSee('Already present in the public question bank');
+        $this->assertDatabaseCount('public_practice_questions',2);
+    }
+    public function test_manual_edit_cannot_duplicate_an_existing_question(): void {
+        $teacher=$this->teacher();
+        $this->actingAs($teacher);
+        $data=['category'=>'Science','type'=>'mcq','body'=>'Question A','options'=>['A','B'],'correct_index'=>0,'points'=>1];
+        $this->post('/teacher/questions',$data)->assertRedirect();
+        $data['body']='Question B';
+        $this->post('/teacher/questions',$data)->assertRedirect();
+        $id=DB::table('homework_bank_questions')->where('body','Question B')->value('id');
+        $data['body']='Question  A';
+        $this->patchJson('/teacher/questions/'.$id,$data)->assertUnprocessable()->assertJsonValidationErrors('body');
+        $this->assertDatabaseHas('homework_bank_questions',['id'=>$id,'body'=>'Question B']);
+        $this->assertDatabaseCount('homework_bank_questions',2);
+    }
+
 }

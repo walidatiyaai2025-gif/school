@@ -46,7 +46,7 @@ class SchoolBannerSlot extends StatelessWidget {
 
 /// School PDF's persistent banner placement, separate from game interstitials.
 ///
-/// Unknown/child/teen users receive CHILD age treatment before the SDK starts.
+/// Unknown/child/teen users do not request ads; retain restrictive treatment as defense in depth.
 /// All requests are non-personalized, G-rated. No AD_ID manifest permission,
 /// custom mediation adapters or rewarded ads are used. Interstitials are
 /// separately approved and shown only between completed game rounds.
@@ -85,8 +85,8 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
 
   String get _configuredId => _approval.bannerId ??
       (Platform.isAndroid ? androidId : iosId);
-  bool get _eligible => testAds ||
-      (productionAds && _approval.enabled && _configuredId.isNotEmpty);
+  bool get _eligible => FamiliesAdPolicy.canRequestAds(_age) && (testAds ||
+      (productionAds && _approval.enabled && _configuredId.isNotEmpty));
   String get _age => widget.store.settings.ageGroup;
 
   @override

@@ -22,8 +22,14 @@ class QuestionEditorController {
         $record=$this->own($question);
         $changes=$fields->validate($request);
         $changes['subject_id']=HomeworkSubjects::resolve((int)Auth::id(),$request->input('subject_id',$record->subject_id));
-        DB::table('homework_bank_questions')->where('teacher_id',Auth::id())
-            ->where('id',$question)->update($changes+['updated_at'=>now()]);
+        DB::transaction(function()use($question,$changes){
+            $teacher=(int)Auth::id();
+            \App\Services\QuestionBankDuplicates::lock($teacher);
+            $this->own($question);
+            \App\Services\QuestionBankDuplicates::assertNew($changes,$teacher,$question);
+            DB::table('homework_bank_questions')->where('teacher_id',$teacher)
+                ->where('id',$question)->update($changes+['updated_at'=>now()]);
+        },3);
         // Existing homework_items are immutable snapshots; editing the bank
         // never changes already-assigned questions, answers or student grades.
         return redirect()->route('homework.teacher.dashboard',['view'=>'questions'])

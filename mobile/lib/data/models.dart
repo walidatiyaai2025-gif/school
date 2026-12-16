@@ -61,6 +61,7 @@ class StudentSettings {
   String schoolClass = '';
   String level = 'primary';
   String ageGroup = 'unknown'; // unknown, child, teen, adult
+  bool ageScreenCompleted=false;
   // Existing saved Arabic/English profiles keep their language. New profiles
   // follow the phone language until the user explicitly chooses one.
   String languageCode = 'auto';
@@ -86,7 +87,7 @@ class StudentSettings {
   bool get ready => introDone && name.trim().isNotEmpty && schoolClass.trim().isNotEmpty;
   Map<String,dynamic> toJson() => {
     'name':name,'schoolClass':schoolClass,'level':level,
-    'ageGroup':ageGroup,'languageCode':languageCode,
+    'ageGroup':ageGroup,'ageScreenCompleted':ageScreenCompleted,'languageCode':languageCode,
     'english':english,'autoExportToDownloads':autoExportToDownloads,
     'pdfHeader':pdfHeader,
     'pdfQuality':pdfQuality,'notifyReady':notifyReady,
@@ -102,6 +103,7 @@ class StudentSettings {
     x.schoolClass = (j['schoolClass'] as String?)??'';
     x.level = (j['level'] as String?)??'primary';
     x.ageGroup = (j['ageGroup'] as String?)??'unknown';
+    x.ageScreenCompleted=(j['ageScreenCompleted'] as bool?)??(x.ageGroup!='unknown');
     final chosen = j['languageCode'] as String?;
     x.languageCode = chosen != null &&
         (chosen == 'auto' || LanguageCatalog.codes.contains(chosen))

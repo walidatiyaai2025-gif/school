@@ -77,37 +77,7 @@ class QuestionBankImportController {
     }
 
     private function duplicates(int $teacher, array $records, int $subjectId): array {
-        if (!$records) return [];
-        $academic=array_filter($records,fn($q)=>!empty($q['academic']));
-        $records=array_filter($records,fn($q)=>empty($q['academic']));
-        $academicDuplicates=[];
-        foreach($academic as $row){
-            $meta=$row['academic'];
-            $query=DB::table('homework_bank_questions as q')->join('homework_subjects as s','s.id','=','q.subject_id')
-              ->where('q.teacher_id',$teacher)->where('s.teacher_id',$teacher)->where('s.name',$meta['subject'])
-              ->where('q.body',$row['body'])->where('q.type',$row['type'])->where('q.category',$row['category']);
-            foreach(['country','certificate','grade','term','topic'] as $field)$query->where('q.'.$field,$meta[$field]);
-            if($query->exists())$academicDuplicates[]=(int)$row['row'];
-        }
-        if(!$records)return $academicDuplicates;
-        $bodies = array_values(array_unique(array_column($records, 'body')));
-        $existing = DB::table('homework_bank_questions')
-            ->where('teacher_id', $teacher)
-            ->whereIn('body', $bodies)
-            ->when(DB::table('homework_subjects')->where('id',$subjectId)->where('name','General')->exists(),
-                fn($q)=>$q->where(fn($s)=>$s->where('subject_id',$subjectId)->orWhereNull('subject_id')),
-                fn($q)=>$q->where('subject_id',$subjectId))
-            ->get(['body', 'category', 'type']);
-        $known = [];
-        foreach ($existing as $q) {
-            $known[mb_strtolower(trim($q->category).'|'.$q->type.'|'.trim($q->body))] = true;
-        }
-        $duplicates = [];
-        foreach ($records as $row) {
-            $key = mb_strtolower(trim($row['category']).'|'.$row['type'].'|'.trim($row['body']));
-            if (isset($known[$key])) $duplicates[] = (int) $row['row'];
-        }
-        return array_merge($academicDuplicates,$duplicates);
+        return \App\Services\QuestionBankDuplicates::rows($records,$teacher);
     }
 
     public function preview(Request $request, HomeworkQuestionSpreadsheet $sheet): RedirectResponse {

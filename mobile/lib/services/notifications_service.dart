@@ -132,7 +132,10 @@ class NotificationService {
       }
     }
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(_optInPreference, granted);
+    // The user explicitly asked to enable notifications; actual delivery still
+    // requires OS permission. If they later enable it in device settings,
+    // refreshPermissionStatus can immediately reflect that grant.
+    await preferences.setBool(_optInPreference, true);
     permissionGranted = granted;
     if (pushConnected) {
       try {

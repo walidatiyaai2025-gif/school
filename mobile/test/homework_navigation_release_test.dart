@@ -31,7 +31,7 @@ void main() {
           ..languageCode = language;
 
         await tester.pumpWidget(SchoolPdfApp(
-          store: store, notifications: NotificationService()));
+          store: store, notifications: NotificationService()..permissionGranted=true));
         await tester.pump();
 
         final navFinder = find.byType(NavigationBar);

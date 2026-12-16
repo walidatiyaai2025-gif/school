@@ -347,7 +347,7 @@ class HomeworkQuestionSpreadsheet {
                     continue;
                 }
                 if ($metadata) $item['academic']=$metadata;
-                $fingerprint = ($metadata?PublicPracticeTopics::hash($metadata).'|':'').mb_strtolower($item['category'].'|'.$item['type'].'|'.$item['body']);
+                $fingerprint = QuestionBankDuplicates::key($item['type'],$item['body']);
                 if (isset($seen[$fingerprint])) {
                     $errors[] = ['row' => $rowNo, 'message' => 'Duplicate of row '.$seen[$fingerprint]];
                     continue;
