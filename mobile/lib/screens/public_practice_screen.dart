@@ -350,28 +350,19 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     child:Text(practiceText('More topics','موضوعات أخرى'))),
   ];
  }
- Widget practiceOptions()=>panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-   Row(children:[
-    const Icon(Icons.quiz_outlined,color:Brand.blue,size:19),const SizedBox(width:7),
-    Expanded(child:Text(practiceText('Number of questions','عدد الأسئلة'),
-      style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w800,fontSize:14))),
-   ]),
-   const SizedBox(height:8),
-   if(countChoices.isEmpty)Text(practiceText('Select topics','اختر الموضوعات')),
-   Wrap(spacing:6,runSpacing:6,children:[for(final n in countChoices)
-    ChoiceChip(label:Text('$n'),selected:count==n,
-     selectedColor:const Color(0xFFDDEBFF),backgroundColor:const Color(0xFFF5F8FD),
-     shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10),
-      side:BorderSide(color:count==n?Brand.blue:const Color(0xFFE0E8F4))),
-     labelStyle:TextStyle(color:count==n?Brand.blue:Brand.navy,fontWeight:FontWeight.w700),
-     showCheckmark:false,onSelected:busy?null:(_)=>setState((){count=n;requestId=null;}))]),
-   if(account!=null)...[
-    const Divider(height:14),
-    SwitchListTile(dense:true,contentPadding:EdgeInsets.zero,
-     title:Text(practiceText('Practice my mistakes','تدرب على أخطائي'),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
-     value:mode=='mistakes',onChanged:busy?null:(v)=>run(()=>catalog(nextMode:v?'mistakes':'normal'))),
-   ],
- ]));
+ Widget questionCountFilter(){
+  final choices=countChoices;
+  return DropdownButtonFormField<int>(
+   key:ValueKey('practice-question-count:$count:${choices.join(",")}'),
+   initialValue:choices.contains(count)?count:null,isExpanded:true,
+   decoration:practiceField(practiceText('Number of questions','عدد الأسئلة'),icon:Icons.quiz_outlined),
+   hint:Text(practiceText('Select topics','اختر الموضوعات'),maxLines:1,overflow:TextOverflow.ellipsis),
+   items:[for(final n in choices)DropdownMenuItem(value:n,child:Text('$n'))],
+   onChanged:busy||choices.isEmpty?null:(n){if(n!=null)setState((){count=n;requestId=null;});});
+ }
+ Widget practiceOptions()=>panel(SwitchListTile(dense:true,contentPadding:EdgeInsets.zero,
+  title:Text(practiceText('Practice my mistakes','تدرب على أخطائي'),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600)),
+  value:mode=='mistakes',onChanged:busy?null:(v)=>run(()=>catalog(nextMode:v?'mistakes':'normal'))));
  Widget curriculumFilter(String name){
   final values=(facets[name] as List? ?? []).map((v)=>v.toString()).toSet();
   if(filters[name]!=null)values.add(filters[name]!);
@@ -397,7 +388,8 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
       final width=twoColumns?(bounds.maxWidth-8)/2:bounds.maxWidth;
       return Wrap(spacing:8,runSpacing:10,children:[
        for(final name in curriculumFields)SizedBox(
-        width:name=='subject'?bounds.maxWidth:width,child:curriculumFilter(name)),
+        width:width,child:curriculumFilter(name)),
+       SizedBox(width:width,child:questionCountFilter()),
       ]);
      }),
      if(filters.isNotEmpty||topicSearch.isNotEmpty)
@@ -661,7 +653,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
      'history'=>[for(final h in history)ListTile(title:Text('${h['created_at']}'),subtitle:Text('${h['score']??"—"} / ${h['total']}'),onTap:busy?null:()=>openAttempt(h['id'])),action(practiceText('Load more','عرض المزيد'),()=>loadHistory(append:true))],
      _=>catalogWidgets()
     },
-    if(topics)practiceOptions(),
+    if(topics&&account!=null)practiceOptions(),
    ])),
    if(topics)Material(color:Colors.white,elevation:3,child:Padding(padding:const EdgeInsets.fromLTRB(12,7,12,4),child:Column(mainAxisSize:MainAxisSize.min,children:[
     Text('${allMatching?totalTopics:selected.length} ${practiceText('topics selected','موضوع محدد')} · $selectedCount ${practiceText('questions','سؤال')}',style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w600,fontSize:12)),
