@@ -32,7 +32,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   if(busy)return;
   setState((){busy=true;error=null;});
   try{await job();}catch(_){
-   if(mounted){if(api.token==null){account=null;attempt=null;answers.clear();achievement=null;history=[];page='catalog';}error=practiceText('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.');}
+   if(mounted){if(api.token==null){account=null;attempt=null;answers.clear();achievement=null;history=[];page='catalog';initialized=false;available=false;}error=practiceText('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.');}
   }finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> initialize()=>run(()async{
@@ -271,7 +271,8 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  @override Widget build(BuildContext context)=>Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ListView(padding:const EdgeInsets.all(12),children:[
   Text(PracticeCopy.label(widget.locale),style:Theme.of(context).textTheme.headlineSmall),
   if(account!=null)Wrap(spacing:4,children:[
-   TextButton(onPressed:busy?null:()=>setState(()=>page='catalog'),child:Text(practiceText('Practice','اتدرب'))),
+   if(attempt!=null&&attempt!['submitted_at']==null&&page!='quiz')TextButton(onPressed:busy?null:()=>setState(()=>page='quiz'),child:Text(practiceText('Resume practice','استكمال التدريب'))),
+   TextButton(onPressed:busy?null:()=>run(()async{await catalog();available=true;}),child:Text(practiceText('Practice','اتدرب'))),
    TextButton(onPressed:busy?null:loadAchievement,child:Text(practiceText('My achievement','تحصيلي'))),
    TextButton(onPressed:busy?null:loadHistory,child:Text(practiceText('History','السجل'))),
    TextButton(onPressed:busy?null:()=>setState(()=>page='account'),child:Text(practiceText('Account','حسابي')))

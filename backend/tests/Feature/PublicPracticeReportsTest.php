@@ -25,10 +25,14 @@ class PublicPracticeReportsTest extends TestCase
         $s=$report->summary($filters);
         $this->assertSame(1,$s['students']);$this->assertSame(1,$s['attempts']);$this->assertSame(1,$s['answers']);
         $this->assertSame(0.0,$s['average']);$this->assertSame(3,$s['started']);$this->assertSame(1,$s['cohort_completed']);
-        $this->assertSame(33.33,$s['completion']);
+        $this->assertSame(33.33,$s['completion']);$this->assertSame(0,$s['returning_students']);$this->assertNull($s['change_pp']);
         $row=$report->grouped($filters)->first();$this->assertSame('Energy',$row->topic);$this->assertSame(1,(int)$row->answers);
         $filters['topic']='Motion';$this->assertSame(100.0,$report->summary($filters)['average']);
         unset($filters['topic']);$this->assertSame(60.0,$report->summary($filters)['average']);
+        $filters['to']='2026-01-04';$this->assertSame(1,$report->summary($filters)['returning_students']);
+        $this->assertSame(100.0,$report->summary($filters)['return_rate']);
+        $filters['sort']='weakest';$this->assertSame('Energy',$report->grouped($filters)->first()->topic);
+        $filters['sort']='strongest';$this->assertSame('Motion',$report->grouped($filters)->first()->topic);
         $this->get('/admin/practice/reports')->assertRedirect('/admin/login');
         $admin=\App\Models\User::create(['name'=>'Admin','email'=>'admin@example.invalid','password'=>\Illuminate\Support\Facades\Hash::make('secret123'),'role'=>'super_admin','is_active'=>true]);
         $this->actingAs($admin)->get('/admin/practice/reports?group=topic&topic=Energy')->assertOk()->assertSee('Energy');

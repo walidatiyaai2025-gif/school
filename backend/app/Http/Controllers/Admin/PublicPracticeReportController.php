@@ -27,6 +27,11 @@ final class PublicPracticeReportController
             $write=function(array $row)use($out){
                 fputcsv($out,array_map(fn($v)=>is_string($v)&&preg_match('/^[\s\p{Cf}]*[=+@-]/u',$v)?"'".$v:$v,$row),',','"','');
             };
+            $write(['Report filters']);
+            foreach($filters as $key=>$value)if($key!=='email')$write([$key,$value]);
+            if(isset($filters['email']))$write(['Email filter','Applied']);
+            $write(['Summary']);
+            foreach($reports->summary($filters) as $key=>$value)$write([$key,$value]);
             $write(['Group','Label','Students','Completed attempts','Answered items','Items to review','Earned','Possible','Weighted percent']);
             foreach($reports->grouped($filters)->cursor() as $r){
                 $write([$filters['group'],$reports->rowLabel($r,$filters['group']),$r->students,$r->attempts,$r->answers,$r->review,$r->earned,$r->possible,PublicPracticeReports::percent($r->earned,$r->possible)]);

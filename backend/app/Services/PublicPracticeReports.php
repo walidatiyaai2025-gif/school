@@ -23,10 +23,10 @@ final class PublicPracticeReports
         $rules=array_fill_keys(self::FIELDS,'nullable|string|max:120');
         $rules+=['from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d',
             'group'=>['nullable',Rule::in(self::GROUPS)],'student_id'=>'nullable|integer|min:1',
-            'email'=>'nullable|email:rfc|max:254'];
+            'email'=>'nullable|email:rfc|max:254','sort'=>['nullable',Rule::in(['path','weakest','strongest','most_answers'])]];
         if($request->filled('from'))$rules['to'].='|after_or_equal:from';
         $data=$request->validate($rules);
-        return array_filter($data,fn($value)=>$value!==null&&$value!=='')+['group'=>'subject'];
+        return array_filter($data,fn($value)=>$value!==null&&$value!=='')+['group'=>'subject','sort'=>'path'];
     }
     public function labels(): array { return self::LABELS; }
 
@@ -67,7 +67,18 @@ final class PublicPracticeReports
         $done=(clone $cohort)->whereNotNull('a.submitted_at');
         if(isset($f['to']))$done->where('a.submitted_at','<',\Illuminate\Support\Carbon::parse($f['to'])->addDay()->toDateString().' 00:00:00');
         $completed=$done->count();
-        return ['students'=>(int)$totals->students,'attempts'=>(int)$totals->attempts,'answers'=>(int)$totals->answers,
+        $days=$this->items($f)->selectRaw('DATE(a.submitted_at) as day, SUM(i.earned) as earned, SUM(i.points) as possible')->groupByRaw('DATE(a.submitted_at)');
+        $first=(clone $days)->orderBy('day')->first();
+        $last=(clone $days)->orderByDesc('day')->first();
+        $firstAverage=$first?self::percent($first->earned,$first->possible):null;
+        $lastAverage=$last?self::percent($last->earned,$last->possible):null;
+        $returning=DB::query()->fromSub($this->items($f)->select('a.student_id')->groupBy('a.student_id')
+            ->havingRaw('COUNT(DISTINCT DATE(a.submitted_at)) >= 2'),'returning_students')->count();
+        return ['returning_students'=>$returning,'return_rate'=>self::percent($returning,$totals->students),
+            'first_activity_day'=>$first?->day,'last_activity_day'=>$last?->day,
+            'first_day_average'=>$firstAverage,'last_day_average'=>$lastAverage,
+            'change_pp'=>$first&&$last&&$first->day!==$last->day&&$firstAverage!==null&&$lastAverage!==null?round($lastAverage-$firstAverage,2):null,
+            'students'=>(int)$totals->students,'attempts'=>(int)$totals->attempts,'answers'=>(int)$totals->answers,
             'review'=>(int)$totals->review,'average'=>self::percent($totals->earned,$totals->possible),
             'started'=>$started,'cohort_completed'=>$completed,'completion'=>self::percent($completed,$started)];
     }
@@ -80,6 +91,9 @@ final class PublicPracticeReports
     {
         $q=$this->items($f);
         $group=$f['group']??'subject';
+        $sort=$f['sort']??'path';
+        if($sort==='weakest'||$sort==='strongest')$q->orderByRaw('SUM(i.earned) * 1.0 / NULLIF(SUM(i.points),0) '.($sort==='weakest'?'ASC':'DESC'));
+        elseif($sort==='most_answers')$q->orderByRaw('COUNT(*) DESC');
         if(in_array($group,self::FIELDS,true)){
             $columns=array_slice(self::FIELDS,0,array_search($group,self::FIELDS,true)+1);
             $q->select(array_map(fn($k)=>'t.'.$k,$columns))->groupBy(...array_map(fn($k)=>'t.'.$k,$columns));
