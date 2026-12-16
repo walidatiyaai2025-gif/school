@@ -94,3 +94,10 @@
 @media(max-width:1100px){.admin-shell .admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-shell .admin-overview-panels{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:850px){.admin-shell .admin-frame{grid-template-columns:minmax(0,1fr)}.admin-shell .admin-sidebar{position:static;height:auto;display:none;border-inline-end:0;border-bottom:1px solid var(--admin-line)}.admin-shell .admin-sidebar.is-open{display:flex}.admin-shell .admin-menu-toggle{display:inline-flex}.admin-shell .admin-topbar{padding:9px 12px}.admin-shell .admin-main{padding:12px}.admin-shell .admin-account-label,.admin-shell .admin-site-link{display:none}.admin-shell .admin-breadcrumb{gap:4px}.admin-shell .admin-kpis{gap:8px}.admin-shell .admin-kpi{padding:12px}.admin-shell .admin-panel-tabs .nav-link{padding:8px 10px}}
 @media print{.admin-shell .admin-frame{display:block}.admin-shell .admin-sidebar,.admin-shell .admin-topbar,.admin-shell .admin-footer{display:none!important}.admin-shell .admin-main{padding:0}}
+
+.admin-shell .admin-overview-panels{margin-bottom:22px}
+.admin-shell .admin-section-heading h2{margin:0}
+.admin-shell .admin-country-row{margin:0 0 11px}.admin-country-row>div:first-child{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px;font-size:12px}.admin-country-row .progress{height:7px;background:#edf1f7}.admin-country-row .progress-bar{background:#3572bb;border-radius:6px}
+.admin-shell .admin-text-link{display:inline-block;font-size:13px;font-weight:650;text-decoration:none;margin-top:8px}
+.admin-shell .admin-main>.row:first-child{margin-bottom:12px}
+.admin-shell .admin-main .card h2{line-height:1.35}
