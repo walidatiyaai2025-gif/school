@@ -51,7 +51,7 @@
     @endif
 </div>
 
-<div class="card">
+<div data-admin-tabs="update-history"><div class="card" data-admin-panel="backup" data-tab-ar="النسخ الاحتياطي والاستعادة" data-tab-en="Backup & recovery">
     <h2>Backup &amp; Recovery</h2>
     <p>Backup archives remain outside the public web directory. A backup must pass SHA-256 and manifest inspection before download or use.</p>
     @forelse($backups as $backup)
@@ -70,7 +70,7 @@
     <p><strong>Recovery safety:</strong> If a migration was attempted, automatic database rollback is deliberately disabled. Preserve the current site and use a separately validated restore plan. Backups should be tested on a disposable database before live recovery.</p>
 </div>
 
-<div class="card">
+<div class="card" data-admin-panel="history" data-tab-ar="سجل التحديثات" data-tab-en="Update history">
     <h2>Update History</h2>
     @forelse($history as $entry)
         <p>{{ $entry['at'] ?? '—' }} — {{ $entry['state'] ?? 'unknown' }} — {{ $entry['target_version'] ?? '—' }}</p>
@@ -79,4 +79,4 @@
     @endforelse
     <a href="{{ route('admin.dashboard') }}">العودة إلى لوحة الإدارة</a>
 </div>
-</x-shell>
+</div></x-shell>

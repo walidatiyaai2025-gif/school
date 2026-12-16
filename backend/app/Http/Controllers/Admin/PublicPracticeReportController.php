@@ -11,7 +11,7 @@ final class PublicPracticeReportController
     {
         $filters=$reports->filters($request);
         $summary=$reports->summary($filters);
-        $rows=$reports->grouped($filters)->simplePaginate(40)->withQueryString();
+        $rows=$reports->grouped($filters)->simplePaginate(\App\Support\AdminGrid::size($request))->withQueryString();
         $options=$reports->options($filters);
         $labels=$reports->labels();
         return response()->view('admin.public-practice-reports',compact('filters','summary','rows','options','labels','reports'))

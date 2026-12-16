@@ -6,7 +6,7 @@
 <p>Official domain <code>sclpdf.50sols.com</code> · <a href="{{ url('/app-ads.txt') }}">app-ads.txt</a> · <a href="{{ url('/privacy') }}">Privacy</a></p>
 @if(session('ok'))<div class="ok">{{ session('ok') }}</div>@endif
 @if($errors->any())<div class="error">{{ $errors->first() }}</div>@endif
-<div class="card">
+<div data-admin-tabs="ads"><div class="card" data-admin-panel="policy" data-tab-ar="سياسة الإعلانات" data-tab-en="Ad policy">
   <h2>Families Advertising Readiness / مراجعة سياسة إعلانات الأطفال</h2>
   <p>الحالة الحالية: <strong>{{ $emergencyStop ? 'EMERGENCY STOP' : ($approval ? 'Approved by Super Admin' : 'Disabled — awaiting approval') }}</strong></p>
   <p class="muted">Only Google AdMob self-certified SDK. For child/teen/unknown: CHILD treatment, no personalized ads, G-rated inventory, no other mediation networks. Game interstitials require a separate, approved, age-safe unit and a dismissible creative. Confirm real Google Play / AdMob controls before enabling. This admin approval is NOT proof of Play certification.</p>
@@ -22,7 +22,7 @@
   </form>
   <p class="muted">Emergency stop: <code>SCHOOLPDF_ADS_EMERGENCY_STOP=true</code> on host; this always forces ads off. All enable actions are protected by Super Admin auth and CSRF.</p>
 </div>
-<div class="card" id="admob-ssv">
+<div class="card" id="admob-ssv" data-admin-panel="ssv" data-tab-ar="التحقق من المكافآت" data-tab-en="Reward verification">
   <h2>🔐 AdMob SSV / تأكيد المكافآت من السيرفر</h2>
   <p>SSV Callback URL — انسخ الرابط التالي وضعه في AdMob → Rewarded Ad Unit → Advanced settings → Server-side verification:</p>
   <p dir="ltr"><code id="schoolpdf-ssv-callback">{{ $ssvUrl }}</code></p>
@@ -31,7 +31,7 @@
   <p class="muted">To verify this URL in AdMob: leave optional User ID and Custom data empty, then click Verify URL → Use verified URL → Save. A Google-signed setup probe returns HTTP 200 without granting a reward. A plain browser or unsigned request still returns HTTP 403. Live SDK rewards require ECDSA validation, a server-issued nonce, an approved Rewarded Unit and a unique transaction. Configure SSV for each rewarded unit. Never disable signature checks to test.</p>
 </div>
 <div class="grid" style="grid-template-columns:1fr 1fr">
-<div class="card"><h2>Google AdMob Banner / بانر</h2>
+<div class="card" data-admin-panel="units" data-tab-ar="الوحدات الإعلانية" data-tab-en="Ad units"><h2>Google AdMob Banner / بانر</h2>
 <form method="post" action="{{ route('admin.ads.save') }}">@csrf
 <label>الشبكة / Provider</label>
 <select name="provider"><option value="admob">Google AdMob (Families certified)</option>
@@ -60,13 +60,13 @@ I verified rewarded ad opt-in/cancel, actual SDK reward callback, AdMob Families
 <label><input type="checkbox" name="enable" value="1" style="width:auto"> Enable this AdMob banner only after the Families checklist is approved</label>
 <p><button>Save AdMob settings</button></p>
 </form></div>
-<div class="card"><h2>app-ads.txt — Authorized sellers</h2>
+<div class="card" data-admin-panel="sellers" data-tab-ar="البائعون" data-tab-en="Authorized sellers"><h2>app-ads.txt — Authorized sellers</h2>
 <form method="post" action="{{ route('admin.ads.sellers') }}">@csrf
 <textarea rows="12" name="sellers" dir="ltr" spellcheck="false">{{ old('sellers',$txt) }}</textarea>
 <p><button>Save app-ads.txt</button></p></form>
 <p>Google UMP forms and ad mediation sources are configured separately in AdMob Console.</p>
 </div></div>
-<div class="card"><h2>Configured Providers / الشبكات المحفوظة</h2>
+<div class="card" data-admin-panel="providers" data-tab-ar="الشبكات" data-tab-en="Providers"><h2>Configured Providers / الشبكات المحفوظة</h2>
 <table><tr><th>Provider</th><th>Platform</th><th>App ID</th><th>Banner</th><th>Interstitial</th><th>Rewarded</th><th>Status</th></tr>
 @forelse($rows as $r)
 <tr><td>{{ $r->provider }}</td><td>{{ $r->platform }}</td>
@@ -76,4 +76,4 @@ I verified rewarded ad opt-in/cancel, actual SDK reward callback, AdMob Families
 <td>{{ $r->enabled ? ($approval && !$emergencyStop ? 'Active' : 'Safety OFF') : 'Disabled' }}</td></tr>
 @empty<tr><td colspan="7">No configured providers yet.</td></tr>@endforelse</table>
 </div>
-</x-shell>
+</div></x-shell>

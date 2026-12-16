@@ -30,6 +30,7 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
    Route::post('topics/{topic}/publish',[$c,'publishTopic'])->whereNumber('topic')->name('publish-topic');
    Route::post('topics/{topic}/publish-all',[$c,'publishAll'])->whereNumber('topic')->name('publish-all');
    Route::post('questions',[$c,'question'])->name('question');
+   Route::post('questions/bulk',[$c,'bulkQuestions'])->middleware('throttle:20,1,practice-admin-bulk')->name('bulk-questions');
    Route::post('questions/{question}/publish',[$c,'publishQuestion'])->whereNumber('question')->name('publish-question');
    Route::get('students',[$c,'students'])->name('students');
    Route::get('reports',[\App\Http\Controllers\Admin\PublicPracticeReportController::class,'index'])->name('reports');

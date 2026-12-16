@@ -4,6 +4,9 @@ on:
     paths:
       - 'backend/resources/views/**'
       - 'backend/public/js/site-i18n.js'
+      - 'backend/public/js/admin-workspace.js'
+      - 'backend/public/css/admin-workspace.css'
+      - 'backend/tests/Feature/AdminWorkspaceTest.php'
       - 'backend/tests/Feature/WebsiteI18nTest.php'
       - 'mobile/**'
       - '.github/workflows/i18n-acceptance.yml'
@@ -27,9 +30,11 @@ jobs:
           cp .env.example .env
           composer install --prefer-dist --no-interaction --no-progress
           php artisan key:generate --force
-          ./vendor/bin/phpunit --filter=WebsiteI18nTest
+          ./vendor/bin/phpunit --filter='WebsiteI18nTest|AdminWorkspaceTest'
       - name: Check browser language script
-        run: node --check backend/public/js/site-i18n.js
+        run: |
+          node --check backend/public/js/site-i18n.js
+          node --check backend/public/js/admin-workspace.js
       - name: Inspect real bilingual DOM with headless Chrome
         shell: bash
         run: |

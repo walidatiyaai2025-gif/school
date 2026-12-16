@@ -4,7 +4,7 @@
 <a class="btn no-print" href="{{ route('admin.practice.students') }}">الطلاب / Students</a>
 <a class="btn no-print" href="{{ route('admin.practice.reports.export',$filters) }}">CSV / Excel</a>
 <button class="no-print" onclick="window.print()">PDF / Print</button></div>
-<div class="card no-print"><form method="get" action="{{ route('admin.practice.reports') }}">
+<div class="card no-print"><form method="get" action="{{ route('admin.practice.reports') }}"><input type="hidden" name="size_page" value="{{ $rows->perPage() }}">
 <div class="grid">
 @foreach($options as $field=>$values)
 <div><label data-v4-ar="{{ $labels[$field][0] }}" data-v4-en="{{ $labels[$field][1] }}">{{ $labels[$field][0] }}</label>
@@ -38,6 +38,6 @@
 @forelse($rows as $r)<tr><td>{{ $reports->rowLabel($r,$filters['group']) }}
 @if($filters['group']==='student') <a href="{{ route('admin.practice.student',$r->student_id) }}">Student 360</a>@endif</td><td>{{ $r->students }}</td><td>{{ $r->attempts }}</td><td>{{ $r->answers }}</td><td>{{ $r->review }}</td><td>{{ $r->earned }} / {{ $r->possible }}</td><td>{{ \App\Services\PublicPracticeReports::percent($r->earned,$r->possible) }}%</td></tr>
 @empty<tr><td colspan="7">لا توجد بيانات مطابقة / No matching results</td></tr>@endforelse
-</tbody></table></div><div class="no-print">{{ $rows->links() }}</div></div>
+</tbody></table></div><div class="no-print"><x-admin-pager :paginator="$rows" /></div></div>
 <p class="muted">PDF: الصفحة الحالية فقط / current page only. CSV: كل النتائج المطابقة / all matching rows.</p>
 </x-shell>

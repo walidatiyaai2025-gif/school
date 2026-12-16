@@ -1,0 +1,41 @@
+/* Bootstrap-based workspace: scoped to administration, not the public website. */
+.admin-shell{--admin-line:#d9e3ee;--admin-accent:#0a58ca;--admin-bg:#f3f6fb;font-size:14px;background:var(--admin-bg)}
+.admin-shell>header{padding:10px 20px;background:#14264d;min-height:62px;gap:12px}
+.admin-shell>header img{width:32px;height:32px}.admin-shell>header strong{font-size:20px!important}.admin-shell>header>div>div{display:none}
+.admin-shell>header nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.admin-shell>header nav a{margin:0 6px;font-size:13px}
+.admin-shell .admin-main{max-width:none;width:100%;margin:0;padding:16px 20px 28px}
+.admin-navigation{background:#fff;padding:8px 20px 0;gap:3px;border-bottom:1px solid var(--admin-line);align-items:center}
+.admin-navigation .nav-link,.admin-panel-tabs .nav-link{background:transparent;color:#34506d;border:1px solid transparent;border-radius:7px 7px 0 0;padding:9px 13px;font-weight:600;font-size:13px;margin:0;white-space:normal}
+.admin-navigation .nav-link.active,.admin-panel-tabs .nav-link.active{color:var(--admin-accent);background:#f3f6fb;border-color:var(--admin-line);border-bottom-color:#f3f6fb}
+.admin-logout{margin-inline-start:auto}.admin-shell .admin-logout button{padding:5px 10px}
+.admin-shell .card{display:block;border:1px solid var(--admin-line);border-radius:9px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #14264d0b;min-width:0}
+.admin-shell h1{font-size:23px;line-height:1.35;margin:0 0 12px}.admin-shell h2{font-size:17px;margin:0 0 12px}.admin-shell h3{font-size:15px}
+.admin-shell .row{--bs-gutter-x:0;--bs-gutter-y:0;margin:0;gap:10px}.admin-shell .row>*{width:auto;max-width:100%;padding:0}
+.admin-shell .grid{min-width:0}.admin-shell .grid>.card{min-width:0}
+.admin-shell button:not(.nav-link):not(.page-link),.admin-shell a.btn{padding:7px 12px;font-size:13px;border-radius:6px;line-height:1.5}
+.admin-shell .btn{background:#fff;color:#1558b0;border:1px solid #a9bdd4;font-weight:600}.admin-shell button.btn-outline-danger{color:#a31d37;border-color:#d79da8;background:#fff}
+.admin-shell button[type=submit],.admin-shell form button:not([type=button]){background:#0d6efd;color:white;border:1px solid #0d6efd}
+.admin-shell form button.danger{background:#a31d37;border-color:#a31d37;color:white}
+.admin-shell input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.admin-shell select,.admin-shell textarea{padding:7px 10px;border-radius:6px;font-size:14px}
+.admin-shell input[type=checkbox],.admin-shell input[type=radio]{width:auto;accent-color:#0d6efd}
+.admin-shell label{margin:8px 0 4px}.admin-shell .table-responsive{max-width:100%;overflow:auto}.admin-shell table{margin-bottom:0;width:100%;border-collapse:collapse}
+.admin-shell table th,.admin-shell table td{padding:9px 10px;text-align:start;vertical-align:middle;overflow-wrap:anywhere}
+.admin-shell table th{background:#eef3fa;white-space:normal;font-weight:700}.admin-shell .table td form{margin:3px 0}
+.admin-shell .table th button.admin-sort{display:inline-flex;align-items:center;gap:5px;color:inherit;background:transparent;border:0;padding:0!important;font-weight:700;text-align:start}
+.admin-shell .admin-grid-tools,.admin-shell .admin-pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.admin-shell .admin-grid-tools input,.admin-shell .admin-grid-tools select,.admin-shell .admin-pager select{width:auto;max-width:100%;margin:0}
+.admin-shell .admin-grid-tools label,.admin-shell .admin-pager label{display:flex;align-items:center;gap:6px;margin:0}
+.admin-shell .admin-grid-tools .form-control{min-width:180px;flex:1;max-width:420px}.admin-shell .admin-grid-info{color:#53637a;font-size:12px;margin-inline-start:auto}
+.admin-shell .pagination{margin:0;gap:3px;flex-wrap:wrap;padding:0}.admin-shell .pagination .page-link{padding:5px 10px;border-radius:5px;background:white;color:#0d6efd;border:1px solid var(--admin-line);font-size:13px}.admin-shell .pagination .active .page-link{background:#0d6efd;color:white}.admin-shell .pagination .disabled .page-link{color:#8490a2;background:#f5f7fa}
+.admin-shell nav[role=navigation] svg,.admin-shell .pagination svg{width:16px!important;height:16px!important;max-width:16px;max-height:16px}
+.admin-panel-tabs{margin:12px 0;border-bottom:1px solid var(--admin-line);gap:4px}.admin-panel-tabs .nav-link.active{border-bottom-color:#fff;background:#fff}
+.admin-shell [hidden]{display:none!important}.admin-shell .admin-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end}
+.admin-shell .admin-filter-grid label{margin:0}.admin-shell .admin-filter-grid button{width:100%}.admin-shell .admin-bulkbar{background:#f1f6fd;border:1px solid var(--admin-line);padding:9px;border-radius:7px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.admin-shell .admin-bulkbar select{width:auto;min-width:160px}.admin-shell .admin-bulkbar label{margin:0}
+.admin-shell .admin-question-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.admin-shell .admin-section-heading{margin-bottom:10px}
+@media(max-width:760px){.admin-shell .admin-main{padding:12px}.admin-navigation{padding:6px 10px 0}.admin-navigation .nav-link{padding:7px 8px}.admin-shell .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))!important}.admin-shell .admin-grid-info{margin-inline-start:0}.admin-shell .table{min-width:480px}}
+@media print{.admin-navigation,.admin-grid-tools,.admin-pager,.admin-panel-tabs,.admin-bulkbar,.admin-shell>header,.admin-shell>footer{display:none!important}.admin-shell .admin-main{padding:0;margin:0}.admin-shell .card{box-shadow:none}.admin-shell .table-responsive{overflow:visible}}
+
+.admin-shell .admin-bulkbar [data-bulk-value]{display:flex;align-items:center;gap:6px}.admin-shell .admin-bulkbar [data-bulk-value] input{width:min(220px,50vw)}
+.admin-shell button:disabled{opacity:.55;cursor:not-allowed}
+@media print{.admin-shell [data-admin-tabs] [data-admin-panel][hidden]{display:block!important}.admin-shell table tr[hidden]{display:table-row!important}}

@@ -10,10 +10,10 @@
   <p>التحديث الإجباري لا يتم تفعيله إلا بعد نشر نسخة جديدة فعلًا في المتجر والتأكد أن المتجر يعرضها للمستخدمين. ابدأ دائمًا بترك Force Update غير مفعل، ثم سجل رقم Build المنشور، وبعدها فعل الحد الأدنى المسموح.</p>
   <p class="muted">لن يظهر الحظر الإجباري عندما يكون المستخدم على الإصدار الأدنى أو أحدث. عند عدم توفر الإنترنت تفشل المراجعة بأمان حتى لا تتوقف أدوات PDF المحلية.</p>
  </div>
- <div class="grid">
+ <div data-admin-tabs="mobile">
  @foreach(['android'=>'Google Play — Android','ios'=>'Apple App Store — iOS'] as $platform=>$name)
  @php $policy=$policies[$platform]??null; @endphp
- <div class="card"><h2>{{ $name }}</h2>
+ <div class="card" data-admin-panel="{{ $platform }}" data-tab-ar="{{ $name }}" data-tab-en="{{ $name }}"><h2>{{ $name }}</h2>
   <form method="post" action="{{ route('admin.mobile-updates.save') }}">@csrf
    <input type="hidden" name="platform" value="{{ $platform }}">
    <label>آخر رقم Build متاح فعليًا في المتجر</label>

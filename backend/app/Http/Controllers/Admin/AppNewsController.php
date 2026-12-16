@@ -11,9 +11,9 @@ final class AppNewsController
     public const LOCALES = ['ar','en','id','hi','pt-BR','es-419','vi','bn','tr','ur','th','fr','de','fil'];
     public const DESTINATIONS = ['text','device_pdf','teacher_signup','games'];
 
-    public function index()
+    public function index(Request $request)
     {
-        $items=DB::table('app_news')->orderBy('sort_order')->orderBy('id')->paginate(20);
+        $items=DB::table('app_news')->orderBy('sort_order')->orderBy('id')->paginate(\App\Support\AdminGrid::size($request))->withQueryString();
         $settings=DB::table('app_news_settings')->where('id',1)->first();
         return view('admin.app-news', compact('items','settings'));
     }

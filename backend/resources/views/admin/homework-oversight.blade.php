@@ -57,7 +57,7 @@
   <div class="hw-title">
     <h2>{{ $tr('جميع المدرسين','All teachers') }}</h2>
     <form method="get" action="{{ route('admin.homework.index') }}" class="hw-actions">
-      <input type="hidden" name="lang" value="{{ $lang }}">
+      <input type="hidden" name="lang" value="{{ $lang }}"><input type="hidden" name="size_page" value="{{ $teachers->perPage() }}">
       <input type="search" name="q" value="{{ $search }}" maxlength="120"
         placeholder="{{ $tr('ابحث باسم المدرس أو بريده','Search by name or email') }}"
         aria-label="{{ $tr('بحث المدرسين','Search teachers') }}">
@@ -86,13 +86,7 @@
   <tr><td colspan="6">{{ $tr('لا يوجد مدرسون مطابقون للبحث','No teachers match your search') }}</td></tr>
   @endforelse
   </tbody></table></div>
-  @if($teachers->hasPages())
-  <div class="hw-pager">
-    @if(!$teachers->onFirstPage())<a class="btn" href="{{ $teachers->previousPageUrl() }}">{{ $tr('السابق','Previous') }}</a>@endif
-    <span class="hw-meta">{{ $tr('صفحة','Page') }} {{ $teachers->currentPage() }} / {{ $teachers->lastPage() }}</span>
-    @if($teachers->hasMorePages())<a class="btn" href="{{ $teachers->nextPageUrl() }}">{{ $tr('التالي','Next') }}</a>@endif
-  </div>
-  @endif
+  <x-admin-pager :paginator="$teachers" />
 </div>
 
 @elseif($screen==='teacher')
@@ -116,11 +110,7 @@
     <td><a href="{{ route('admin.homework.group',['group'=>$group->id,'lang'=>$lang]) }}">{{ $tr('تفاصيل المجموعة','Group details') }}</a></td></tr>
   @empty<tr><td colspan="4">{{ $tr('لم ينشئ المدرس مجموعات بعد','This teacher has no groups yet') }}</td></tr>@endforelse
   </tbody></table></div>
-  @if($groups->hasPages())<div class="hw-pager">
-    @if(!$groups->onFirstPage())<a class="btn" href="{{ $groups->previousPageUrl() }}">{{ $tr('السابق','Previous') }}</a>@endif
-    {{ $groups->currentPage() }} / {{ $groups->lastPage() }}
-    @if($groups->hasMorePages())<a class="btn" href="{{ $groups->nextPageUrl() }}">{{ $tr('التالي','Next') }}</a>@endif
-  </div>@endif
+  <x-admin-pager :paginator="$groups" />
 </div>
 <div class="card">
   <h2>{{ $tr('بنك أسئلة المدرس (للمراجعة فقط)','Teacher question bank (read-only)') }}</h2>
@@ -131,11 +121,7 @@
     @foreach((json_decode($question->tags,true)?:[]) as $tag)<span class="hw-pill">{{ $tag }}</span>@endforeach
   </div>
   @empty<div class="hw-blank">{{ $tr('لا توجد أسئلة في البنك','No questions in the bank') }}</div>@endforelse
-  @if($questions->hasPages())<div class="hw-pager">
-    @if(!$questions->onFirstPage())<a class="btn" href="{{ $questions->previousPageUrl() }}">{{ $tr('السابق','Previous') }}</a>@endif
-    {{ $questions->currentPage() }} / {{ $questions->lastPage() }}
-    @if($questions->hasMorePages())<a class="btn" href="{{ $questions->nextPageUrl() }}">{{ $tr('التالي','Next') }}</a>@endif
-  </div>@endif
+  <x-admin-pager :paginator="$questions" />
 </div>
 
 @elseif($screen==='group')
@@ -166,11 +152,7 @@
   </tr>
   @empty<tr><td colspan="5">{{ $tr('لم تُنشأ واجبات بعد','No homework yet') }}</td></tr>@endforelse
   </tbody></table></div>
-  @if($assignments->hasPages())<div class="hw-pager">
-    @if(!$assignments->onFirstPage())<a class="btn" href="{{ $assignments->previousPageUrl() }}">{{ $tr('السابق','Previous') }}</a>@endif
-    {{ $assignments->currentPage() }} / {{ $assignments->lastPage() }}
-    @if($assignments->hasMorePages())<a class="btn" href="{{ $assignments->nextPageUrl() }}">{{ $tr('التالي','Next') }}</a>@endif
-  </div>@endif
+  <x-admin-pager :paginator="$assignments" />
 </div>
 <div class="card">
   <h2>{{ $tr('طلاب المجموعة','Group students') }}</h2>
@@ -182,11 +164,7 @@
     <td>{{ $student->active_platform??'—' }}</td></tr>
   @empty<tr><td colspan="3">{{ $tr('لا يوجد طلاب بعد','No students yet') }}</td></tr>@endforelse
   </tbody></table></div>
-  @if($students->hasPages())<div class="hw-pager">
-    @if(!$students->onFirstPage())<a class="btn" href="{{ $students->previousPageUrl() }}">{{ $tr('السابق','Previous') }}</a>@endif
-    {{ $students->currentPage() }} / {{ $students->lastPage() }}
-    @if($students->hasMorePages())<a class="btn" href="{{ $students->nextPageUrl() }}">{{ $tr('التالي','Next') }}</a>@endif
-  </div>@endif
+  <x-admin-pager :paginator="$students" />
 </div>
 
 @elseif($screen==='assignment')
@@ -218,11 +196,7 @@
   </tr>
   @empty<tr><td colspan="4">{{ $tr('لا يوجد طلاب في المجموعة','No students in this group') }}</td></tr>@endforelse
   </tbody></table></div>
-  @if($students->hasPages())<div class="hw-pager">
-    @if(!$students->onFirstPage())<a class="btn" href="{{ $students->previousPageUrl() }}">{{ $tr('السابق','Previous') }}</a>@endif
-    {{ $students->currentPage() }} / {{ $students->lastPage() }}
-    @if($students->hasMorePages())<a class="btn" href="{{ $students->nextPageUrl() }}">{{ $tr('التالي','Next') }}</a>@endif
-  </div>@endif
+  <x-admin-pager :paginator="$students" />
 </div>
 <div class="card">
   <h2>{{ $tr('أسئلة هذا الواجب ونموذج الإجابة','Questions and correct answers') }}</h2>

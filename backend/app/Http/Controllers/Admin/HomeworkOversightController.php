@@ -36,7 +36,7 @@ class HomeworkOversightController
                     ->orWhere('u.email', 'like', '%'.$search.'%');
             }))
             ->orderByDesc('u.id')
-            ->paginate(20)->withQueryString();
+            ->paginate(\App\Support\AdminGrid::size($request))->withQueryString();
 
         $totals = [
             'teachers' => DB::table('users')->where('role', 'teacher')->count(),
@@ -63,12 +63,12 @@ class HomeworkOversightController
                 ->selectRaw('COUNT(*)')->whereColumn('s.group_id', 'g.id'), 'students_count')
             ->selectSub(fn ($q) => $q->from('homework_assignments as a')
                 ->selectRaw('COUNT(*)')->whereColumn('a.group_id', 'g.id'), 'assignments_count')
-            ->orderByDesc('g.id')->paginate(20, ['*'], 'groups_page')->withQueryString();
+            ->orderByDesc('g.id')->paginate(\App\Support\AdminGrid::size($request,'groups_page'), ['*'], 'groups_page')->withQueryString();
 
         $questions = DB::table('homework_bank_questions')
             ->where('teacher_id', $teacher)
             ->select('id', 'body', 'category', 'tags', 'type', 'points')
-            ->orderByDesc('id')->paginate(15, ['*'], 'questions_page')->withQueryString();
+            ->orderByDesc('id')->paginate(\App\Support\AdminGrid::size($request,'questions_page'), ['*'], 'questions_page')->withQueryString();
 
         $counts = [
             'questions' => DB::table('homework_bank_questions')->where('teacher_id', $teacher)->count(),
@@ -95,14 +95,14 @@ class HomeworkOversightController
         $students = DB::table('homework_students')
             ->where('group_id', $group)
             ->select('id', 'name', 'active_platform', 'last_login_at')
-            ->orderBy('name')->paginate(30, ['*'], 'students_page')->withQueryString();
+            ->orderBy('name')->paginate(\App\Support\AdminGrid::size($request,'students_page'), ['*'], 'students_page')->withQueryString();
 
         $assignments = DB::table('homework_assignments as a')
             ->where('a.group_id', $group)
             ->select('a.id', 'a.title', 'a.due_at', 'a.published_at')
             ->selectSub(fn ($q) => $q->from('homework_submissions as s')
                 ->selectRaw('COUNT(*)')->whereColumn('s.assignment_id', 'a.id'), 'submissions_count')
-            ->orderByDesc('a.id')->paginate(30, ['*'], 'assignments_page')->withQueryString();
+            ->orderByDesc('a.id')->paginate(\App\Support\AdminGrid::size($request,'assignments_page'), ['*'], 'assignments_page')->withQueryString();
 
         $studentCount = DB::table('homework_students')->where('group_id', $group)->count();
 
@@ -133,7 +133,7 @@ class HomeworkOversightController
                     ->where('sub.assignment_id', '=', $assignment);
             })
             ->select('st.id', 'st.name', 'sub.score', 'sub.total', 'sub.submitted_at')
-            ->orderBy('st.name')->paginate(40)->withQueryString();
+            ->orderBy('st.name')->paginate(\App\Support\AdminGrid::size($request))->withQueryString();
 
         $counts = [
             'students' => DB::table('homework_students')

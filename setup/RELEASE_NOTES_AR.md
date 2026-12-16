@@ -1,3 +1,12 @@
+# School PDF Dashboard v1.1.24 — Admin workspace
+
+- Full-width administration workspace with locally bundled Bootstrap 5.3.8 RTL/LTR styling, compact navigation and section tabs.
+- Correct pagination rendering, ten rows by default, selectable 10/25/50/100 rows; server pagination for large question/student/topic/report/oversight lists.
+- Public question bank filters and server-side ordering across the filtered dataset; other rendered tables have local sorting and current-page search, clearly identified.
+- Explicit selected-question bulk publish/unpublish/category/tag actions, Super Admin only, bounded transactional selection. No deletion or changes to attempt snapshots.
+- Signed dashboard upgrade from verified 1.1.23. Android version remains unchanged (1.1.14+23).
+- Bootstrap license is included; no CDN or external browser dependency.
+
 # School PDF — Smart Learning & Public Practice V4
 ## Dashboard 1.1.23 / Android 1.1.14 (build 23)
 
