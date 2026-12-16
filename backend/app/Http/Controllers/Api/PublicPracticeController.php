@@ -55,12 +55,13 @@ final class PublicPracticeController
     private function detail(object $attempt): array {
         $submitted=$attempt->submitted_at!==null;
         $answers=$submitted?json_decode($attempt->answers,true):[];
+        $favorites=DB::table('public_practice_favorites')->where('student_id',$attempt->student_id)->pluck('question_id')->flip();
         return ['id'=>$attempt->id,'total'=>(int)$attempt->total,'score'=>$submitted?(float)$attempt->score:null,
             'submitted_at'=>$attempt->submitted_at,'curriculum'=>json_decode($attempt->curriculum,true),
             'questions'=>DB::table('public_practice_items')->where('attempt_id',$attempt->id)->orderBy('sort_order')->get()
-              ->map(function($q)use($submitted,$answers){
+              ->map(function($q)use($submitted,$answers,$favorites){
                 $out=['id'=>$q->id,'topic_id'=>$q->topic_id,'body'=>$q->body,'type'=>$q->type,
-                    'options'=>json_decode($q->options,true),'points'=>(int)$q->points];
+                    'options'=>json_decode($q->options,true),'points'=>(int)$q->points,'favorite'=>$q->question_id!==null&&$favorites->has($q->question_id)];
                 if($submitted)$out+=['answer'=>$answers[$q->id]??null,'correct_index'=>(int)$q->correct_index,
                     'answer_key'=>json_decode($q->answer_key??'null',true),'earned'=>(float)$q->earned];
                 return $out;
@@ -71,7 +72,7 @@ final class PublicPracticeController
         $this->available();$student=$identity->current($r);
         $data=$r->validate(['request_id'=>'required|uuid','topic_ids'=>'required|array|min:1|max:100',
             'topic_ids.*'=>'required|integer|distinct|min:1','count'=>'required|integer|min:1|max:100',
-            'mode'=>'nullable|in:normal,mistakes']);
+            'mode'=>'nullable|in:normal,mistakes,favorites']);
         $id=DB::transaction(function()use($data,$student){
             $locked=DB::table('public_practice_students')->where('id',$student->id)->lockForUpdate()->first();
             abort_unless($locked && $locked->token_hash===$student->token_hash,401);
@@ -86,6 +87,9 @@ final class PublicPracticeController
             if(($data['mode']??'normal')==='mistakes') {
                 $latest=PublicPracticeAchievement::latestItems($student->id);
                 $query->whereIn('id',DB::table('public_practice_items')->whereIn('id',$latest)->whereColumn('earned','<','points')->select('question_id'));
+            }
+            if(($data['mode']??'normal')==='favorites'){
+                $query->whereIn('id',DB::table('public_practice_favorites')->where('student_id',$student->id)->select('question_id'));
             }
             $questions=$query->inRandomOrder()->limit($data['count'])->get();
             if($questions->isEmpty())throw ValidationException::withMessages(['topic_ids'=>'No eligible questions.']);
@@ -126,6 +130,47 @@ final class PublicPracticeController
         $s=$identity->current($r);
         return response()->json(DB::table('public_practice_attempts')->where('student_id',$s->id)->orderByDesc('id')
             ->paginate(30,['id','curriculum','score','total','submitted_at','created_at']));
+    }
+    public function favorites(Request $r,PublicPracticeIdentity $identity){
+        $this->available();$s=$identity->current($r);
+        $q=DB::table('public_practice_favorites as f')->join('public_practice_questions as q','q.id','=','f.question_id')
+          ->join('public_practice_topics as t','t.id','=','q.topic_id')->where('f.student_id',$s->id)->where('q.published',true)->where('t.published',true);
+        return response()->json($q->orderByDesc('f.created_at')->orderBy('q.id')->paginate(30,['q.id','q.body','q.topic_id','t.country','t.certificate','t.grade','t.term','t.subject','t.topic']));
+    }
+    public function favorite(Request $r,int $item,PublicPracticeIdentity $identity){
+        $this->available();$s=$identity->current($r);$data=$r->validate(['favorite'=>'required|boolean']);
+        DB::transaction(function()use($s,$item,$data){
+            $locked=DB::table('public_practice_students')->where('id',$s->id)->lockForUpdate()->first();
+            abort_unless($locked&&$locked->token_hash===$s->token_hash,401);
+            $q=DB::table('public_practice_items as i')->join('public_practice_attempts as a','a.id','=','i.attempt_id')
+              ->where('a.student_id',$s->id)->where('i.id',$item)->whereNotNull('i.question_id')->first(['i.question_id']);
+            abort_unless($q,404);
+            $key=['student_id'=>$s->id,'question_id'=>$q->question_id];
+            if($data['favorite']){
+                abort_unless(DB::table('public_practice_questions as q')->join('public_practice_topics as t','t.id','=','q.topic_id')->where('q.id',$q->question_id)->where('q.published',true)->where('t.published',true)->exists(),404);
+                DB::table('public_practice_favorites')->insertOrIgnore($key+['created_at'=>now(),'updated_at'=>now()]);
+            }else DB::table('public_practice_favorites')->where($key)->delete();
+        },3);
+        return response()->json(['favorite'=>(bool)$data['favorite']]);
+    }
+    public function removeFavorite(Request $r,int $question,PublicPracticeIdentity $identity){
+        $this->available();$s=$identity->current($r);
+        DB::transaction(function()use($s,$question){
+            $locked=DB::table('public_practice_students')->where('id',$s->id)->lockForUpdate()->first();
+            abort_unless($locked&&$locked->token_hash===$s->token_hash,401);
+            DB::table('public_practice_favorites')->where('student_id',$s->id)->where('question_id',$question)->delete();
+        },3);
+        return response()->json(['favorite'=>false]);
+    }
+    public function goal(Request $r,PublicPracticeIdentity $identity){
+        $this->available();$s=$identity->current($r);
+        $data=$r->validate(['target'=>'present|nullable|integer|min:1|max:100']);
+        DB::transaction(function()use($s,$data){
+            $locked=DB::table('public_practice_students')->where('id',$s->id)->lockForUpdate()->first();
+            abort_unless($locked&&$locked->token_hash===$s->token_hash,401);
+            DB::table('public_practice_students')->where('id',$s->id)->update(['daily_goal'=>$data['target']]);
+        },3);
+        return response()->json(app(PublicPracticeAchievement::class)->forStudent($s->id));
     }
     public function achievement(Request $r,PublicPracticeIdentity $identity,PublicPracticeAchievement $achievement){
         return response()->json($achievement->forStudent($identity->current($r)->id));

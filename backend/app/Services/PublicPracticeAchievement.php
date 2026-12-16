@@ -25,6 +25,7 @@ final class PublicPracticeAchievement
     }
     public function forStudent(int $student): array
     {
+        $settings=PublicPracticeProgress::settings();
         $base=DB::table('public_practice_attempts')->where('student_id',$student)->whereNotNull('submitted_at');
         $totals=(clone $base)->selectRaw('COUNT(*) as attempts, COALESCE(SUM(score),0) as earned, COALESCE(SUM(total),0) as possible, MAX(submitted_at) as last_at')->first();
         $latest=self::latestItems($student);
@@ -40,7 +41,8 @@ final class PublicPracticeAchievement
                 'percent'=>self::percentage((float)$a->score,(float)$a->total),
                 'submitted_at'=>$a->submitted_at,'curriculum'=>json_decode($a->curriculum,true),
             ]);
-        $ranked=$mastery->filter(fn($r)=>$r['questions']>=3)->sortBy('percent')->values();
+        $mastery=$mastery->map(fn($r)=>$r+['level'=>PublicPracticeProgress::level($r['percent'],(int)$r['questions'],$settings)]);
+        $ranked=$mastery->filter(fn($r)=>$r['questions']>=$settings['minimum_topic_sample'])->sortBy('percent')->values();
         $daily=(clone $base)->selectRaw('DATE(submitted_at) as day, COUNT(*) as attempts, SUM(score) as earned, SUM(total) as possible')
             ->groupByRaw('DATE(submitted_at)')->orderByDesc('day')->limit(30)->get()->reverse()->values()
             ->map(fn($r)=>['day'=>$r->day,'attempts'=>(int)$r->attempts,'percent'=>self::percentage((float)$r->earned,(float)$r->possible)]);
@@ -49,9 +51,12 @@ final class PublicPracticeAchievement
         return [
             'fully_correct_questions'=>$correct,
             'questions_to_review'=>(int)$mastery->sum('questions')-$correct,
-            'strengths'=>$ranked->filter(fn($r)=>$r['percent']>=80)->sortByDesc('percent')->values(),
-            'weaknesses'=>$ranked->filter(fn($r)=>$r['percent']<60)->values(),
-            'minimum_topic_sample'=>3,
+            'strengths'=>$ranked->filter(fn($r)=>$r['level']==='strong')->sortByDesc('percent')->values(),
+            'weaknesses'=>$ranked->filter(fn($r)=>$r['level']==='review')->values(),
+            'minimum_topic_sample'=>$settings['minimum_topic_sample'],
+            'level_settings'=>$settings,
+            'level'=>PublicPracticeProgress::level(self::percentage((float)$mastery->sum('earned'),(float)$mastery->sum('possible')),(int)$mastery->sum('questions'),$settings),
+            'daily_goal'=>PublicPracticeProgress::daily($student,$settings,(int)$mastery->sum('questions'),(int)$totals->attempts),
             'daily_trend'=>$daily,
             'last_activity'=>$totals->last_at,
             'completed_attempts'=>(int)$totals->attempts,

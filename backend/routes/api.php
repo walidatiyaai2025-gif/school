@@ -43,4 +43,8 @@ Route::middleware('installed')->prefix('v1/practice')->group(function(){
  Route::get('attempts/{attempt}',[$controller,'show'])->whereNumber('attempt')->middleware('throttle:60,1');
  Route::post('attempts/{attempt}/submit',[$controller,'submit'])->whereNumber('attempt')->middleware('throttle:15,1');
  Route::get('achievement',[$controller,'achievement'])->middleware('throttle:30,1');
+ Route::get('favorites',[$controller,'favorites'])->middleware('throttle:60,1');
+ Route::put('items/{item}/favorite',[$controller,'favorite'])->whereNumber('item')->middleware('throttle:60,1');
+ Route::delete('favorites/{question}',[$controller,'removeFavorite'])->whereNumber('question')->middleware('throttle:60,1');
+ Route::put('goal',[$controller,'goal'])->middleware('throttle:15,1');
 });

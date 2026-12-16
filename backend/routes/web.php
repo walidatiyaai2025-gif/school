@@ -25,6 +25,7 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
    $i=\App\Http\Controllers\Admin\PublicPracticeImportController::class;
    Route::get('/',[$c,'index'])->name('index');
    Route::post('settings',[$c,'settings'])->name('settings');
+   Route::post('achievement-settings',[$c,'achievementSettings'])->name('achievement-settings');
    Route::post('topics',[$c,'topic'])->name('topic');
    Route::post('topics/{topic}/publish',[$c,'publishTopic'])->whereNumber('topic')->name('publish-topic');
    Route::post('topics/{topic}/publish-all',[$c,'publishAll'])->whereNumber('topic')->name('publish-all');

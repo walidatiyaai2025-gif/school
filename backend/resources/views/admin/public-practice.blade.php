@@ -7,6 +7,12 @@
 <form method="post" action="{{ route('admin.practice.settings') }}">@csrf
 <select name="enabled"><option value="0" @selected(!$settings->enabled) data-v4-ar="معطّل" data-v4-en="Disabled">معطّل</option><option value="1" @selected($settings->enabled) data-v4-ar="مفعّل" data-v4-en="Enabled">مفعّل</option></select>
 <label><input type="checkbox" name="privacy_review" value="1" style="width:auto"> <span data-v4-ar="أؤكد اكتمال مراجعة الخصوصية وموافقة ولي الأمر وإرسال البريد ومتطلبات المتجر" data-v4-en="Confirm privacy, child consent, mail delivery and store review completed">أؤكد اكتمال مراجعة الخصوصية وموافقة ولي الأمر وإرسال البريد ومتطلبات المتجر</span></label><button><span data-v4-ar="حفظ" data-v4-en="Save">حفظ</span></button></form></div>
+<div class="card"><h2><span data-v4-ar="إعدادات مستويات التحصيل والأهداف" data-v4-en="Achievement levels and goals">إعدادات مستويات التحصيل والأهداف</span></h2>
+<form method="post" action="{{ route('admin.practice.achievement-settings') }}">@csrf
+<div class="grid">
+@foreach(['review_below'=>['أقل من هذه النسبة يحتاج مراجعة','Review below (%)',1,99],'strong_at'=>['الإتقان يبدأ من هذه النسبة','Strong at (%)',2,100],'minimum_topic_sample'=>['الحد الأدنى للأسئلة الفريدة','Minimum unique questions',1,100],'daily_goal'=>['الهدف اليومي الافتراضي للأسئلة الفريدة','Default daily unique-question goal',1,100]] as $key=>$field)
+<div><label for="{{ $key }}" data-v4-ar="{{ $field[0] }}" data-v4-en="{{ $field[1] }}">{{ $field[0] }}</label><input id="{{ $key }}" name="{{ $key }}" type="number" min="{{ $field[2] }}" max="{{ $field[3] }}" value="{{ old($key,$settings->$key) }}" required></div>
+@endforeach</div><p><button data-v4-ar="حفظ مستويات التحصيل" data-v4-en="Save achievement settings">حفظ مستويات التحصيل</button></p></form></div>
 <div class="card"><h2><span data-v4-ar="استيراد الأسئلة من Excel" data-v4-en="Excel question import">استيراد الأسئلة من Excel</span></h2><a class="btn" href="{{ route('admin.practice.import.template') }}"><span data-v4-ar="تنزيل القالب الموحد" data-v4-en="Download universal template">تنزيل القالب الموحد</span></a>
 <form method="post" enctype="multipart/form-data" action="{{ route('admin.practice.import.preview') }}">@csrf
 <label>Excel .xlsx</label><input type="file" name="file" accept=".xlsx" required><p><button><span data-v4-ar="معاينة الاستيراد" data-v4-en="Preview import">معاينة الاستيراد</span></button></p></form></div>

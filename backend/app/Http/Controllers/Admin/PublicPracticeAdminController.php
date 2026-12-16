@@ -33,6 +33,12 @@ final class PublicPracticeAdminController
         DB::table('public_practice_settings')->where('id',1)->update(['enabled'=>$data['enabled']]);
         return back()->with('ok','Practice availability saved.');
     }
+    public function achievementSettings(Request $r)
+    {
+        $data=$r->validate(['review_below'=>'required|integer|min:1|max:99','strong_at'=>'required|integer|gt:review_below|max:100','minimum_topic_sample'=>'required|integer|min:1|max:100','daily_goal'=>'required|integer|min:1|max:100']);
+        DB::table('public_practice_settings')->where('id',1)->update($data);
+        return back()->with('ok','Achievement settings saved.');
+    }
     public function topic(Request $r)
     {
         $rules=array_fill_keys(PublicPracticeTopics::FIELDS,'required|string|max:120');
