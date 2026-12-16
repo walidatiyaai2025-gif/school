@@ -22,7 +22,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  String? challenge,error,requestId;
  bool initialized=false,busy=false,available=false,changing=false,moreTopics=false;
  int count=10,index=0,topicPage=1,historyPage=1;
- String practiceText(String en,String ar)=>PracticeCopy.practiceText(widget.locale,en,ar);
+ String practiceText(String en,String ar)=>PracticeCopy.t(widget.locale,en,ar);
  @override void initState(){super.initState();if(widget.active)initialize();}
  @override void didUpdateWidget(covariant PublicPracticeScreen old){super.didUpdateWidget(old);if(widget.active&&!old.active&&!initialized&&!busy)initialize();}
  @override void dispose(){email.dispose();code.dispose();super.dispose();}
