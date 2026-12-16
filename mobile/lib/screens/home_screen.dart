@@ -16,8 +16,9 @@ import 'review_screen.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key,required this.store,required this.scanner,
     required this.notifications,required this.onGoFiles,
-    this.onCaptureFlowChanged, this.onNewsDestination, this.onOpenLearning, this.newsActive = false});
+    this.onCaptureFlowChanged, this.onNewsDestination, this.onOpenLearning, this.isLearningLocked, this.newsActive = false});
   final ValueChanged<int>? onOpenLearning;
+  final bool Function(int)? isLearningLocked;
   final AppStore store;final ScanEngine scanner;
   final NotificationService notifications;final VoidCallback onGoFiles;
   final ValueChanged<bool>? onCaptureFlowChanged;
@@ -317,10 +318,10 @@ class _HomeScreenState extends State<HomeScreen> {
            (4,Icons.sports_esports_outlined,s.t('العب وتعلم','Play & Learn'),const Color(0xFF7957CB),const Color(0xFFF0EAFE'))],
         ])Padding(padding:const EdgeInsets.only(bottom:6),child:Row(children:[
           for(final item in row)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Material(
-            color:item.$5,borderRadius:BorderRadius.circular(10),child:InkWell(
+            color:widget.isLearningLocked?.call(item.$1)==true?const Color(0xFFF0F3F8):item.$5,borderRadius:BorderRadius.circular(10),child:InkWell(
               borderRadius:BorderRadius.circular(10),onTap:()=>widget.onOpenLearning?.call(item.$1),
               child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),child:Row(children:[
-                Icon(item.$2,color:item.$4,size:23),const SizedBox(width:6),
+                Icon(widget.isLearningLocked?.call(item.$1)==true?Icons.lock_outline:item.$2,color:widget.isLearningLocked?.call(item.$1)==true?Brand.muted:item.$4,size:23),const SizedBox(width:6),
                 Expanded(child:Text(item.$3,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w700,fontSize:12))),
                 Icon(Icons.chevron_right,size:15,color:item.$4),
               ])),
