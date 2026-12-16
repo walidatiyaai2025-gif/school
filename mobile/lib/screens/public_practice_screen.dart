@@ -267,13 +267,25 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   history=append?[...history,...list]:list;page='history';
  });
  int? get studentId=>(account?['id'] as num?)?.toInt();
- Future<void> persistDraft() async{
+ Future<void> persistDraft({int? position}) async{
   final student=studentId,a=attempt;
   if(student==null||a==null||a['submitted_at']!=null)return;
-  await drafts.save(student:student,attempt:(a['id'] as num).toInt(),position:index,answers:answers);
+  await drafts.save(student:student,attempt:(a['id'] as num).toInt(),position:position??index,answers:answers);
  }
  Future<void> editDraft(VoidCallback edit)=>run(()async{
   edit();await persistDraft();
+ });
+ // Advance only for a complete answer, after the draft (including its next
+ // position) has been saved. Manual navigation and ordering edits stay put.
+ Future<void> answerAndAdvance(String id,VoidCallback edit)=>run(()async{
+  final questions=attempt?['questions'] as List?;
+  if(page!='quiz'||questions==null||index<0||index>=questions.length)return;
+  final question=questions[index];
+  if('${question['id']}'!=id)return;
+  edit();
+  final next=isCompleteHomeworkAnswer(question,answers[id])&&index<questions.length-1?index+1:index;
+  await persistDraft(position:next);
+  if(mounted)setState(()=>index=next);
  });
  Future<void> restoreAttempt(int id) async {
   final student=studentId!;
@@ -556,12 +568,12 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     ])),
    const SizedBox(height:10),
    if(type=='matching'&&opts is Map)...[
-    for(int i=0;i<(opts['left'] as List).length;i++) ListTile(title:Text('${opts['left'][i]}'),subtitle:DropdownButtonFormField<int>(key:ValueKey('practice-match-$id-$i-${answer is List&&i<answer.length?answer[i]:null}'),isExpanded:true,initialValue:answer is List&&i<answer.length?answer[i] as int?:null,hint:Text(practiceText('Select a function','اختر الإجابة')),items:List.generate((opts['right'] as List).length,(j)=>DropdownMenuItem(value:j,child:Text('${opts['right'][j]}',overflow:TextOverflow.ellipsis))),onChanged:busy?null:(v)=>editDraft((){final a=answer is List?List<dynamic>.from(answer):List<dynamic>.filled((opts['left'] as List).length,null);for(int k=0;k<a.length;k++){if(a[k]==v)a[k]=null;}a[i]=v;answers[id]=a;})))
+    for(int i=0;i<(opts['left'] as List).length;i++) ListTile(title:Text('${opts['left'][i]}'),subtitle:DropdownButtonFormField<int>(key:ValueKey('practice-match-$id-$i-${answer is List&&i<answer.length?answer[i]:null}'),isExpanded:true,initialValue:answer is List&&i<answer.length?answer[i] as int?:null,hint:Text(practiceText('Select a function','اختر الإجابة')),items:List.generate((opts['right'] as List).length,(j)=>DropdownMenuItem(value:j,child:Text('${opts['right'][j]}',overflow:TextOverflow.ellipsis))),onChanged:busy?null:(v)=>answerAndAdvance(id,(){final a=answer is List?List<dynamic>.from(answer):List<dynamic>.filled((opts['left'] as List).length,null);for(int k=0;k<a.length;k++){if(a[k]==v)a[k]=null;}a[i]=v;answers[id]=a;})))
    ]else if(type=='ordering'&&opts is List)...[
     for(int i=0;i<opts.length;i++)ListTile(title:Text('${opts[(answer is List?answer:List.generate(opts.length,(n)=>n))[i] as int]}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[
      IconButton(onPressed:busy||i==0?null:()=>move(id,opts.length,i,i-1),icon:const Icon(Icons.arrow_upward)),
      IconButton(onPressed:busy||i==opts.length-1?null:()=>move(id,opts.length,i,i+1),icon:const Icon(Icons.arrow_downward))])),
-    action(practiceText('Confirm order','تأكيد الترتيب'),()=>editDraft(()=>answers[id]??=List.generate(opts.length,(n)=>n)))
+    action(practiceText('Confirm order','تأكيد الترتيب'),()=>answerAndAdvance(id,()=>answers[id]??=List.generate(opts.length,(n)=>n)))
    ]else if(opts is List)...[
     for(int i=0;i<opts.length;i++) Padding(padding:const EdgeInsets.only(bottom:8),child:Semantics(selected:answer==i,button:true,child:Material(
      color:answer==i?const Color(0xFFE8F1FF):Colors.white,
@@ -576,7 +588,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
       title:Text('${opts[i]}',style:const TextStyle(fontSize:15,height:1.4,color:Brand.navy)),
       trailing:Icon(answer==i?Icons.radio_button_checked:Icons.radio_button_off,
        color:answer==i?Brand.blue:Brand.muted,size:21),
-      onTap:busy?null:()=>editDraft(()=>answers[id]=i))))),
+      onTap:busy?null:()=>answerAndAdvance(id,()=>answers[id]=i))))),
    ],
 
   ];
