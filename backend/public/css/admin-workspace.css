@@ -35,3 +35,7 @@
 .admin-shell .admin-question-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.admin-shell .admin-section-heading{margin-bottom:10px}
 @media(max-width:760px){.admin-shell .admin-main{padding:12px}.admin-navigation{padding:6px 10px 0}.admin-navigation .nav-link{padding:7px 8px}.admin-shell .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))!important}.admin-shell .admin-grid-info{margin-inline-start:0}.admin-shell .table{min-width:480px}}
 @media print{.admin-navigation,.admin-grid-tools,.admin-pager,.admin-panel-tabs,.admin-bulkbar,.admin-shell>header,.admin-shell>footer{display:none!important}.admin-shell .admin-main{padding:0;margin:0}.admin-shell .card{box-shadow:none}.admin-shell .table-responsive{overflow:visible}}
+
+.admin-shell .admin-bulkbar [data-bulk-value]{display:flex;align-items:center;gap:6px}.admin-shell .admin-bulkbar [data-bulk-value] input{width:min(220px,50vw)}
+.admin-shell button:disabled{opacity:.55;cursor:not-allowed}
+@media print{.admin-shell [data-admin-tabs] [data-admin-panel][hidden]{display:block!important}.admin-shell table tr[hidden]{display:table-row!important}}

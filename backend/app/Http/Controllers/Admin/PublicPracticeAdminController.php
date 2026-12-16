@@ -53,13 +53,27 @@ final class PublicPracticeAdminController
         $data=$r->validate([
             'question_ids'=>'required|array|min:1|max:100',
             'question_ids.*'=>'required|integer|distinct|min:1|exists:public_practice_questions,id',
-            'action'=>'required|in:publish,unpublish',
+            'action'=>'required|in:publish,unpublish,category,tag',
+            'value'=>'nullable|required_if:action,category,tag|string|max:120',
         ]);
         $ids=array_map('intval',$data['question_ids']);sort($ids);
         DB::transaction(function()use($ids,$data){
-            $locked=DB::table('public_practice_questions')->whereIn('id',$ids)->orderBy('id')->lockForUpdate()->pluck('id');
+            $locked=DB::table('public_practice_questions')->whereIn('id',$ids)->orderBy('id')->lockForUpdate()->get(['id','tags']);
             if($locked->count()!==count($ids))throw ValidationException::withMessages(['question_ids'=>'Question selection changed. Reload and try again.']);
-            DB::table('public_practice_questions')->whereIn('id',$ids)->update(['published'=>$data['action']==='publish','updated_at'=>now()]);
+            if($data['action']==='category'){
+                DB::table('public_practice_questions')->whereIn('id',$ids)->update(['category'=>trim($data['value']),'updated_at'=>now()]);
+            }elseif($data['action']==='tag'){
+                $tag=trim($data['value']);
+                foreach($locked as $question){
+                    $tags=json_decode($question->tags,true,512,JSON_THROW_ON_ERROR);
+                    if(!is_array($tags))throw ValidationException::withMessages(['question_ids'=>'Invalid stored tags.']);
+                    if(!in_array($tag,$tags,true))$tags[]=$tag;
+                    if(count($tags)>50)throw ValidationException::withMessages(['value'=>'A question cannot have more than 50 tags.']);
+                    DB::table('public_practice_questions')->where('id',$question->id)->update(['tags'=>json_encode(array_values($tags),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'updated_at'=>now()]);
+                }
+            }else{
+                DB::table('public_practice_questions')->whereIn('id',$ids)->update(['published'=>$data['action']==='publish','updated_at'=>now()]);
+            }
         });
         return back()->with('ok',count($ids).' selected questions updated.');
     }

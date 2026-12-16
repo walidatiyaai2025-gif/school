@@ -60,7 +60,7 @@ required value="{{ old('alt_text') }}" placeholder="School PDF · screenshot">
 </form>
 </div>
 
-<div class="card">
+<div class="card" data-admin-panel="editor" data-tab-ar="تحرير الصفحة" data-tab-en="Page editor">
 <div class="row" style="justify-content:space-between">
 <h2>{{ config('marketing.locales')[$locale]['name'] }} — {{ $slug }}</h2>
 <span class="pill">{{ $record?->published_at?->toDateTimeString() ?? 'Bundled copy' }}</span>
