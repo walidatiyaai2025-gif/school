@@ -44,6 +44,9 @@
         node.textContent = initial;
       }
     }
+    document.querySelectorAll('[data-v4-ar][data-v4-en]').forEach(label => {
+      label.textContent = label.getAttribute('data-v4-' + lang);
+    });
     document.querySelectorAll('[data-site-languages] button').forEach(button => {
       const active = button.dataset.lang === lang;
       button.classList.toggle('active', active);

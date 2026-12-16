@@ -22,7 +22,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  String? challenge,error,requestId;
  bool initialized=false,busy=false,available=false,changing=false,moreTopics=false;
  int count=10,index=0,topicPage=1,historyPage=1;
- String t(String en,String ar)=>PracticeCopy.t(widget.locale,en,ar);
+ String practiceText(String en,String ar)=>PracticeCopy.practiceText(widget.locale,en,ar);
  @override void initState(){super.initState();if(widget.active)initialize();}
  @override void didUpdateWidget(covariant PublicPracticeScreen old){super.didUpdateWidget(old);if(widget.active&&!old.active&&!initialized&&!busy)initialize();}
  @override void dispose(){email.dispose();code.dispose();super.dispose();}
@@ -30,7 +30,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   if(busy)return;
   setState((){busy=true;error=null;});
   try{await job();}catch(_){
-   if(mounted){if(api.token==null)account=null;error=t('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.');}
+   if(mounted){if(api.token==null)account=null;error=practiceText('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.');}
   }finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> initialize()=>run(()async{
@@ -86,45 +86,45 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   page=attempt!['submitted_at']==null?'quiz':'result';
  });
  String field(String name)=>switch(name){
-  'country'=>t('Country','الدولة'),'certificate'=>t('Certificate','الشهادة'),
-  'grade'=>t('Grade','الصف الدراسي'),'term'=>t('Term','الفصل الدراسي'),
-  'subject'=>t('Subject','المادة'),'topic'=>t('Topics','الموضوعات'),_=>name};
+  'country'=>practiceText('Country','الدولة'),'certificate'=>practiceText('Certificate','الشهادة'),
+  'grade'=>practiceText('Grade','الصف الدراسي'),'term'=>practiceText('Term','الفصل الدراسي'),
+  'subject'=>practiceText('Subject','المادة'),'topic'=>practiceText('Topics','الموضوعات'),_=>name};
  Widget action(String label,VoidCallback? onTap)=>Padding(padding:const EdgeInsets.symmetric(vertical:4),child:FilledButton(onPressed:busy?null:onTap,child:Text(label)));
  List<Widget> catalogWidgets()=>[
-  if(!available)action(t('Retry','إعادة المحاولة'),initialize),
+  if(!available)action(practiceText('Retry','إعادة المحاولة'),initialize),
   if(available)...[
    if(filters.isNotEmpty)Text(filters.values.join(' / ')),
-   if(filters.isNotEmpty)TextButton(onPressed:busy?null:back,child:Text(t('Back','رجوع'))),
+   if(filters.isNotEmpty)TextButton(onPressed:busy?null:back,child:Text(practiceText('Back','رجوع'))),
    Text(field(level),style:Theme.of(context).textTheme.titleLarge),
-   if(options.isEmpty)Text(t('No published content yet','لا يوجد محتوى منشور بعد')),
+   if(options.isEmpty)Text(practiceText('No published content yet','لا يوجد محتوى منشور بعد')),
    if(level!='topic')...options.map((v)=>ListTile(title:Text('$v'),trailing:const Icon(Icons.chevron_right),onTap:busy?null:()=>select('$v'))),
    if(level=='topic')...[
-    TextButton(onPressed:busy?null:()=>setState((){requestId=null;selected..clear()..addAll(options.take(100).map((e)=>e['id'] as int));}),child:Text(t('Select all shown','اختيار الكل الظاهر'))),
+    TextButton(onPressed:busy?null:()=>setState((){requestId=null;selected..clear()..addAll(options.take(100).map((e)=>e['id'] as int));}),child:Text(practiceText('Select all shown','اختيار الكل الظاهر'))),
     ...options.map((v)=>CheckboxListTile(title:Text('${v['topic']}'),value:selected.contains(v['id']),onChanged:busy?null:(checked)=>setState((){requestId=null;if(checked==true&&selected.length<100){selected.add(v['id'] as int);}else{selected.remove(v['id']);}}))),
-    if(moreTopics)TextButton(onPressed:busy?null:()=>run(()async{topicPage++;await catalog(append:true);}),child:Text(t('More topics','موضوعات أخرى'))),
-    DropdownButton<int>(value:count,items:[5,10,20,30,50,100].map((n)=>DropdownMenuItem(value:n,child:Text('$n ${t('questions','سؤال')}'))).toList(),onChanged:busy?null:(n)=>setState((){count=n!;requestId=null;})),
-    SwitchListTile(title:Text(t('Practice my mistakes','تدرب على أخطائي')),value:mode=='mistakes',onChanged:busy?null:(v)=>setState((){mode=v?'mistakes':'normal';requestId=null;})),
-    action(t('Start practice','ابدأ التدريب'),selected.isEmpty?null:start)
+    if(moreTopics)TextButton(onPressed:busy?null:()=>run(()async{topicPage++;await catalog(append:true);}),child:Text(practiceText('More topics','موضوعات أخرى'))),
+    DropdownButton<int>(value:count,items:[5,10,20,30,50,100].map((n)=>DropdownMenuItem(value:n,child:Text('$n ${practiceText('questions','سؤال')}'))).toList(),onChanged:busy?null:(n)=>setState((){count=n!;requestId=null;})),
+    SwitchListTile(title:Text(practiceText('Practice my mistakes','تدرب على أخطائي')),value:mode=='mistakes',onChanged:busy?null:(v)=>setState((){mode=v?'mistakes':'normal';requestId=null;})),
+    action(practiceText('Start practice','ابدأ التدريب'),selected.isEmpty?null:start)
    ]
   ]
  ];
  List<Widget> emailWidgets()=>[
-  Text(t('Use your own email or an authorized guardian email to save your results.','استخدم بريدك أو بريد ولي أمر مصرح به لحفظ نتائجك.')),
-  TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:InputDecoration(labelText:t('Email','البريد الإلكتروني'))),
-  action(t('Send verification code','إرسال رمز التحقق'),send),
+  Text(practiceText('Use your own email or an authorized guardian email to save your results.','استخدم بريدك أو بريد ولي أمر مصرح به لحفظ نتائجك.')),
+  TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:InputDecoration(labelText:practiceText('Email','البريد الإلكتروني'))),
+  action(practiceText('Send verification code','إرسال رمز التحقق'),send),
   if(challenge!=null)...[
-   TextField(controller:code,keyboardType:TextInputType.number,maxLength:6,decoration:InputDecoration(labelText:t('Verification code','رمز التحقق'))),
-   action(t('Verify','تحقق'),verify)
+   TextField(controller:code,keyboardType:TextInputType.number,maxLength:6,decoration:InputDecoration(labelText:practiceText('Verification code','رمز التحقق'))),
+   action(practiceText('Verify','تحقق'),verify)
   ],
-  TextButton(onPressed:busy?null:()=>setState((){page='catalog';changing=false;challenge=null;}),child:Text(t('Cancel','إلغاء')))
+  TextButton(onPressed:busy?null:()=>setState((){page='catalog';changing=false;challenge=null;}),child:Text(practiceText('Cancel','إلغاء')))
  ];
  List<Widget> quizWidgets(){
   final questions=attempt!['questions'] as List;
-  if(questions.isEmpty)return [Text(t('No questions','لا توجد أسئلة'))];
+  if(questions.isEmpty)return [Text(practiceText('No questions','لا توجد أسئلة'))];
   final q=(questions[index] as Map).cast<String,dynamic>(),id='${q['id']}',opts=q['options'],type=q['type'];
   final answer=answers[id];
   return [
-   action(t('Printable PDF','PDF للطباعة'),shareWorksheet),
+   action(practiceText('Printable PDF','PDF للطباعة'),shareWorksheet),
    Text('${index+1} / ${questions.length}'),
    LinearProgressIndicator(value:(index+1)/questions.length),
    Padding(padding:const EdgeInsets.all(12),child:Text('${q['body']}',style:Theme.of(context).textTheme.titleLarge)),
@@ -134,15 +134,15 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     for(int i=0;i<opts.length;i++)ListTile(title:Text('${opts[(answer is List?answer:List.generate(opts.length,(n)=>n))[i] as int]}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[
      IconButton(onPressed:busy||i==0?null:()=>move(id,opts.length,i,i-1),icon:const Icon(Icons.arrow_upward)),
      IconButton(onPressed:busy||i==opts.length-1?null:()=>move(id,opts.length,i,i+1),icon:const Icon(Icons.arrow_downward))])),
-    action(t('Confirm order','تأكيد الترتيب'),()=>setState(()=>answers[id]??=List.generate(opts.length,(n)=>n)))
+    action(practiceText('Confirm order','تأكيد الترتيب'),()=>setState(()=>answers[id]??=List.generate(opts.length,(n)=>n)))
    ]else if(opts is List)...[
     for(int i=0;i<opts.length;i++) ListTile(title:Text('${opts[i]}'),leading:Icon(answer==i?Icons.radio_button_checked:Icons.radio_button_off),onTap:busy?null:()=>setState(()=>answers[id]=i))
    ],
    Row(children:[
-    Expanded(child:OutlinedButton(onPressed:busy||index==0?null:()=>setState(()=>index--),child:Text(t('Previous','السابق')))),
+    Expanded(child:OutlinedButton(onPressed:busy||index==0?null:()=>setState(()=>index--),child:Text(practiceText('Previous','السابق')))),
     const SizedBox(width:8),
-    Expanded(child:OutlinedButton(onPressed:busy||index==questions.length-1?null:()=>setState(()=>index++),child:Text(t('Next','التالي'))))]),
-   action(t('Submit','تسليم'),questions.every((v)=>isCompleteHomeworkAnswer(v,answers['${v['id']}']))?submit:null)
+    Expanded(child:OutlinedButton(onPressed:busy||index==questions.length-1?null:()=>setState(()=>index++),child:Text(practiceText('Next','التالي'))))]),
+   action(practiceText('Submit','تسليم'),questions.every((v)=>isCompleteHomeworkAnswer(v,answers['${v['id']}']))?submit:null)
   ];
  }
  void move(String id,int length,int from,int to){setState((){final a=answers[id] is List?List<dynamic>.from(answers[id] as List):List.generate(length,(i)=>i);final v=a.removeAt(from);a.insert(to,v);answers[id]=a;});}
@@ -157,87 +157,87 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   return '—';
  }
  List<Widget> resultWidgets()=>[
-  Text('${t('Score','النتيجة')}: ${attempt!['score']} / ${attempt!['total']}',style:Theme.of(context).textTheme.headlineSmall),
-  for(final q in attempt!['questions'] as List)ListTile(title:Text('${q['body']}'),subtitle:Text('${t('Your answer','إجابتك')}: ${answerText(q,q['answer'])}\n${t('Correct answer','الإجابة الصحيحة')}: ${answerText(q,q['answer_key']??q['correct_index'])}'),trailing:Text('${q['earned']}/${q['points']}')),
-  action(t('Printable PDF','PDF للطباعة'),shareWorksheet),
-  action(t('My achievement','تحصيلي الدراسي'),loadAchievement)
+  Text('${practiceText('Score','النتيجة')}: ${attempt!['score']} / ${attempt!['total']}',style:Theme.of(context).textTheme.headlineSmall),
+  for(final q in attempt!['questions'] as List)ListTile(title:Text('${q['body']}'),subtitle:Text('${practiceText('Your answer','إجابتك')}: ${answerText(q,q['answer'])}\n${practiceText('Correct answer','الإجابة الصحيحة')}: ${answerText(q,q['answer_key']??q['correct_index'])}'),trailing:Text('${q['earned']}/${q['points']}')),
+  action(practiceText('Printable PDF','PDF للطباعة'),shareWorksheet),
+  action(practiceText('My achievement','تحصيلي الدراسي'),loadAchievement)
  ];
  bool get rtl=>widget.locale=='ar'||widget.locale=='ur';
  String pct(dynamic n)=>n==null?'—':'$n%';
  Future<void> shareWorksheet()=>run(()async{
   final a=attempt!;
-  final data={'title':t('Practice','اتدرب'),'subject_name':a['curriculum']?['subject'],'questions':a['questions']};
-  final bytes=await HomeworkWorksheetPdf.generate(data,english:!rtl,rightToLeft:rtl,heading:t('Printable practice','تدريب قابل للطباعة'),translate:t);
+  final data={'title':practiceText('Practice','اتدرب'),'subject_name':a['curriculum']?['subject'],'questions':a['questions']};
+  final bytes=await HomeworkWorksheetPdf.generate(data,english:!rtl,rightToLeft:rtl,heading:practiceText('Printable practice','تدريب قابل للطباعة'),translate:practiceText);
   await Printing.sharePdf(bytes:bytes,filename:'SchoolPDF-Practice.pdf');
  });
  Future<void> shareAchievement()=>run(()async{
   final a=achievement!;
   final lines=<String>[
-   '${t('Completed attempts','المحاولات المكتملة')}: ${a['completed_attempts']}',
-   '${t('Average score','متوسط النتائج')}: ${pct(a['attempt_average'])}',
-   '${t('Mastery','الإتقان')}: ${pct(a['mastery'])}',
-   '${t('Unique questions','الأسئلة المختلفة')}: ${a['unique_questions']}',
-   '${t('Questions to review','أسئلة تحتاج مراجعة')}: ${a['questions_to_review']??0}',
-   t('Subjects','المواد'),
+   '${practiceText('Completed attempts','المحاولات المكتملة')}: ${a['completed_attempts']}',
+   '${practiceText('Average score','متوسط النتائج')}: ${pct(a['attempt_average'])}',
+   '${practiceText('Mastery','الإتقان')}: ${pct(a['mastery'])}',
+   '${practiceText('Unique questions','الأسئلة المختلفة')}: ${a['unique_questions']}',
+   '${practiceText('Questions to review','أسئلة تحتاج مراجعة')}: ${a['questions_to_review']??0}',
+   practiceText('Subjects','المواد'),
    for(final r in a['subjects'] as List? ?? []) '${r['country']} / ${r['certificate']} / ${r['grade']} / ${r['term']} / ${r['subject']}: ${pct(r['percent'])}',
-   t('Topic mastery','إتقان الموضوعات'),
+   practiceText('Topic mastery','إتقان الموضوعات'),
    for(final r in a['topics'] as List? ?? []) '${r['subject']} / ${r['topic']}: ${pct(r['percent'])} (${r['questions']})',
-   t('Strengths','نقاط القوة'),
+   practiceText('Strengths','نقاط القوة'),
    for(final r in a['strengths'] as List? ?? []) '${r['subject']} / ${r['topic']}: ${pct(r['percent'])}',
-   t('Review topics','موضوعات للمراجعة'),
+   practiceText('Review topics','موضوعات للمراجعة'),
    for(final r in a['weaknesses'] as List? ?? []) '${r['subject']} / ${r['topic']}: ${pct(r['percent'])}',
-   t('Daily performance','تطور النتائج اليومي'),
+   practiceText('Daily performance','تطور النتائج اليومي'),
    for(final r in a['daily_trend'] as List? ?? []) '${r['day']}: ${pct(r['percent'])} (${r['attempts']})',
-   t('Attempt history','سجل المحاولات'),
+   practiceText('Attempt history','سجل المحاولات'),
    for(final r in a['recent_attempts'] as List? ?? []) '${r['submitted_at']} / ${r['curriculum']?['subject']}: ${r['score']} / ${r['total']}',
-   t('Practice results are not official grades.','نتائج التدريب ليست درجات رسمية.'),
+   practiceText('Practice results are not official grades.','نتائج التدريب ليست درجات رسمية.'),
   ];
-  final bytes=await HomeworkWorksheetPdf.generate({'title':t('My achievement','تحصيلي الدراسي')},english:!rtl,rightToLeft:rtl,heading:t('Achievement report','تقرير التحصيل'),reportLines:lines,translate:t);
+  final bytes=await HomeworkWorksheetPdf.generate({'title':practiceText('My achievement','تحصيلي الدراسي')},english:!rtl,rightToLeft:rtl,heading:practiceText('Achievement report','تقرير التحصيل'),reportLines:lines,translate:practiceText);
   await Printing.sharePdf(bytes:bytes,filename:'SchoolPDF-Achievement.pdf');
  });
  List<Widget> achievementWidgets(){
   final a=achievement!;
   return [
-   Text(t('My achievement','تحصيلي الدراسي'),style:Theme.of(context).textTheme.titleLarge),
-   for(final pair in [('completed_attempts',t('Completed attempts','المحاولات المكتملة')),('attempt_average',t('Average score','متوسط النتائج')),('unique_questions',t('Unique questions','الأسئلة المختلفة')),('mastery',t('Mastery','الإتقان'))])ListTile(title:Text(pair.$2),trailing:Text('${a[pair.$1]??"—"}')),
-   Text(t('Subjects','المواد'),style:Theme.of(context).textTheme.titleMedium),
+   Text(practiceText('My achievement','تحصيلي الدراسي'),style:Theme.of(context).textTheme.titleLarge),
+   for(final pair in [('completed_attempts',practiceText('Completed attempts','المحاولات المكتملة')),('attempt_average',practiceText('Average score','متوسط النتائج')),('unique_questions',practiceText('Unique questions','الأسئلة المختلفة')),('mastery',practiceText('Mastery','الإتقان'))])ListTile(title:Text(pair.$2),trailing:Text('${a[pair.$1]??"—"}')),
+   Text(practiceText('Subjects','المواد'),style:Theme.of(context).textTheme.titleMedium),
    for(final s in (a['subjects'] as List? ?? []))ListTile(title:Text('${s['subject']}'),trailing:Text('${s['percent']}%')),
-   Text(t('Topic mastery','إتقان الموضوعات'),style:Theme.of(context).textTheme.titleMedium),
+   Text(practiceText('Topic mastery','إتقان الموضوعات'),style:Theme.of(context).textTheme.titleMedium),
    for(final s in (a['topics'] as List? ?? []))ListTile(title:Text('${s['subject']} / ${s['topic']}'),subtitle:LinearProgressIndicator(value:((double.tryParse('${s['percent']}')??0)/100).clamp(0.0,1.0).toDouble()),trailing:Text('${s['percent']}%')),
-   Text('${t('Questions to review','أسئلة تحتاج مراجعة')}: ${a['questions_to_review']??0}'),
-   Text(t('Topic insights need at least 3 unique questions.','تحليل الموضوع يحتاج ٣ أسئلة مختلفة على الأقل.')),
-   for(final section in [('strengths',t('Strengths','نقاط القوة')),('weaknesses',t('Review topics','موضوعات للمراجعة'))])...[
+   Text('${practiceText('Questions to review','أسئلة تحتاج مراجعة')}: ${a['questions_to_review']??0}'),
+   Text(practiceText('Topic insights need at least 3 unique questions.','تحليل الموضوع يحتاج ٣ أسئلة مختلفة على الأقل.')),
+   for(final section in [('strengths',practiceText('Strengths','نقاط القوة')),('weaknesses',practiceText('Review topics','موضوعات للمراجعة'))])...[
     Text(section.$2,style:Theme.of(context).textTheme.titleMedium),
-    if((a[section.$1] as List? ?? []).isEmpty)Text(t('No matching topics or insufficient data','لا توجد موضوعات مطابقة أو البيانات غير كافية')),
+    if((a[section.$1] as List? ?? []).isEmpty)Text(practiceText('No matching topics or insufficient data','لا توجد موضوعات مطابقة أو البيانات غير كافية')),
     for(final r in a[section.$1] as List? ?? [])ListTile(title:Text('${r['subject']} / ${r['topic']}'),trailing:Text(pct(r['percent'])))
    ],
-   Text(t('Daily performance','تطور النتائج اليومي'),style:Theme.of(context).textTheme.titleMedium),
+   Text(practiceText('Daily performance','تطور النتائج اليومي'),style:Theme.of(context).textTheme.titleMedium),
    for(final r in a['daily_trend'] as List? ?? [])ListTile(title:Text('${r['day']}'),subtitle:LinearProgressIndicator(value:((double.tryParse('${r['percent']}')??0)/100).clamp(0.0,1.0).toDouble()),trailing:Text(pct(r['percent']))),
-   action(t('Achievement report PDF','تقرير التحصيل PDF'),shareAchievement),
-   action(t('Attempt history','سجل المحاولات'),loadHistory)
+   action(practiceText('Achievement report PDF','تقرير التحصيل PDF'),shareAchievement),
+   action(practiceText('Attempt history','سجل المحاولات'),loadHistory)
   ];
  }
  List<Widget> accountWidgets()=>[
   Text('${account?['email']??''}'),
-  action(t('Change email','تغيير البريد الإلكتروني'),()=>setState((){changing=true;challenge=null;email.clear();code.clear();page='email';})),
+  action(practiceText('Change email','تغيير البريد الإلكتروني'),()=>setState((){changing=true;challenge=null;email.clear();code.clear();page='email';})),
   OutlinedButton(onPressed:busy?null:()async{
-   final confirm=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(t('Delete practice data?','حذف بيانات التدريبات؟')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(t('Cancel','إلغاء'))),TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(t('Delete','حذف')))]));
+   final confirm=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(practiceText('Delete practice data?','حذف بيانات التدريبات؟')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(practiceText('Cancel','إلغاء'))),TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(practiceText('Delete','حذف')))]));
    if(confirm==true&&mounted)await run(()async{await api.call('me',method:'DELETE');await api.clear();account=null;attempt=null;achievement=null;history.clear();answers.clear();page='catalog';});
-  },child:Text(t('Delete my practice data','حذف بيانات التدريبات')))
+  },child:Text(practiceText('Delete my practice data','حذف بيانات التدريبات')))
  ];
  @override Widget build(BuildContext context)=>Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ListView(padding:const EdgeInsets.all(12),children:[
   Text(PracticeCopy.label(widget.locale),style:Theme.of(context).textTheme.headlineSmall),
   if(account!=null)Wrap(spacing:4,children:[
-   TextButton(onPressed:busy?null:()=>setState(()=>page='catalog'),child:Text(t('Practice','اتدرب'))),
-   TextButton(onPressed:busy?null:loadAchievement,child:Text(t('My achievement','تحصيلي'))),
-   TextButton(onPressed:busy?null:loadHistory,child:Text(t('History','السجل'))),
-   TextButton(onPressed:busy?null:()=>setState(()=>page='account'),child:Text(t('Account','حسابي')))
+   TextButton(onPressed:busy?null:()=>setState(()=>page='catalog'),child:Text(practiceText('Practice','اتدرب'))),
+   TextButton(onPressed:busy?null:loadAchievement,child:Text(practiceText('My achievement','تحصيلي'))),
+   TextButton(onPressed:busy?null:loadHistory,child:Text(practiceText('History','السجل'))),
+   TextButton(onPressed:busy?null:()=>setState(()=>page='account'),child:Text(practiceText('Account','حسابي')))
   ]),
   if(busy)const LinearProgressIndicator(),
   if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
   ...switch(page){
    'email'=>emailWidgets(),'quiz'=>quizWidgets(),'result'=>resultWidgets(),'achievement'=>achievementWidgets(),'account'=>accountWidgets(),
-   'history'=>[for(final h in history)ListTile(title:Text('${h['created_at']}'),subtitle:Text('${h['score']??"—"} / ${h['total']}'),onTap:busy?null:()=>openAttempt(h['id'])),action(t('Load more','عرض المزيد'),()=>loadHistory(append:true))],
+   'history'=>[for(final h in history)ListTile(title:Text('${h['created_at']}'),subtitle:Text('${h['score']??"—"} / ${h['total']}'),onTap:busy?null:()=>openAttempt(h['id'])),action(practiceText('Load more','عرض المزيد'),()=>loadHistory(append:true))],
    _=>catalogWidgets()
   }
  ]));
