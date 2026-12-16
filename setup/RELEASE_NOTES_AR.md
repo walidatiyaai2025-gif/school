@@ -1,3 +1,10 @@
+# School PDF Dashboard v1.1.25 — Fixed-root asset delivery and professional administration
+
+- إصلاح السبب الجذري لعدم ظهور Bootstrap والتابات في cPanel: نقل أصول الإدارة والترجمة إلى نطاق /assets/schoolpdf المدعوم مسبقاً في Web Bridge.
+- شريط جانبي RTL/LTR، Top Bar، مساحة محتوى كاملة، مؤشرات ولوحات نشاط متجاوبة، بنك أسئلة منظم مع الإجراءات الجماعية.
+- اختبار HTTP GET/HEAD لنوع MIME ومطابقة ملفات CSS وJavaScript الفعلية من مسار Web Bridge بعد الترقية الموقعة، دون تعديل Document Root أو مفاتيح الإنتاج.
+- Signed upgrade from verified Dashboard 1.1.24. No mobile change.
+
 # School PDF Dashboard v1.1.24 — Admin workspace
 
 - Full-width administration workspace with locally bundled Bootstrap 5.3.8 RTL/LTR styling, compact navigation and section tabs.
