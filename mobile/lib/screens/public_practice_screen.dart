@@ -165,11 +165,34 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  }
  Future<void> submit()=>run(()async{
   final student=studentId!,id=(attempt!['id'] as num).toInt();
-  await persistDraft();
-  // Keep the local draft until the server has acknowledged submission.
-  attempt=await api.call('attempts/$id/submit',method:'POST',body:{'answers':answers});
-  if(attempt!['submitted_at']==null)throw const FormatException('Submission not acknowledged');
-  page='result';await drafts.remove(student,id);
+  final questions=attempt!['questions'] as List;
+  if(attempt!['submitted_at']!=null||!questions.every((q)=>isCompleteHomeworkAnswer(q,answers['${q['id']}'])))return;
+  // Run the real submission concurrently with the minimum presentation time.
+  // Never display a grade until the server acknowledges it.
+  Object? failure;
+  final minimum=Future<void>.delayed(const Duration(seconds:5));
+  Future<Map<String,dynamic>?> grade() async{
+   try{
+    await persistDraft();
+    final result=await api.call('attempts/$id/submit',method:'POST',body:{'answers':answers});
+    if(result['submitted_at']==null)throw const FormatException('Submission not acknowledged');
+    // The server result is authoritative even if local cleanup must be retried.
+    try{await drafts.remove(student,id);}catch(_){debugPrint('Practice draft cleanup deferred');}
+    await minimum;
+    return result;
+   }catch(e){failure=e;return null;}
+  }
+  final grading=grade();
+  if(mounted){
+   await showDialog<void>(
+    context:context,barrierDismissible:false,
+    builder:(dialogContext)=>Directionality(
+     textDirection:rtl?TextDirection.rtl:TextDirection.ltr,
+     child:_PracticeGradingDialog(grading:grading,translate:practiceText)));
+  }
+  final result=await grading;
+  if(result==null)throw failure??const FormatException('Submission not acknowledged');
+  if(mounted)setState((){attempt=result;page='result';});
  });
  Future<void> loadFavorites({bool append=false})=>run(()async{
   final next=append?favoritePage+1:1;
@@ -880,4 +903,134 @@ class _PracticeStartButton extends StatelessWidget {
           Icon(rtl?Icons.arrow_back_rounded:Icons.arrow_forward_rounded,color:enabled?Colors.white:Brand.muted,size:18),
          ])))))))));
  }
+}
+
+
+/// The countdown represents presentation time, not a fabricated server status.
+class _PracticeGradingDialog extends StatelessWidget {
+ const _PracticeGradingDialog({required this.grading,required this.translate});
+ final Future<Map<String,dynamic>?> grading;
+ final String Function(String,String) translate;
+ @override Widget build(BuildContext context){
+  final reduced=MediaQuery.disableAnimationsOf(context);
+  return FutureBuilder<Map<String,dynamic>?>(
+   future:grading,builder:(context,snapshot){
+    final waiting=snapshot.connectionState!=ConnectionState.done;
+    final result=snapshot.data;
+    return PopScope(canPop:!waiting,child:Dialog(
+     key:const Key('practice-grading-dialog'),
+     insetPadding:const EdgeInsets.symmetric(horizontal:20,vertical:20),
+     backgroundColor:Colors.white,
+     shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(26)),
+     clipBehavior:Clip.antiAlias,
+     child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:390),
+      child:SingleChildScrollView(child:Padding(
+       padding:const EdgeInsets.fromLTRB(18,22,18,16),
+       child:AnimatedSwitcher(
+        duration:reduced?Duration.zero:const Duration(milliseconds:320),
+        child:waiting?_loading(reduced):result==null?_failed(context):_result(context,result,reduced),
+       )))),
+    ));
+   });
+ }
+ Widget _loading(bool reduced)=>Column(
+  key:const ValueKey('grading-loading'),mainAxisSize:MainAxisSize.min,children:[
+   TweenAnimationBuilder<double>(
+    tween:Tween(begin:0.0,end:1.0),duration:const Duration(seconds:5),
+    builder:(context,progress,_){
+     final remaining=(5*(1-progress)).ceil().clamp(0,5);
+     return Column(mainAxisSize:MainAxisSize.min,children:[
+      SizedBox(width:116,height:116,child:Stack(alignment:Alignment.center,children:[
+       Container(width:112,height:112,decoration:const BoxDecoration(
+        shape:BoxShape.circle,gradient:LinearGradient(colors:[Color(0xFFEDF4FF),Color(0xFFDCEEFF)]))),
+       SizedBox(width:104,height:104,child:CircularProgressIndicator(
+        value:progress>=1&&!reduced?null:progress,strokeWidth:6,
+        backgroundColor:const Color(0xFFCFDDF0),color:Brand.blue)),
+       Column(mainAxisSize:MainAxisSize.min,children:[
+        const Icon(Icons.fact_check_outlined,color:Brand.blue,size:26),
+        Text(remaining>0?'$remaining':'…',key:const Key('practice-grading-countdown'),
+         style:const TextStyle(color:Brand.navy,fontSize:29,fontWeight:FontWeight.w900)),
+       ]),
+      ])),
+      const SizedBox(height:18),
+      Text(remaining>0?translate('Checking your answers…','جاري تصحيح إجاباتك…'):
+       translate('Waiting for your result…','في انتظار النتيجة…'),
+       textAlign:TextAlign.center,style:const TextStyle(color:Brand.navy,fontSize:19,fontWeight:FontWeight.w800)),
+      const SizedBox(height:7),
+      Text(translate('Please keep this window open.','يرجى إبقاء هذه النافذة مفتوحة.'),
+       textAlign:TextAlign.center,style:const TextStyle(color:Brand.muted,fontSize:13)),
+     ]);
+    }),
+  ]);
+ Widget _failed(BuildContext context)=>Column(
+  key:const ValueKey('grading-error'),mainAxisSize:MainAxisSize.min,children:[
+   const Icon(Icons.info_outline_rounded,color:Color(0xFFB91C1C),size:48),
+   const SizedBox(height:12),
+   Text(translate('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.'),
+    textAlign:TextAlign.center,style:const TextStyle(color:Brand.navy,fontSize:16,fontWeight:FontWeight.w700)),
+   const SizedBox(height:14),
+   FilledButton(onPressed:()=>Navigator.of(context).pop(),child:Text(translate('Back','رجوع'))),
+  ]);
+ Widget _result(BuildContext context,Map<String,dynamic> result,bool reduced){
+  final questions=result['questions'] as List? ?? const [];
+  final correct=questions.where((q)=>q['earned']!=null&&q['earned']==q['points']).length;
+  final score=double.tryParse('${result['score']}')??0;
+  final total=double.tryParse('${result['total']}')??0;
+  final fraction=total>0?(score/total).clamp(0.0,1.0).toDouble():0.0;
+  return Column(key:const ValueKey('grading-result'),mainAxisSize:MainAxisSize.min,children:[
+   Container(width:double.infinity,padding:const EdgeInsets.symmetric(vertical:15,horizontal:8),
+    decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),
+     gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+      colors:[Color(0xFF102443),Color(0xFF1756B2),Color(0xFF087A99)])),
+    child:TweenAnimationBuilder<double>(
+     tween:Tween(begin:reduced?1.0:0.0,end:1.0),
+     duration:reduced?Duration.zero:const Duration(milliseconds:900),curve:Curves.easeOutCubic,
+     builder:(context,value,_){
+      return Column(mainAxisSize:MainAxisSize.min,children:[
+       Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+        Transform.rotate(angle:-0.3*value,child:Icon(Icons.auto_awesome_rounded,size:24+5*value,color:const Color(0xFFFFD68A))),
+        const SizedBox(width:9),
+        Transform.scale(scale:0.75+0.25*value,child:const Icon(Icons.emoji_events_rounded,size:54,color:Color(0xFFFFD68A))),
+        const SizedBox(width:9),
+        Transform.rotate(angle:0.3*value,child:Icon(Icons.auto_awesome_rounded,size:24+5*value,color:const Color(0xFF9FE8FF))),
+       ]),
+       const SizedBox(height:8),
+       Text(translate('Practice complete!','أحسنت، أكملت التدريب!'),textAlign:TextAlign.center,
+        style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w800)),
+       const SizedBox(height:12),
+       SizedBox(width:112,height:112,child:Stack(alignment:Alignment.center,children:[
+        SizedBox(width:108,height:108,child:CircularProgressIndicator(
+         value:fraction*value,strokeWidth:7,color:const Color(0xFF9FF5C6),backgroundColor:const Color(0x38FFFFFF))),
+        Column(mainAxisSize:MainAxisSize.min,children:[
+         Text('${(fraction*100*value).round()}%',style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.w900)),
+         Text('${result['score']} / ${result['total']}',key:const Key('practice-popup-score'),
+          style:const TextStyle(color:Color(0xFFD8E8FF),fontSize:13,fontWeight:FontWeight.w700)),
+        ]),
+       ])),
+      ]);
+     })),
+   const SizedBox(height:12),
+   Row(children:[
+    Expanded(child:_metric(Icons.check_circle_outline_rounded,'$correct',translate('Correct answers','إجابات صحيحة'),const Color(0xFF166534),const Color(0xFFE7F5ED))),
+    const SizedBox(width:8),
+    Expanded(child:_metric(Icons.replay_rounded,'${questions.length-correct}',translate('Questions to review','أسئلة للمراجعة'),const Color(0xFF92400E),const Color(0xFFFFF4DC))),
+   ]),
+   const SizedBox(height:12),
+   FilledButton.icon(
+    style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(48),backgroundColor:const Color(0xFF1756B2),
+     shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
+    onPressed:()=>Navigator.of(context).pop(),
+    icon:const Icon(Icons.fact_check_outlined),
+    label:Text(translate('Review your answers','راجع إجاباتك'),textAlign:TextAlign.center)),
+  ]);
+ }
+ Widget _metric(IconData icon,String value,String label,Color color,Color background)=>Container(
+  padding:const EdgeInsets.symmetric(horizontal:6,vertical:10),
+  decoration:BoxDecoration(color:background,borderRadius:BorderRadius.circular(13)),
+  child:Column(mainAxisSize:MainAxisSize.min,children:[
+   Icon(icon,color:color,size:22),
+   const SizedBox(height:4),
+   Text(value,style:TextStyle(color:color,fontSize:21,fontWeight:FontWeight.w900)),
+   Text(label,textAlign:TextAlign.center,style:TextStyle(color:color,fontSize:12,fontWeight:FontWeight.w600)),
+  ]));
 }
