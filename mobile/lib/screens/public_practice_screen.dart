@@ -19,7 +19,9 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  final selected=<int>{};
  final answers=<String,dynamic>{};
  Map<String,dynamic>? account,attempt,achievement;
- List<dynamic> options=[],history=[];
+ List<dynamic> options=[],history=[],favorites=[];
+ int favoritePage=1;bool moreFavorites=false;
+ String? favoriteRequestId;int? favoriteRequestTopic;
  String level='country',page='catalog',mode='normal';
  String? challenge,error,requestId;
  bool initialized=false,busy=false,available=false,changing=false,moreTopics=false;
@@ -32,7 +34,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   if(busy)return;
   setState((){busy=true;error=null;});
   try{await job();}catch(_){
-   if(mounted){if(api.token==null){account=null;attempt=null;answers.clear();achievement=null;history=[];page='catalog';initialized=false;available=false;}error=practiceText('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.');}
+   if(mounted){if(api.token==null){account=null;attempt=null;answers.clear();achievement=null;history=[];favorites=[];favoriteRequestId=null;page='catalog';initialized=false;available=false;}error=practiceText('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.');}
   }finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> initialize()=>run(()async{
@@ -93,6 +95,67 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   if(attempt!['submitted_at']==null)throw const FormatException('Submission not acknowledged');
   page='result';await drafts.remove(student,id);
  });
+ Future<void> loadFavorites({bool append=false})=>run(()async{
+  final next=append?favoritePage+1:1;
+  final r=await api.call('favorites',query:{'page':'$next'});
+  final list=r['data'] as List;
+  favorites=append?[...favorites,...list]:list;favoritePage=next;
+  moreFavorites=r['next_page_url']!=null;page='favorites';
+ });
+ Future<void> toggleFavorite(Map q)=>run(()async{
+  final r=await api.call("items/${q['id']}/favorite",method:'PUT',body:{'favorite':q['favorite']!=true});
+  q['favorite']=r['favorite'];
+ });
+ Future<void> removeFavorite(dynamic q)=>run(()async{
+  await api.call("favorites/${q['id']}",method:'DELETE');
+  final r=await api.call('favorites',query:{'page':'1'});
+  favorites=r['data'] as List;favoritePage=1;moreFavorites=r['next_page_url']!=null;
+  if(attempt!=null){
+   final id=(attempt!['id'] as num).toInt();
+   attempt=await api.call('attempts/$id');
+  }
+ });
+ Future<void> startFavorites(int topic)=>run(()async{
+  if(favoriteRequestTopic!=topic){favoriteRequestTopic=topic;favoriteRequestId=null;}
+  favoriteRequestId??=PracticeApi.uuid();
+  attempt=await api.call('attempts',method:'POST',body:{'request_id':favoriteRequestId,'topic_ids':[topic],'count':count,'mode':'favorites'});
+  favoriteRequestId=null;answers.clear();index=0;page='quiz';await persistDraft();
+ });
+ Future<void> editGoal(int current)async{
+  var target=current;
+  final result=await showDialog<int>(context:context,builder:(c)=>StatefulBuilder(builder:(c,change)=>AlertDialog(
+   title:Text(practiceText('Edit daily goal','تعديل الهدف اليومي')),
+   content:Column(mainAxisSize:MainAxisSize.min,children:[Text('$target'),Slider(value:target.toDouble(),min:1,max:100,divisions:99,onChanged:(v)=>change(()=>target=v.round()))]),
+   actions:[TextButton(onPressed:()=>Navigator.pop(c,0),child:Text(practiceText('Use default goal','استخدام الهدف الافتراضي'))),TextButton(onPressed:()=>Navigator.pop(c),child:Text(practiceText('Cancel','إلغاء'))),FilledButton(onPressed:()=>Navigator.pop(c,target),child:Text(practiceText('Save','حفظ')))]
+  )));
+  if(result!=null&&mounted)await run(()async{achievement=await api.call('goal',method:'PUT',body:{'target':result==0?null:result});});
+ }
+ String levelLabel(dynamic value)=>switch(value){
+  'review'=>practiceText('Needs review','يحتاج مراجعة'),
+  'developing'=>practiceText('Developing','في طور التحسن'),
+  'strong'=>practiceText('Strong','متقن'),
+  _=>practiceText('Insufficient data','بيانات غير كافية')
+ };
+ String badgeLabel(dynamic badge)=>switch(badge){
+  'first_attempt'=>practiceText('First practice','أول تدريب'),
+  'questions_50'=>practiceText('50 questions','٥٠ سؤالاً'),
+  'questions_100'=>practiceText('100 questions','١٠٠ سؤال'),
+  'streak_7'=>practiceText('7-day streak','٧ أيام متتالية'),
+  _=>''
+ };
+ Widget favoriteButton(Map q)=>IconButton(
+  tooltip:q['favorite']==true?practiceText('Remove favorite','إزالة من المفضلة'):practiceText('Add favorite','إضافة إلى المفضلة'),
+  onPressed:busy?null:()=>toggleFavorite(q),icon:Icon(q['favorite']==true?Icons.favorite:Icons.favorite_border));
+ List<Widget> favoritesWidgets()=>[
+  Text(practiceText('Favorites','المفضلة'),style:Theme.of(context).textTheme.titleLarge),
+  if(favorites.isEmpty)Text(practiceText('No favorites yet','لا توجد مفضلة بعد')),
+  DropdownButton<int>(value:count,items:[5,10,20,30,50,100].map((n)=>DropdownMenuItem(value:n,child:Text('$n ${practiceText('questions','سؤال')}'))).toList(),onChanged:busy?null:(n)=>setState((){count=n!;favoriteRequestId=null;})),
+  for(final topic in favorites.map((q)=>q['topic_id'] as int).toSet())...[
+   Builder(builder:(context){final q=favorites.firstWhere((q)=>q['topic_id']==topic);return ListTile(title:Text("${q['country']} / ${q['certificate']} / ${q['grade']} / ${q['term']} / ${q['subject']} / ${q['topic']}"),subtitle:action(practiceText('Practice favorites','تدرب على المفضلة'),()=>startFavorites(topic)));}),
+   for(final q in favorites.where((q)=>q['topic_id']==topic))ListTile(title:Text("${q['body']}"),trailing:IconButton(tooltip:practiceText('Remove favorite','إزالة من المفضلة'),onPressed:busy?null:()=>removeFavorite(q),icon:const Icon(Icons.favorite)))
+  ],
+  if(moreFavorites)action(practiceText('Load more','عرض المزيد'),()=>loadFavorites(append:true))
+ ];
  Future<void> loadAchievement()=>run(()async{
   achievement=await api.call('achievement');page='achievement';
  });
@@ -171,6 +234,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    Text('${index+1} / ${questions.length}'),
    LinearProgressIndicator(value:(index+1)/questions.length),
    Padding(padding:const EdgeInsets.all(12),child:Text('${q['body']}',style:Theme.of(context).textTheme.titleLarge)),
+   favoriteButton(q),
    if(type=='matching'&&opts is Map)...[
     for(int i=0;i<(opts['left'] as List).length;i++) ListTile(title:Text('${opts['left'][i]}'),subtitle:DropdownButton<int>(isExpanded:true,value:answer is List&&i<answer.length?answer[i] as int?:null,items:List.generate((opts['right'] as List).length,(j)=>DropdownMenuItem(value:j,child:Text('${opts['right'][j]}',overflow:TextOverflow.ellipsis))),onChanged:busy?null:(v)=>editDraft((){final a=answer is List?List<dynamic>.from(answer):List<dynamic>.filled((opts['left'] as List).length,null);for(int k=0;k<a.length;k++){if(a[k]==v)a[k]=null;}a[i]=v;answers[id]=a;})))
    ]else if(type=='ordering'&&opts is List)...[
@@ -201,7 +265,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  }
  List<Widget> resultWidgets()=>[
   Text('${practiceText('Score','النتيجة')}: ${attempt!['score']} / ${attempt!['total']}',style:Theme.of(context).textTheme.headlineSmall),
-  for(final q in attempt!['questions'] as List)ListTile(title:Text('${q['body']}'),subtitle:Text('${practiceText('Your answer','إجابتك')}: ${answerText(q,q['answer'])}\n${practiceText('Correct answer','الإجابة الصحيحة')}: ${answerText(q,q['answer_key']??q['correct_index'])}'),trailing:Text('${q['earned']}/${q['points']}')),
+  for(final q in attempt!['questions'] as List)ListTile(title:Text('${q['body']}'),subtitle:Text('${practiceText('Your answer','إجابتك')}: ${answerText(q,q['answer'])}\n${practiceText('Correct answer','الإجابة الصحيحة')}: ${answerText(q,q['answer_key']??q['correct_index'])}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text('${q['earned']}/${q['points']}'),favoriteButton(q as Map)])),
   action(practiceText('Printable PDF','PDF للطباعة'),shareWorksheet),
   action(practiceText('My achievement','تحصيلي الدراسي'),loadAchievement)
  ];
@@ -215,7 +279,10 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  });
  Future<void> shareAchievement()=>run(()async{
   final a=achievement!;
+  final goal=a['daily_goal'] as Map?;
   final lines=<String>[
+   "${practiceText('Achievement level','مستوى التحصيل')}: ${levelLabel(a['level'])}",
+   if(goal!=null)...["${practiceText('Daily goal','الهدف اليومي')}: ${goal['answered']} / ${goal['target']}","${practiceText('Practice streak (days)','أيام التدريب المتتالية')}: ${goal['streak']}",for(final badge in goal['badges'] as List? ?? [])badgeLabel(badge)],
    '${practiceText('Completed attempts','المحاولات المكتملة')}: ${a['completed_attempts']}',
    '${practiceText('Average score','متوسط النتائج')}: ${pct(a['attempt_average'])}',
    '${practiceText('Mastery','الإتقان')}: ${pct(a['mastery'])}',
@@ -240,15 +307,26 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  });
  List<Widget> achievementWidgets(){
   final a=achievement!;
+  final goal=a['daily_goal'] as Map?;
   return [
    Text(practiceText('My achievement','تحصيلي الدراسي'),style:Theme.of(context).textTheme.titleLarge),
+   ListTile(title:Text(practiceText('Achievement level','مستوى التحصيل')),trailing:Text(levelLabel(a['level']))),
+   if(goal!=null)...[
+    Text("${practiceText('Daily goal','الهدف اليومي')}: ${goal['answered']} / ${goal['target']}"),
+    Text("${goal['date']} · ${goal['timezone']}"),
+    LinearProgressIndicator(value:((goal['answered'] as num)/(goal['target'] as num)).clamp(0.0,1.0).toDouble()),
+    if(goal['reached']==true)Text(practiceText('Goal reached','تم تحقيق الهدف')),
+    action(practiceText('Edit daily goal','تعديل الهدف اليومي'),()=>editGoal((goal['target'] as num).toInt())),
+    Text("${practiceText('Practice streak (days)','أيام التدريب المتتالية')}: ${goal['streak']}"),
+    Wrap(spacing:6,children:[for(final badge in goal['badges'] as List? ?? [])Chip(avatar:const Icon(Icons.emoji_events),label:Text(badgeLabel(badge)))])
+   ],
    for(final pair in [('completed_attempts',practiceText('Completed attempts','المحاولات المكتملة')),('attempt_average',practiceText('Average score','متوسط النتائج')),('unique_questions',practiceText('Unique questions','الأسئلة المختلفة')),('mastery',practiceText('Mastery','الإتقان'))])ListTile(title:Text(pair.$2),trailing:Text('${a[pair.$1]??"—"}')),
    Text(practiceText('Subjects','المواد'),style:Theme.of(context).textTheme.titleMedium),
    for(final s in (a['subjects'] as List? ?? []))ListTile(title:Text('${s['subject']}'),trailing:Text('${s['percent']}%')),
    Text(practiceText('Topic mastery','إتقان الموضوعات'),style:Theme.of(context).textTheme.titleMedium),
-   for(final s in (a['topics'] as List? ?? []))ListTile(title:Text('${s['subject']} / ${s['topic']}'),subtitle:LinearProgressIndicator(value:((double.tryParse('${s['percent']}')??0)/100).clamp(0.0,1.0).toDouble()),trailing:Text('${s['percent']}%')),
+   for(final s in (a['topics'] as List? ?? []))ListTile(title:Text('${s['subject']} / ${s['topic']}'),subtitle:LinearProgressIndicator(value:((double.tryParse('${s['percent']}')??0)/100).clamp(0.0,1.0).toDouble()),trailing:Text('${s['percent']}% · ${levelLabel(s['level'])}')),
    Text('${practiceText('Questions to review','أسئلة تحتاج مراجعة')}: ${a['questions_to_review']??0}'),
-   Text(practiceText('Topic insights need at least 3 unique questions.','تحليل الموضوع يحتاج ٣ أسئلة مختلفة على الأقل.')),
+   Text("${practiceText('Minimum unique questions','الحد الأدنى للأسئلة الفريدة')}: ${a['minimum_topic_sample']}"),
    for(final section in [('strengths',practiceText('Strengths','نقاط القوة')),('weaknesses',practiceText('Review topics','موضوعات للمراجعة'))])...[
     Text(section.$2,style:Theme.of(context).textTheme.titleMedium),
     if((a[section.$1] as List? ?? []).isEmpty)Text(practiceText('No matching topics or insufficient data','لا توجد موضوعات مطابقة أو البيانات غير كافية')),
@@ -265,7 +343,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   action(practiceText('Change email','تغيير البريد الإلكتروني'),()=>setState((){changing=true;challenge=null;email.clear();code.clear();page='email';})),
   OutlinedButton(onPressed:busy?null:()async{
    final confirm=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(practiceText('Delete practice data?','حذف بيانات التدريبات؟')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(practiceText('Cancel','إلغاء'))),TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(practiceText('Delete','حذف')))]));
-   if(confirm==true&&mounted)await run(()async{final student=studentId!;await api.call('me',method:'DELETE');await api.clear();await drafts.clearStudent(student);account=null;attempt=null;achievement=null;history.clear();answers.clear();page='catalog';});
+   if(confirm==true&&mounted)await run(()async{final student=studentId!;await api.call('me',method:'DELETE');await api.clear();await drafts.clearStudent(student);account=null;attempt=null;achievement=null;history.clear();favorites.clear();favoriteRequestId=null;answers.clear();page='catalog';});
   },child:Text(practiceText('Delete my practice data','حذف بيانات التدريبات')))
  ];
  @override Widget build(BuildContext context)=>Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ListView(padding:const EdgeInsets.all(12),children:[
@@ -274,13 +352,14 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    if(attempt!=null&&attempt!['submitted_at']==null&&page!='quiz')TextButton(onPressed:busy?null:()=>setState(()=>page='quiz'),child:Text(practiceText('Resume practice','استكمال التدريب'))),
    TextButton(onPressed:busy?null:()=>run(()async{await catalog();available=true;}),child:Text(practiceText('Practice','اتدرب'))),
    TextButton(onPressed:busy?null:loadAchievement,child:Text(practiceText('My achievement','تحصيلي'))),
+   TextButton(onPressed:busy?null:()=>loadFavorites(),child:Text(practiceText('Favorites','المفضلة'))),
    TextButton(onPressed:busy?null:loadHistory,child:Text(practiceText('History','السجل'))),
    TextButton(onPressed:busy?null:()=>setState(()=>page='account'),child:Text(practiceText('Account','حسابي')))
   ]),
   if(busy)const LinearProgressIndicator(),
   if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
   ...switch(page){
-   'email'=>emailWidgets(),'quiz'=>quizWidgets(),'result'=>resultWidgets(),'achievement'=>achievementWidgets(),'account'=>accountWidgets(),
+   'email'=>emailWidgets(),'quiz'=>quizWidgets(),'result'=>resultWidgets(),'achievement'=>achievementWidgets(),'account'=>accountWidgets(),'favorites'=>favoritesWidgets(),
    'history'=>[for(final h in history)ListTile(title:Text('${h['created_at']}'),subtitle:Text('${h['score']??"—"} / ${h['total']}'),onTap:busy?null:()=>openAttempt(h['id'])),action(practiceText('Load more','عرض المزيد'),()=>loadHistory(append:true))],
    _=>catalogWidgets()
   }
