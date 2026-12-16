@@ -327,7 +327,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ])),
             ),
           ))),
-        ]))),
+        ])),
       ],
       SizedBox(height: compact ? 4 : 12),
       // On very short viewports the Files tab remains available; the
