@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import '../core/brand.dart';
+import '../widgets/motion_fx.dart';
 import '../services/homework_worksheet_pdf.dart';
 import '../core/practice_copy.dart';
 import '../services/public_practice_api.dart';
@@ -32,6 +33,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  bool allMatching=true;
  bool showTopicDetails=false;
  String reviewFilter='all';
+ String progressTab='overview';
  int reviewPosition=0;
  final expandedFilters=<String>{};
  bool? _reportedFocus;
@@ -279,7 +281,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   if(moreFavorites)action(practiceText('Load more','عرض المزيد'),()=>loadFavorites(append:true))
  ];
  Future<void> loadAchievement()=>run(()async{
-  achievement=await api.call('achievement');page='achievement';
+  achievement=await api.call('achievement');progressTab='overview';page='achievement';
  });
  Future<void> loadHistory({bool append=false})=>run(()async{
   if(!append)historyPage=1;
@@ -840,43 +842,241 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final bytes=await HomeworkWorksheetPdf.generate({'title':practiceText('My achievement','تحصيلي الدراسي')},english:!rtl,rightToLeft:rtl,heading:practiceText('Achievement report','تقرير التحصيل'),reportLines:lines,translate:practiceText);
   await Printing.sharePdf(bytes:bytes,filename:'SchoolPDF-Achievement.pdf');
  });
+ double? progressNumber(dynamic value)=>double.tryParse('$value');
+ double progressRatio(dynamic value)=>((progressNumber(value)??0)/100).clamp(0.0,1.0).toDouble();
+ Color masteryColor(dynamic level)=>switch(level){
+  'strong'=>const Color(0xFF166534),'review'=>const Color(0xFF92400E),
+  'developing'=>const Color(0xFF1756B2),_=>const Color(0xFF52647E),
+ };
+ Widget progressBar(double value,Color color,{double height=7})=>TweenAnimationBuilder<double>(
+  tween:Tween(begin:MediaQuery.disableAnimationsOf(context)?value:0.0,end:value),
+  duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:550),
+  curve:Curves.easeOutCubic,builder:(context,v,_)=>ClipRRect(
+   borderRadius:BorderRadius.circular(8),child:LinearProgressIndicator(value:v,minHeight:height,
+    color:color,backgroundColor:const Color(0xFFE5EDF7))));
+ Widget progressTitle(String label,IconData icon,{Widget? trailing})=>Row(children:[
+  Icon(icon,color:Brand.blue,size:20),const SizedBox(width:7),
+  Expanded(child:Text(label,style:const TextStyle(color:Brand.navy,fontSize:15,fontWeight:FontWeight.w800))),
+  if(trailing!=null)trailing,
+ ]);
+ Widget progressMetric(String label,String value,IconData icon,Color color,Color surface)=>Container(
+  padding:const EdgeInsets.symmetric(horizontal:8,vertical:10),
+  decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),
+   border:Border.all(color:const Color(0xFFE0E8F4))),
+  child:Column(mainAxisSize:MainAxisSize.min,children:[
+   Container(width:34,height:34,alignment:Alignment.center,decoration:BoxDecoration(color:surface,borderRadius:BorderRadius.circular(10)),
+    child:Icon(icon,color:color,size:20)),
+   const SizedBox(height:6),
+   FittedBox(fit:BoxFit.scaleDown,child:Text(value,style:TextStyle(color:color,fontSize:20,fontWeight:FontWeight.w800))),
+   const SizedBox(height:3),
+   Text(label,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,
+    style:const TextStyle(color:Brand.navy,fontSize:11,fontWeight:FontWeight.w600)),
+  ]));
+ Widget achievementHero(Map<String,dynamic> a){
+  final mastery=progressNumber(a['mastery']);
+  final ratio=progressRatio(mastery);
+  return MotionReveal(order:0,distance:8,fromScale:1,child:Container(
+   key:const Key('practice-progress-hero'),
+   padding:const EdgeInsets.all(15),
+   decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),
+    gradient:const LinearGradient(begin:AlignmentDirectional.topStart,end:AlignmentDirectional.bottomEnd,
+     colors:[Color(0xFF102443),Color(0xFF1756B2),Color(0xFF087A99)])),
+   child:Row(children:[
+    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Row(children:[
+      const Icon(Icons.auto_awesome_rounded,color:Color(0xFFFFD68A),size:19),
+      const SizedBox(width:7),
+      Expanded(child:Text(practiceText('Achievement level','مستوى التحصيل'),
+       style:const TextStyle(color:Color(0xFFD6E7FF),fontSize:12,fontWeight:FontWeight.w600))),
+     ]),
+     const SizedBox(height:6),
+     Text(levelLabel(a['level']),style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w800)),
+     const SizedBox(height:7),
+     Text('${practiceText('Average score','متوسط النتائج')}: ${pct(a['attempt_average'])}',
+      style:const TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.w600)),
+     const SizedBox(height:4),
+     Text(practiceText('Practice results are not official grades.','نتائج التدريب ليست درجات رسمية.'),
+      style:const TextStyle(color:Color(0xFFD6E7FF),fontSize:10,height:1.3)),
+    ])),
+    const SizedBox(width:12),
+    TweenAnimationBuilder<double>(
+     tween:Tween(begin:MediaQuery.disableAnimationsOf(context)?ratio:0.0,end:ratio),
+     duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:850),
+     curve:Curves.easeOutCubic,
+     builder:(context,value,_)=>SizedBox(width:100,height:100,child:Stack(alignment:Alignment.center,children:[
+      SizedBox(width:94,height:94,child:CircularProgressIndicator(value:value,strokeWidth:7,
+       color:const Color(0xFF9FF5C6),backgroundColor:const Color(0x38FFFFFF))),
+      Padding(padding:const EdgeInsets.all(12),child:Column(mainAxisSize:MainAxisSize.min,children:[
+       FittedBox(fit:BoxFit.scaleDown,child:Text(mastery==null?'—':'${(value*100).round()}%',
+        style:const TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900))),
+       Text(practiceText('Mastery','الإتقان'),maxLines:2,textAlign:TextAlign.center,
+        style:const TextStyle(color:Color(0xFFD6E7FF),fontSize:11,fontWeight:FontWeight.w600)),
+      ])),
+     ]))),
+   ])));
+ }
+ Widget dailyGoalCard(Map goal){
+  final answered=progressNumber(goal['answered'])??0,target=progressNumber(goal['target'])??0;
+  final ratio=target>0?(answered/target).clamp(0.0,1.0).toDouble():0.0;
+  final reached=goal['reached']==true;
+  final badges=(goal['badges'] as List? ?? []).map(badgeLabel).where((label)=>label.isNotEmpty).toList();
+  return panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   progressTitle(practiceText('Daily goal','الهدف اليومي'),Icons.track_changes_rounded,
+    trailing:IconButton(tooltip:practiceText('Edit daily goal','تعديل الهدف اليومي'),
+     onPressed:busy||target<=0?null:()=>editGoal(target.toInt()),icon:const Icon(Icons.edit_outlined,color:Brand.blue,size:20))),
+   Row(children:[
+    Expanded(child:Text('${goal['answered']} / ${goal['target']} ${practiceText('questions','سؤال')}',
+     style:const TextStyle(color:Brand.navy,fontSize:19,fontWeight:FontWeight.w800))),
+    if(reached)const Icon(Icons.check_circle_rounded,color:Color(0xFF166534),size:23),
+   ]),
+   const SizedBox(height:8),
+   progressBar(ratio,reached?const Color(0xFF168453):Brand.blue,height:9),
+   const SizedBox(height:7),
+   if(reached)Text(practiceText('Goal reached','تم تحقيق الهدف'),
+    style:const TextStyle(color:Color(0xFF166534),fontSize:12,fontWeight:FontWeight.w700)),
+   Text('${goal['date']??''} · ${goal['timezone']??''}',style:const TextStyle(color:Brand.muted,fontSize:11)),
+   const Divider(height:18),
+   Row(children:[
+    const Icon(Icons.local_fire_department_rounded,color:Color(0xFFD97706),size:25),
+    const SizedBox(width:8),
+    Expanded(child:Text(practiceText('Practice streak (days)','أيام التدريب المتتالية'),
+     style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w600))),
+    Text('${goal['streak']??0}',style:const TextStyle(color:Color(0xFF92400E),fontSize:21,fontWeight:FontWeight.w900)),
+   ]),
+   if(badges.isNotEmpty)...[
+    const SizedBox(height:6),
+    Wrap(spacing:5,runSpacing:4,children:[
+     for(final badge in badges)Chip(avatar:const Icon(Icons.emoji_events_rounded,color:Color(0xFFB7791F),size:17),
+      backgroundColor:const Color(0xFFFFF4DC),side:BorderSide.none,
+      label:Text(badge,style:const TextStyle(color:Color(0xFF92400E),fontSize:11,fontWeight:FontWeight.w700))),
+    ]),
+   ],
+  ]));
+ }
+ Widget progressEmpty()=>Padding(padding:const EdgeInsets.symmetric(vertical:18,horizontal:10),
+  child:Column(mainAxisSize:MainAxisSize.min,children:[
+   const Icon(Icons.insights_outlined,size:36,color:Brand.muted),const SizedBox(height:8),
+   Text(practiceText('No matching topics or insufficient data','لا توجد موضوعات مطابقة أو البيانات غير كافية'),
+    textAlign:TextAlign.center,style:const TextStyle(color:Brand.muted,fontSize:13)),
+  ]));
+ Widget masteryRow(dynamic row,{required bool topic}){
+  final value=progressNumber(row['percent']),color=masteryColor(row['level']);
+  return Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   Row(children:[
+    Expanded(child:Text(topic?'${row['topic']}':'${row['subject']}',style:const TextStyle(color:Brand.navy,fontSize:14,fontWeight:FontWeight.w700))),
+    const SizedBox(width:8),
+    Text(pct(row['percent']),style:TextStyle(color:color,fontSize:16,fontWeight:FontWeight.w800)),
+   ]),
+   const SizedBox(height:3),
+   Text(topic?'${row['subject']} · ${levelLabel(row['level'])}':'${row['country']} · ${row['certificate']} · ${row['grade']} · ${row['term']}',
+    style:const TextStyle(color:Brand.muted,fontSize:11,height:1.3)),
+   const SizedBox(height:5),
+   if(!topic)Text(levelLabel(row['level']),style:TextStyle(color:color,fontSize:12,fontWeight:FontWeight.w600)),
+   if(value!=null)progressBar(progressRatio(value),color),
+   const SizedBox(height:5),
+   Text('${row['questions']??'—'} ${practiceText('questions','سؤال')}',style:const TextStyle(color:Brand.muted,fontSize:11)),
+  ]));
+ }
+ Widget masteryPanel(String label,IconData icon,List rows,{required bool topic})=>panel(
+  Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   progressTitle(label,icon),const SizedBox(height:6),
+   if(rows.isEmpty)progressEmpty(),
+   for(int i=0;i<rows.length;i++)...[
+    if(i>0)const Divider(height:1,color:Color(0xFFE8EDF5)),
+    masteryRow(rows[i],topic:topic),
+   ],
+  ]));
+ Widget dailyChart(List daily){
+  final recent=daily.length>7?daily.sublist(daily.length-7):daily;
+  return panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   progressTitle(practiceText('Daily performance','تطور النتائج اليومي'),Icons.bar_chart_rounded),
+   const SizedBox(height:10),
+   if(recent.isEmpty)progressEmpty()else
+    Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+     for(final day in recent)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:
+      Semantics(label:'${day['day']}: ${pct(day['percent'])}',child:Column(mainAxisSize:MainAxisSize.min,children:[
+       FittedBox(fit:BoxFit.scaleDown,child:Text(pct(day['percent']),
+        style:const TextStyle(color:Brand.navy,fontSize:10,fontWeight:FontWeight.w700))),
+       const SizedBox(height:5),
+       SizedBox(height:92,child:Align(alignment:Alignment.bottomCenter,child:TweenAnimationBuilder<double>(
+        tween:Tween(begin:MediaQuery.disableAnimationsOf(context)?progressRatio(day['percent']):0.0,end:progressRatio(day['percent'])),
+        duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:650),
+        curve:Curves.easeOutCubic,builder:(context,v,_)=>Container(
+         height:92*v,width:25,decoration:BoxDecoration(borderRadius:BorderRadius.circular(5),
+          gradient:const LinearGradient(begin:Alignment.bottomCenter,end:Alignment.topCenter,
+           colors:[Color(0xFF1756B2),Color(0xFF25B3CE)])))))),
+       const SizedBox(height:5),
+       FittedBox(fit:BoxFit.scaleDown,child:Text('${day['day']}'.split('-').skip(1).join('/'),
+        style:const TextStyle(color:Brand.muted,fontSize:10))),
+      ])))),
+    ]),
+   if(daily.isNotEmpty)...[
+    const Divider(height:18),
+    for(final day in daily.reversed)Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
+     Expanded(child:Text('${day['day']}',style:const TextStyle(color:Brand.navy,fontSize:12))),
+     Text('${day['attempts']} · ${pct(day['percent'])}',style:const TextStyle(color:Brand.blue,fontWeight:FontWeight.w700,fontSize:12)),
+    ])),
+   ],
+  ]));
  List<Widget> achievementWidgets(){
   final a=achievement!;
   final goal=a['daily_goal'] as Map?;
+  final subjects=a['subjects'] as List? ?? const [],topics=a['topics'] as List? ?? const [];
+  final strengths=a['strengths'] as List? ?? const [],weaknesses=a['weaknesses'] as List? ?? const [];
+  final daily=a['daily_trend'] as List? ?? const [];
   return [
-   Row(children:[
-    for(final pair in [('completed_attempts',practiceText('Completed','المكتمل')),('attempt_average',practiceText('Average','المتوسط')),('mastery',practiceText('Mastery','الإتقان'))])
-      Expanded(child:panel(Column(children:[
-       Text(pair.$1=='completed_attempts'?'${a[pair.$1]??0}':pct(a[pair.$1]),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:Brand.blue,fontWeight:FontWeight.w700)),
-       Text(pair.$2,textAlign:TextAlign.center,maxLines:2,style:Theme.of(context).textTheme.bodySmall)
-      ]))),
+   achievementHero(a),
+   const SizedBox(height:8),
+   Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    for(final item in [
+     (practiceText('Completed','المكتمل'),'${a['completed_attempts']??0}',Icons.task_alt_rounded,const Color(0xFF1756B2),const Color(0xFFEAF2FF)),
+     (practiceText('Unique questions','الأسئلة المختلفة'),'${a['unique_questions']??0}',Icons.quiz_outlined,const Color(0xFF166534),const Color(0xFFE7F5ED)),
+     (practiceText('Questions to review','أسئلة للمراجعة'),'${a['questions_to_review']??0}',Icons.replay_rounded,const Color(0xFF92400E),const Color(0xFFFFF4DC)),
+    ])Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),
+     child:progressMetric(item.$1,item.$2,item.$3,item.$4,item.$5))),
    ]),
-   ListTile(title:Text(practiceText('Achievement level','مستوى التحصيل')),trailing:Text(levelLabel(a['level']))),
-   if(goal!=null)...[
-    Text("${practiceText('Daily goal','الهدف اليومي')}: ${goal['answered']} / ${goal['target']}"),
-    Text("${goal['date']} · ${goal['timezone']}"),
-    LinearProgressIndicator(value:((goal['answered'] as num)/(goal['target'] as num)).clamp(0.0,1.0).toDouble()),
-    if(goal['reached']==true)Text(practiceText('Goal reached','تم تحقيق الهدف')),
-    action(practiceText('Edit daily goal','تعديل الهدف اليومي'),()=>editGoal((goal['target'] as num).toInt())),
-    Text("${practiceText('Practice streak (days)','أيام التدريب المتتالية')}: ${goal['streak']}"),
-    Wrap(spacing:6,children:[for(final badge in goal['badges'] as List? ?? [])Chip(avatar:const Icon(Icons.emoji_events),label:Text(badgeLabel(badge)))])
-   ],
-   ListTile(title:Text(practiceText('Unique questions','الأسئلة المختلفة')),trailing:Text('${a['unique_questions']??"—"}')),
-   Text(practiceText('Subjects','المواد'),style:Theme.of(context).textTheme.titleMedium),
-   for(final s in (a['subjects'] as List? ?? []))ListTile(title:Text('${s['subject']}'),trailing:Text('${s['percent']}% · ${levelLabel(s['level'])}')),
-   Text(practiceText('Topic mastery','إتقان الموضوعات'),style:Theme.of(context).textTheme.titleMedium),
-   for(final s in (a['topics'] as List? ?? []))ListTile(title:Text('${s['subject']} / ${s['topic']}'),subtitle:LinearProgressIndicator(value:((double.tryParse('${s['percent']}')??0)/100).clamp(0.0,1.0).toDouble()),trailing:Text('${s['percent']}% · ${levelLabel(s['level'])}')),
-   Text('${practiceText('Questions to review','أسئلة تحتاج مراجعة')}: ${a['questions_to_review']??0}'),
-   Text("${practiceText('Minimum unique questions','الحد الأدنى للأسئلة الفريدة')}: ${a['minimum_topic_sample']}"),
-   for(final section in [('strengths',practiceText('Strengths','نقاط القوة')),('weaknesses',practiceText('Review topics','موضوعات للمراجعة'))])...[
-    Text(section.$2,style:Theme.of(context).textTheme.titleMedium),
-    if((a[section.$1] as List? ?? []).isEmpty)Text(practiceText('No matching topics or insufficient data','لا توجد موضوعات مطابقة أو البيانات غير كافية')),
-    for(final r in a[section.$1] as List? ?? [])ListTile(title:Text('${r['subject']} / ${r['topic']}'),trailing:Text(pct(r['percent'])))
-   ],
-   Text(practiceText('Daily performance','تطور النتائج اليومي'),style:Theme.of(context).textTheme.titleMedium),
-   for(final r in a['daily_trend'] as List? ?? [])ListTile(title:Text('${r['day']}'),subtitle:LinearProgressIndicator(value:((double.tryParse('${r['percent']}')??0)/100).clamp(0.0,1.0).toDouble()),trailing:Text(pct(r['percent']))),
-   action(practiceText('Achievement report PDF','تقرير التحصيل PDF'),shareAchievement),
-   action(practiceText('Attempt history','سجل المحاولات'),loadHistory)
+   const SizedBox(height:8),
+   Container(key:const Key('practice-progress-tabs'),padding:const EdgeInsets.all(4),
+    decoration:BoxDecoration(color:const Color(0xFFE9EFF8),borderRadius:BorderRadius.circular(13)),
+    child:Row(children:[
+     for(final item in [('overview',practiceText('Progress','تحصيلي'),Icons.dashboard_outlined),
+      ('subjects',practiceText('Subjects','المواد'),Icons.school_outlined),
+      ('topics',practiceText('Topics','الموضوعات'),Icons.menu_book_outlined),
+      ('trend',practiceText('Daily performance','التطور اليومي'),Icons.insights_outlined)])
+      Expanded(child:Material(color:progressTab==item.$1?Colors.white:Colors.transparent,
+       borderRadius:BorderRadius.circular(10),child:InkWell(
+        onTap:()=>setState(()=>progressTab=item.$1),borderRadius:BorderRadius.circular(10),
+        child:Semantics(selected:progressTab==item.$1,button:true,
+         child:Padding(padding:const EdgeInsets.symmetric(vertical:8,horizontal:2),
+          child:Column(mainAxisSize:MainAxisSize.min,children:[
+           Icon(item.$3,color:progressTab==item.$1?Brand.blue:Brand.muted,size:19),
+           const SizedBox(height:3),
+           Text(item.$2,maxLines:2,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,
+            style:TextStyle(color:progressTab==item.$1?Brand.blue:Brand.navy,fontSize:11,fontWeight:FontWeight.w700)),
+          ])))))),
+    ])),
+   const SizedBox(height:4),
+   if(progressTab=='overview')...[
+    if(goal!=null)dailyGoalCard(goal),
+    masteryPanel(practiceText('Strengths','نقاط القوة'),Icons.emoji_events_outlined,strengths,topic:true),
+    masteryPanel(practiceText('Review topics','موضوعات للمراجعة'),Icons.replay_rounded,weaknesses,topic:true),
+   ]else if(progressTab=='subjects')
+    masteryPanel(practiceText('Subjects','المواد'),Icons.school_outlined,subjects,topic:false)
+   else if(progressTab=='topics')...[
+    panel(Text("${practiceText('Minimum unique questions','الحد الأدنى للأسئلة الفريدة')}: ${a['minimum_topic_sample']}",
+     style:const TextStyle(color:Brand.muted,fontSize:12))),
+    masteryPanel(practiceText('Topic mastery','إتقان الموضوعات'),Icons.menu_book_outlined,topics,topic:true),
+   ]else dailyChart(daily),
+   const SizedBox(height:4),
+   Row(children:[
+    Expanded(child:OutlinedButton.icon(onPressed:busy?null:shareAchievement,
+     icon:const Icon(Icons.picture_as_pdf_outlined,size:18),
+     label:Text(practiceText('Achievement report PDF','تقرير التحصيل PDF'),textAlign:TextAlign.center))),
+    const SizedBox(width:8),
+    Expanded(child:OutlinedButton.icon(onPressed:busy?null:()=>loadHistory(),
+     icon:const Icon(Icons.history_rounded,size:18),
+     label:Text(practiceText('History','السجل'),textAlign:TextAlign.center))),
+   ]),
   ];
  }
  List<Widget> accountWidgets()=>[
