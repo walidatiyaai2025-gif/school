@@ -13,6 +13,11 @@ class FamiliesAdPolicy {
   static bool requiresUnderAgeConsentTreatment(String? ageGroup) =>
       forAgeGroup(ageGroup) == FamiliesAgeTreatment.child;
 
+  /// Only a declared adult may receive an ad request. Learning is not a reward
+  /// for declaring an adult age. Unknown and underage users remain ad-free.
+  static bool canRequestAds(String? ageGroup) =>
+      forAgeGroup(ageGroup) == FamiliesAgeTreatment.adult;
+
   static const bool personalizedAds = false;
   static const String maximumRating = 'G';
   static const bool usesAdvertisingIdPermission = false;
