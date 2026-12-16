@@ -81,78 +81,102 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       title:Text(title,style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w700)),
       subtitle:Text(subtitle,style:const TextStyle(fontSize:11,height:1.3,color:Brand.muted)));
 
-  Widget _feature(IconData icon,String label) => Expanded(child:Container(
-    padding:const EdgeInsets.symmetric(horizontal:4,vertical:8),
-    decoration:BoxDecoration(color:const Color(0x22FFFFFF),
-      borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0x33FFFFFF))),
-    child:Column(mainAxisSize:MainAxisSize.min,children:[
+  Widget _feature(IconData icon,String label) => Expanded(
+    child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
       Icon(icon,color:const Color(0xFFBDEEFF),size:19),
-      const SizedBox(height:4),
-      Text(label,maxLines:2,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,
-        style:const TextStyle(color:Colors.white,fontSize:11,height:1.2,fontWeight:FontWeight.w600)),
-    ])));
+      const SizedBox(height:5),
+      Flexible(child:Text(label,maxLines:2,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,
+        style:const TextStyle(color:Colors.white,fontSize:11,height:1.15,fontWeight:FontWeight.w600))),
+    ]));
+
+  Widget _heroArtwork({required bool detailed}) {
+    final symbol=step==1?Icons.shield_outlined:Icons.notifications_active_outlined;
+    return ExcludeSemantics(child:Container(
+      decoration:BoxDecoration(
+        color:const Color(0x12FFFFFF),borderRadius:BorderRadius.circular(18),
+        border:Border.all(color:const Color(0x20FFFFFF))),
+      padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
+      child:Row(children:[
+        Expanded(flex:5,child:step==0?
+          Image.asset('assets/branding/home_promo.webp',
+            key:const Key('onboarding-feature-illustration'),fit:BoxFit.contain):
+          Center(child:Icon(symbol,color:const Color(0xFFD9F2FF),size:detailed?58:36))),
+        if(detailed)...[
+          Container(width:1,height:52,color:const Color(0x24FFFFFF)),
+          const SizedBox(width:6),
+          Expanded(flex:4,child:CustomPaint(
+            key:const Key('onboarding-feature-diagram'),
+            painter:_OnboardingDiagram(step:step),child:const SizedBox.expand())),
+        ],
+      ]),
+    ));
+  }
 
   Widget _hero(S s,String headline,double height) {
-    final expanded=height>=200;
+    final scale=MediaQuery.textScalerOf(context).scale(14)/14;
+    final detailed=height>=250&&scale<=1.25;
+    final medium=height>=148&&scale<=1.25;
     final symbol=step==1?Icons.shield_outlined:Icons.notifications_active_outlined;
+    final header=Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+      const Logo(size:36),
+      const SizedBox(width:10),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+        if(medium)const Text('School PDF',style:TextStyle(color:Color(0xFFBDEEFF),
+          fontSize:10,letterSpacing:.8,fontWeight:FontWeight.w700)),
+        Text(headline,maxLines:2,overflow:TextOverflow.ellipsis,
+          style:TextStyle(color:Colors.white,fontSize:detailed?21:18,height:1.18,fontWeight:FontWeight.w800)),
+      ])),
+    ]);
     return Container(
       key:const Key('onboarding-premium-hero'),
-      height:height,
-      clipBehavior:Clip.antiAlias,
+      height:height,clipBehavior:Clip.antiAlias,
       decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),
         gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-          colors:[Color(0xFF102D61),Color(0xFF1759B8),Color(0xFF2176E7)]),
-        boxShadow:const [BoxShadow(color:Color(0x282168E9),blurRadius:16,offset:Offset(0,6))]),
+          colors:[Color(0xFF10264D),Color(0xFF17458E),Color(0xFF2168D6)]),
+        boxShadow:const [BoxShadow(color:Color(0x252168E9),blurRadius:16,offset:Offset(0,6))]),
       child:Stack(fit:StackFit.expand,children:[
-        const PositionedDirectional(end:-54,top:-70,child:_HeroOrbit(size:210)),
-        const PositionedDirectional(start:-44,bottom:-92,child:_HeroOrbit(size:190)),
-        Padding(padding:EdgeInsets.all(expanded?14:10),
-          child:expanded?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            Row(children:[
-              const Logo(size:34),const SizedBox(width:9),
-              Expanded(child:Text(headline,maxLines:2,overflow:TextOverflow.ellipsis,
-                style:const TextStyle(color:Colors.white,fontSize:19,height:1.15,fontWeight:FontWeight.w800))),
-            ]),
-            const SizedBox(height:8),
-            Expanded(child:ExcludeSemantics(child:Row(children:[
-              Expanded(flex:5,child:step==0?
-                Image.asset('assets/branding/home_promo.webp',key:const Key('onboarding-feature-illustration'),
-                  fit:BoxFit.contain):
-                Center(child:Container(width:84,height:84,alignment:Alignment.center,
-                  decoration:BoxDecoration(color:const Color(0x22FFFFFF),
-                    borderRadius:BorderRadius.circular(25),border:Border.all(color:const Color(0x55FFFFFF))),
-                  child:Icon(symbol,color:Colors.white,size:48)))),
-              const SizedBox(width:8),
-              Expanded(flex:4,child:CustomPaint(
-                key:const Key('onboarding-feature-diagram'),
-                painter:_OnboardingDiagram(step:step),
-                child:const SizedBox.expand())),
-            ]))),
-            const SizedBox(height:8),
-            if(step==0)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              _feature(Icons.document_scanner_outlined,s.camera),
-              const SizedBox(width:5),
-              _feature(Icons.photo_library_outlined,s.gallery),
-              const SizedBox(width:5),
-              _feature(Icons.picture_as_pdf_outlined,s.share),
-            ])else if(step==1)
-              Row(mainAxisAlignment:MainAxisAlignment.center,children:[
-                const Icon(Icons.lock_outline_rounded,color:Color(0xFFBDEEFF),size:18),
+        const PositionedDirectional(end:-86,top:-100,child:_HeroOrbit(size:245)),
+        Padding(padding:EdgeInsets.all(detailed?16:12),
+          child:detailed?Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            header,
+            const SizedBox(height:12),
+            Expanded(child:_heroArtwork(detailed:true)),
+            const SizedBox(height:10),
+            if(step==0)Container(
+              key:const Key('onboarding-feature-strip'),
+              height:62,
+              decoration:BoxDecoration(color:const Color(0x1FFFFFFF),
+                borderRadius:BorderRadius.circular(14),border:Border.all(color:const Color(0x25FFFFFF))),
+              padding:const EdgeInsets.symmetric(horizontal:6,vertical:5),
+              child:Row(children:[
+                _feature(Icons.document_scanner_outlined,s.camera),
+                Container(width:1,height:32,color:const Color(0x26FFFFFF)),
+                _feature(Icons.photo_library_outlined,s.gallery),
+                Container(width:1,height:32,color:const Color(0x26FFFFFF)),
+                _feature(Icons.picture_as_pdf_outlined,s.share),
+              ]))
+            else if(step==1)
+              Row(children:[
+                const Icon(Icons.lock_outline_rounded,color:Color(0xFFBDEEFF),size:17),
                 const SizedBox(width:7),
-                Flexible(child:Text(s.t('سياسة الخصوصية','Privacy policy'),maxLines:2,overflow:TextOverflow.ellipsis,
-                  style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w600))),
+                Expanded(child:Text(s.t('سياسة الخصوصية','Privacy policy'),maxLines:2,
+                  overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:12))),
               ])
             else
-              Row(children:[
+              SizedBox(height:60,child:Row(children:[
                 _feature(Icons.picture_as_pdf_outlined,s.pdfReadyBody),
-                const SizedBox(width:6),
+                Container(width:1,height:32,color:const Color(0x26FFFFFF)),
                 _feature(Icons.notifications_outlined,s.reminderBody),
-              ]),
-          ]):Row(children:[
-            if(step==0)const Logo(size:42) else Icon(symbol,color:Colors.white,size:36),
+              ])),
+          ]):medium?Row(children:[
+            Expanded(flex:5,child:header),
             const SizedBox(width:12),
+            Expanded(flex:4,child:_heroArtwork(detailed:false)),
+          ]):Row(children:[
+            if(step==0)const Logo(size:38) else Icon(symbol,color:Colors.white,size:30),
+            const SizedBox(width:10),
             Expanded(child:Text(headline,maxLines:3,overflow:TextOverflow.ellipsis,
-              style:const TextStyle(color:Colors.white,fontSize:18,height:1.2,fontWeight:FontWeight.w800))),
+              style:const TextStyle(color:Colors.white,fontSize:17,height:1.2,fontWeight:FontWeight.w800))),
           ])),
       ]),
     );
@@ -192,7 +216,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               final textScale=MediaQuery.textScalerOf(context).scale(14)/14;
               // Reserve space for actual form content. The illustration uses
               // remaining height; the age screen is neutral, with no rewards.
-              final reserve=step==0?330.0:step==1?
+              final reserve=step==0?290.0:step==1?
                 (age=='adult'?(MetaAttributionService.available?340.0:245.0):148.0):220.0;
               final heroHeight=(bounds.maxHeight-reserve*textScale)
                 .clamp(86.0,380.0).toDouble();
