@@ -229,7 +229,7 @@ class PublicPracticeTest extends TestCase {
   $this->assertDatabaseCount('public_practice_question_reports',0);
  }
 
- public function test_canonical_curriculum_whole_subject_and_discard(): void {
+ public function test_canonical_curriculum_multiple_topics_subject_count_and_discard(): void {
   DB::table('public_practice_settings')->update(['enabled'=>true]);
   $path=['country'=>'دولة الكويت','certificate'=>'igcse','grade'=>'الصف السابع','term'=>'الفصل الأول - القسم الثاني','subject'=>'العلوم','topic'=>'Energy'];
   $a=\App\Services\PublicPracticeTopics::resolve($path);
