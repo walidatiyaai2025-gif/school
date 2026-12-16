@@ -39,10 +39,7 @@ class AdminWorkspaceTest extends TestCase
         $this->assertSame(10,$this->get('/admin/practice?size_questions_page=999999')->assertOk()->viewData('questions')->perPage());
         $this->assertFileExists(public_path('vendor/bootstrap/bootstrap.rtl.min.css'));
         $this->assertFileExists(public_path('css/admin-workspace.css'));
-        if($output=getenv('SCHOOLPDF_ADMIN_DOM_OUTPUT')){
-            $fixture=$this->get('http://127.0.0.1:8765/admin/practice?panel=questions&topic_id='.$topic)->assertOk()->getContent();
-            file_put_contents($output,$fixture);
-        }
+
     }
     public function test_bulk_actions_require_admin_validate_entire_selection_and_preserve_other_questions(): void
     {
