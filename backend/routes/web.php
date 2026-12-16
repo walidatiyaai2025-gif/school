@@ -19,6 +19,11 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
  Route::post('login',[AuthController::class,'login'])->middleware('throttle:5,1')->name('login.submit');
  Route::middleware('admin')->group(function(){
   Route::get('/',[DashboardController::class,'index'])->name('dashboard');
+  Route::get('app-news',[\App\Http\Controllers\Admin\AppNewsController::class,'index'])->name('app-news.index');
+  Route::post('app-news/settings',[\App\Http\Controllers\Admin\AppNewsController::class,'settings'])->name('app-news.settings');
+  Route::post('app-news',[\App\Http\Controllers\Admin\AppNewsController::class,'save'])->name('app-news.create');
+  Route::post('app-news/{news}',[\App\Http\Controllers\Admin\AppNewsController::class,'save'])->whereNumber('news')->name('app-news.update');
+  Route::delete('app-news/{news}',[\App\Http\Controllers\Admin\AppNewsController::class,'destroy'])->whereNumber('news')->name('app-news.destroy');
   // Read-only Super Admin oversight, never a teacher impersonation endpoint.
   Route::get('homework', [\App\Http\Controllers\Admin\HomeworkOversightController::class,'index'])->name('homework.index');
   Route::get('homework/teachers/{teacher}', [\App\Http\Controllers\Admin\HomeworkOversightController::class,'teacher'])->whereNumber('teacher')->name('homework.teacher');
