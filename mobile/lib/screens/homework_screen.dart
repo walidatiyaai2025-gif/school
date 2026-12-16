@@ -1,3 +1,4 @@
+import '../widgets/loading_popup.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -722,8 +723,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
                 key:const Key('homework-submit'),
                 style:FilledButton.styleFrom(backgroundColor:const Color(0xFF1756B2)),
                 onPressed:busy?null:submit,
-                child:busy?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2)):
-                  Text(submitted is Map?labelText('تسليم محاولة جديدة','Submit another attempt'):
+                child:Text(submitted is Map?labelText('تسليم محاولة جديدة','Submit another attempt'):
                     labelText('تسليم الواجب','Submit homework')))),
           ]))),
     ]));
@@ -731,15 +731,15 @@ class _HomeworkScreenState extends State<HomeworkScreen> with WidgetsBindingObse
   @override Widget build(BuildContext context){
     final focus=widget.active&&detail!=null;
     if(_reportedFocus!=focus){_reportedFocus=focus;WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&_reportedFocus==focus)widget.onFocusChanged?.call(focus);});}
-    return Directionality(
+    return LoadingPopup(active:widget.active&&(busy||loading),child:Directionality(
     textDirection:widget.english?TextDirection.ltr:TextDirection.rtl,
     child:Column(children:[
       if(error!=null)MaterialBanner(content:Text(error!),actions:[
         TextButton(onPressed:()=>setState(()=>error=null),
           child:Text(labelText('إغلاق','Dismiss')))]),
-      Expanded(child:loading?const Center(child:CircularProgressIndicator())
+      Expanded(child:loading?const SizedBox.expand()
         :token==null?loginView():detail==null?listView():quizView()),
-    ]));
+    ])));
   }
 }
 String homeworkElapsedLabel(int seconds){

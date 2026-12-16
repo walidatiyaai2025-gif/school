@@ -1,3 +1,4 @@
+import '../widgets/loading_popup.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import '../widgets/clean_3d_dialog.dart';
@@ -107,7 +108,7 @@ class _CornerEditorState extends State<CornerEditor> {
   }
   @override Widget build(BuildContext context){
     final strings=S(widget.store.settings.english);
-    return Scaffold(backgroundColor:const Color(0xFF0B1733),
+    return LoadingPopup(active:loading||saving,child:Scaffold(backgroundColor:const Color(0xFF0B1733),
       appBar:AppBar(title:Text(strings.t('تعديل الصورة','Edit page'),
         style:const TextStyle(color:Colors.white)),
         foregroundColor:Colors.white,backgroundColor:const Color(0xFF0B1733),
@@ -128,7 +129,6 @@ class _CornerEditorState extends State<CornerEditor> {
                 onPanUpdate:(d)=>_touch(d.localPosition,rect,start:false),
                 onPanEnd:(_)=>draggedCorner=null,
                 child:CustomPaint(painter:_CornerPainter(rect,corners)))),
-              if(loading)const Center(child:CircularProgressIndicator(color:Colors.white)),
             ]);
           }))),
         const Divider(color:Colors.white12),
@@ -149,10 +149,9 @@ class _CornerEditorState extends State<CornerEditor> {
           ])),
         Padding(padding:const EdgeInsets.all(16),child:FilledButton.icon(
           onPressed:saving||loading?null:_apply,
-          icon:saving?const SizedBox(width:20,height:20,child:CircularProgressIndicator(
-            strokeWidth:2,color:Colors.white)):const Icon(Icons.done_all),
+          icon:const Icon(Icons.done_all),
           label:Text(strings.t('تطبيق تصحيح المنظور والتحسين','Apply correction')))),
-      ])));
+      ]))));
   }
   Widget _darkAction(IconData icon,String title,VoidCallback onTap)=>TextButton.icon(
     onPressed:loading||saving?null:onTap,icon:Icon(icon,color:Brand.aqua),

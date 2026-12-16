@@ -1,3 +1,4 @@
+import '../widgets/loading_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/brand.dart';
@@ -189,7 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final latest=widget.store.records.isEmpty?null:widget.store.records.first;
     final firstName=u.name.trim().split(RegExp(r'\s+')).first;
     final selected=subjects.contains(selectedSubject);
-    return LayoutBuilder(builder:(context,bounds){
+    return LoadingPopup(active:widget.newsActive&&picking,child:LayoutBuilder(builder:(context,bounds){
       final compact=bounds.maxHeight<650;
       final textScale=MediaQuery.textScalerOf(context).scale(14)/14;
       final needsAccessibilityScroll=bounds.maxHeight<340||textScale>1.2;
@@ -299,7 +300,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           label:s.gallery,actionKey:const Key('home-gallery-action'),compact:compact,active:ready,
                           gradient:const [Color(0xFFEDF5FF),Color(0xFFD9E9FF)],onTap:()=>_pick(false))),
                       ]),
-                      if(picking)...[const SizedBox(height:6),const LinearProgressIndicator(minHeight:3)],
                     ]),
                   ])),
               ]),
@@ -362,7 +362,7 @@ class _HomeScreenState extends State<HomeScreen> {
             })),
           ]));
 
-    });
+    }));
   }
 }
 class _LaunchCard extends StatelessWidget {

@@ -1,3 +1,4 @@
+import '../widgets/loading_popup.dart';
 import 'package:flutter/material.dart';
 import '../core/brand.dart';
 import '../core/strings.dart';
@@ -42,11 +43,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         if(mounted)feedback(context,S(widget.store.settings.english).t('يمكنك تفعيل الإشعارات لاحقًا من إعدادات الهاتف','You can enable notifications later in your device settings'));
       }
     }
-    widget.store.settings.serviceUpdatesConsent=updatesOptIn;
-    widget.store.settings.introDone=true;
-    await widget.store.saveSettings();
-    await TelemetryService.sync(widget.store,widget.notifications);
-    if(mounted)setState(()=>busy=false);
+    try{
+      widget.store.settings.serviceUpdatesConsent=updatesOptIn;
+      widget.store.settings.introDone=true;
+      await widget.store.saveSettings();
+      await TelemetryService.sync(widget.store,widget.notifications);
+    }finally{if(mounted)setState(()=>busy=false);}
   }
   void _nextProfile() {
     if (name.text.trim().isEmpty || group.text.trim().isEmpty) {
@@ -187,7 +189,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final headline=step==0?s.t('بياناتك مرة واحدة فقط','Your details, just once'):
       step==1?s.t('الفئة العمرية لحماية الخصوصية','Age group for privacy'):
       s.t('خليك على اطلاع 🔔','Stay in the loop 🔔');
-    return Scaffold(
+    return LoadingPopup(active:busy,child:Scaffold(
       backgroundColor:Brand.bg,
       appBar:AppBar(backgroundColor:Brand.bg,automaticallyImplyLeading:false,toolbarHeight:48,
         leading:step>0&&!busy?IconButton(icon:const Icon(Icons.arrow_back_rounded),
@@ -313,12 +315,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 icon:const Icon(Icons.notifications_active),label:Text(s.t('تفعيل الإشعارات','Enable notifications'))),
               TextButton(onPressed:busy?null:()=>_finish(request:false),
                 child:Text(s.t('ليس الآن — متابعة للتطبيق','Not now — continue to app'))),
-              if(busy)const LinearProgressIndicator(),
             ],
           ]),
         ),
       ))),
-    );
+    ));
   }
 }
 

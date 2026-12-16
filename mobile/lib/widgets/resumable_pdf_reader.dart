@@ -1,3 +1,4 @@
+import 'loading_popup.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -197,9 +198,9 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
       ));
     }
     if (_controller == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingPopup(active:true,child:SizedBox.expand());
     }
-    return Column(children: [
+    return LoadingPopup(active:!_viewerReady,child:Column(children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -256,6 +257,6 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
           }
         },
       )),
-    ]);
+    ]));
   }
 }

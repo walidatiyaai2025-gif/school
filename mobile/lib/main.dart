@@ -329,7 +329,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         onCaptureFlowChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
         }),
-      if(!_ageLocked(1))DevicePdfBrowserScreen(english: widget.store.settings.english) else const SizedBox.shrink(),
+      if(!_ageLocked(1))DevicePdfBrowserScreen(english: widget.store.settings.english,active:tab==1) else const SizedBox.shrink(),
       if(_openedHomework&&!_ageLocked(2))HomeworkScreen(english: S.activeLanguageCode != 'ar',
         notifications: widget.notifications, active: tab == 2 && !_tabLocked(2),
         onFocusChanged:(active){if(mounted&&_homeworkFocus!=active)setState(()=>_homeworkFocus=active);},

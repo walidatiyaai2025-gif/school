@@ -1,3 +1,4 @@
+import '../widgets/loading_popup.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -1441,7 +1442,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final topics=page=='catalog'&&available&&level=='topic';
   final inQuiz=page=='quiz'&&attempt!=null&&(attempt!['questions'] as List).isNotEmpty;
   final inReview=page=='result'&&attempt!=null;
-  return Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ColoredBox(color:Brand.bg,child:Column(children:[
+  return LoadingPopup(active:widget.active&&busy,child:Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ColoredBox(color:Brand.bg,child:Column(children:[
    if(inQuiz)quizHeader(),
    if(inReview)reviewHeader(),
    if(account!=null&&!inQuiz&&!inReview&&page!='quiz')practiceNavigation(),
@@ -1450,7 +1451,6 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     if(page=='quiz'&&!inQuiz)TextButton.icon(
      onPressed:busy?null:()=>run(()async{await persistDraft();await catalog();}),
      icon:const Icon(Icons.arrow_back),label:Text(practiceText('Save & exit','حفظ وخروج'))),
-    if(busy)const LinearProgressIndicator(),
     if(error!=null)panel(Row(children:[Icon(Icons.info_outline,color:Theme.of(context).colorScheme.error),const SizedBox(width:8),Expanded(child:Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)))])),
     ...switch(page){
      'email'=>emailWidgets(),'quiz'=>quizWidgets(),'result'=>resultWidgets(),'achievement'=>achievementWidgets(),'account'=>accountWidgets(),'favorites'=>favoritesWidgets(),
@@ -1471,7 +1471,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    ]))),
    if(inQuiz)quizFooter(),
    if(inReview)reviewFooter(),
-  ])));
+  ]))));
  }
 }
 

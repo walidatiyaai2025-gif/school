@@ -1,3 +1,4 @@
+import '../widgets/loading_popup.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,8 +12,8 @@ import 'incoming_document_screen.dart';
 /// Private PDF library. Uses SAF persisted folder grants rather than broad
 /// storage access, and renders selected PDFs inside School PDF.
 class DevicePdfBrowserScreen extends StatefulWidget {
-  const DevicePdfBrowserScreen({super.key, required this.english});
-  final bool english;
+  const DevicePdfBrowserScreen({super.key, required this.english, this.active=true});
+  final bool english,active;
 
   @override
   State<DevicePdfBrowserScreen> createState() => _DevicePdfBrowserScreenState();
@@ -159,7 +160,7 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
     }
     final viewing = _path.isNotEmpty;
     final entries = viewing ? _items : _roots;
-    return SafeArea(child: Column(children: [
+    return LoadingPopup(active:widget.active&&_busy,child:SafeArea(child: Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 5),
         child: Row(children: [
@@ -213,7 +214,6 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
         padding: const EdgeInsets.all(8),
         child: Text(_error!, style: const TextStyle(color: Colors.red)),
       ),
-      if (_busy) const LinearProgressIndicator(),
       Expanded(child: entries.isEmpty && !_busy
         ? Center(child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -259,7 +259,7 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall),
       ),
-    ]));
+    ])));
   }
 
   Future<void> _reloadCurrent() async {
