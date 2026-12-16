@@ -3,6 +3,7 @@ import 'package:printing/printing.dart';
 import '../services/homework_worksheet_pdf.dart';
 import '../core/practice_copy.dart';
 import '../services/public_practice_api.dart';
+import '../services/practice_draft_store.dart';
 import 'homework_screen.dart' show isCompleteHomeworkAnswer;
 
 class PublicPracticeScreen extends StatefulWidget {
@@ -12,6 +13,7 @@ class PublicPracticeScreen extends StatefulWidget {
 }
 class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  final api=PracticeApi();
+ final drafts=PracticeDraftStore();
  final email=TextEditingController(),code=TextEditingController();
  final filters=<String,String>{};
  final selected=<int>{};
@@ -30,12 +32,26 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   if(busy)return;
   setState((){busy=true;error=null;});
   try{await job();}catch(_){
-   if(mounted){if(api.token==null)account=null;error=practiceText('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.');}
+   if(mounted){if(api.token==null){account=null;attempt=null;answers.clear();achievement=null;history=[];page='catalog';}error=practiceText('Unable to complete request. Please try again.','تعذر إتمام الطلب. حاول مرة أخرى.');}
   }finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> initialize()=>run(()async{
   await api.restore();
-  if(api.token!=null){try{account=await api.call('me');}catch(_){account=null;}}
+  if(api.token!=null){
+   // Never restore another student's draft or show a stale session before verification.
+   account=await api.call('me');
+   final student=studentId!;
+   final recent=await drafts.latest(student);
+   if(recent!=null){
+    try{
+     await restoreAttempt(recent);
+     initialized=true;available=true;return;
+    }on FormatException catch(e){
+     if(!e.message.toString().contains('(404)'))rethrow;
+     await drafts.remove(student,recent);
+    }
+   }
+  }
   await catalog();initialized=true;available=true;
  });
  Future<void> catalog({bool append=false})async{
@@ -67,9 +83,15 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   requestId??=PracticeApi.uuid();
   attempt=await api.call('attempts',method:'POST',body:{'request_id':requestId,'topic_ids':selected.toList(),'count':count,'mode':mode});
   requestId=null;answers.clear();index=0;page='quiz';
+  await persistDraft();
  });
  Future<void> submit()=>run(()async{
-  attempt=await api.call('attempts/${attempt!['id']}/submit',method:'POST',body:{'answers':answers});page='result';
+  final student=studentId!,id=(attempt!['id'] as num).toInt();
+  await persistDraft();
+  // Keep the local draft until the server has acknowledged submission.
+  attempt=await api.call('attempts/$id/submit',method:'POST',body:{'answers':answers});
+  if(attempt!['submitted_at']==null)throw const FormatException('Submission not acknowledged');
+  page='result';await drafts.remove(student,id);
  });
  Future<void> loadAchievement()=>run(()async{
   achievement=await api.call('achievement');page='achievement';
@@ -81,10 +103,31 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final list=r['data'] as List;
   history=append?[...history,...list]:list;page='history';
  });
- Future<void> openAttempt(dynamic id)=>run(()async{
-  attempt=await api.call('attempts/$id');answers.clear();index=0;
-  page=attempt!['submitted_at']==null?'quiz':'result';
+ int? get studentId=>(account?['id'] as num?)?.toInt();
+ Future<void> persistDraft() async{
+  final student=studentId,a=attempt;
+  if(student==null||a==null||a['submitted_at']!=null)return;
+  await drafts.save(student:student,attempt:(a['id'] as num).toInt(),position:index,answers:answers);
+ }
+ Future<void> editDraft(VoidCallback edit)=>run(()async{
+  edit();await persistDraft();
  });
+ Future<void> restoreAttempt(int id) async {
+  final student=studentId!;
+  final data=await api.call('attempts/$id');
+  final saved=await drafts.read(student,id);
+  attempt=data;answers.clear();index=0;
+  if(data['submitted_at']!=null){
+   page='result';await drafts.remove(student,id);return;
+  }
+  final questions=data['questions'] as List;
+  if(saved!=null&&questions.isNotEmpty){
+   answers.addAll(PracticeDraftStore.validAnswers(questions,saved['answers'] as Map));
+   index=(saved['position'] as int).clamp(0,questions.length-1).toInt();
+  }
+  page='quiz';await persistDraft();
+ }
+ Future<void> openAttempt(dynamic id)=>run(()=>restoreAttempt((id as num).toInt()));
  String field(String name)=>switch(name){
   'country'=>practiceText('Country','الدولة'),'certificate'=>practiceText('Certificate','الشهادة'),
   'grade'=>practiceText('Grade','الصف الدراسي'),'term'=>practiceText('Term','الفصل الدراسي'),
@@ -129,23 +172,23 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    LinearProgressIndicator(value:(index+1)/questions.length),
    Padding(padding:const EdgeInsets.all(12),child:Text('${q['body']}',style:Theme.of(context).textTheme.titleLarge)),
    if(type=='matching'&&opts is Map)...[
-    for(int i=0;i<(opts['left'] as List).length;i++) ListTile(title:Text('${opts['left'][i]}'),subtitle:DropdownButton<int>(isExpanded:true,value:answer is List&&i<answer.length?answer[i] as int?:null,items:List.generate((opts['right'] as List).length,(j)=>DropdownMenuItem(value:j,child:Text('${opts['right'][j]}',overflow:TextOverflow.ellipsis))),onChanged:busy?null:(v)=>setState((){final a=answer is List?List<dynamic>.from(answer):List<dynamic>.filled((opts['left'] as List).length,null);for(int k=0;k<a.length;k++){if(a[k]==v)a[k]=null;}a[i]=v;answers[id]=a;})))
+    for(int i=0;i<(opts['left'] as List).length;i++) ListTile(title:Text('${opts['left'][i]}'),subtitle:DropdownButton<int>(isExpanded:true,value:answer is List&&i<answer.length?answer[i] as int?:null,items:List.generate((opts['right'] as List).length,(j)=>DropdownMenuItem(value:j,child:Text('${opts['right'][j]}',overflow:TextOverflow.ellipsis))),onChanged:busy?null:(v)=>editDraft((){final a=answer is List?List<dynamic>.from(answer):List<dynamic>.filled((opts['left'] as List).length,null);for(int k=0;k<a.length;k++){if(a[k]==v)a[k]=null;}a[i]=v;answers[id]=a;})))
    ]else if(type=='ordering'&&opts is List)...[
     for(int i=0;i<opts.length;i++)ListTile(title:Text('${opts[(answer is List?answer:List.generate(opts.length,(n)=>n))[i] as int]}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[
      IconButton(onPressed:busy||i==0?null:()=>move(id,opts.length,i,i-1),icon:const Icon(Icons.arrow_upward)),
      IconButton(onPressed:busy||i==opts.length-1?null:()=>move(id,opts.length,i,i+1),icon:const Icon(Icons.arrow_downward))])),
-    action(practiceText('Confirm order','تأكيد الترتيب'),()=>setState(()=>answers[id]??=List.generate(opts.length,(n)=>n)))
+    action(practiceText('Confirm order','تأكيد الترتيب'),()=>editDraft(()=>answers[id]??=List.generate(opts.length,(n)=>n)))
    ]else if(opts is List)...[
-    for(int i=0;i<opts.length;i++) ListTile(title:Text('${opts[i]}'),leading:Icon(answer==i?Icons.radio_button_checked:Icons.radio_button_off),onTap:busy?null:()=>setState(()=>answers[id]=i))
+    for(int i=0;i<opts.length;i++) ListTile(title:Text('${opts[i]}'),leading:Icon(answer==i?Icons.radio_button_checked:Icons.radio_button_off),onTap:busy?null:()=>editDraft(()=>answers[id]=i))
    ],
    Row(children:[
-    Expanded(child:OutlinedButton(onPressed:busy||index==0?null:()=>setState(()=>index--),child:Text(practiceText('Previous','السابق')))),
+    Expanded(child:OutlinedButton(onPressed:busy||index==0?null:()=>editDraft(()=>index--),child:Text(practiceText('Previous','السابق')))),
     const SizedBox(width:8),
-    Expanded(child:OutlinedButton(onPressed:busy||index==questions.length-1?null:()=>setState(()=>index++),child:Text(practiceText('Next','التالي'))))]),
+    Expanded(child:OutlinedButton(onPressed:busy||index==questions.length-1?null:()=>editDraft(()=>index++),child:Text(practiceText('Next','التالي'))))]),
    action(practiceText('Submit','تسليم'),questions.every((v)=>isCompleteHomeworkAnswer(v,answers['${v['id']}']))?submit:null)
   ];
  }
- void move(String id,int length,int from,int to){setState((){final a=answers[id] is List?List<dynamic>.from(answers[id] as List):List.generate(length,(i)=>i);final v=a.removeAt(from);a.insert(to,v);answers[id]=a;});}
+ void move(String id,int length,int from,int to){editDraft((){final a=answers[id] is List?List<dynamic>.from(answers[id] as List):List.generate(length,(i)=>i);final v=a.removeAt(from);a.insert(to,v);answers[id]=a;});}
  String answerText(dynamic q,dynamic value){
   final opts=q['options'];
   if(value is int&&opts is List&&value>=0&&value<opts.length)return '${opts[value]}';
@@ -222,7 +265,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   action(practiceText('Change email','تغيير البريد الإلكتروني'),()=>setState((){changing=true;challenge=null;email.clear();code.clear();page='email';})),
   OutlinedButton(onPressed:busy?null:()async{
    final confirm=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(practiceText('Delete practice data?','حذف بيانات التدريبات؟')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(practiceText('Cancel','إلغاء'))),TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(practiceText('Delete','حذف')))]));
-   if(confirm==true&&mounted)await run(()async{await api.call('me',method:'DELETE');await api.clear();account=null;attempt=null;achievement=null;history.clear();answers.clear();page='catalog';});
+   if(confirm==true&&mounted)await run(()async{final student=studentId!;await api.call('me',method:'DELETE');await api.clear();await drafts.clearStudent(student);account=null;attempt=null;achievement=null;history.clear();answers.clear();page='catalog';});
   },child:Text(practiceText('Delete my practice data','حذف بيانات التدريبات')))
  ];
  @override Widget build(BuildContext context)=>Directionality(textDirection:rtl?TextDirection.rtl:TextDirection.ltr,child:ListView(padding:const EdgeInsets.all(12),children:[
