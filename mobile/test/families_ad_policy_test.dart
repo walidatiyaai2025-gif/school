@@ -2,6 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:school_pdf/services/families_ad_policy.dart';
 
 void main() {
+  test('only adult age group may request ads', () {
+    for (final age in [null, '', 'unknown', 'child', 'teen', 'invalid']) {
+      expect(FamiliesAdPolicy.canRequestAds(age), false);
+    }
+    expect(FamiliesAdPolicy.canRequestAds('adult'), true);
+  });
   test('unknown, child, teen are always child-directed with safe default', () {
     for (final age in [null, '', 'unknown', 'child', 'teen', 'invalid']) {
       expect(FamiliesAdPolicy.forAgeGroup(age), FamiliesAgeTreatment.child);
