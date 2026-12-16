@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import '../core/brand.dart';
@@ -42,7 +43,10 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  final answers=<String,dynamic>{};
  Map<String,dynamic>? account,attempt,achievement;
  List<dynamic> options=[],history=[],favorites=[];
- int favoritePage=1,favoriteCount=10;bool moreFavorites=false;
+ int favoritePage=1,favoriteCount=10,favoriteTotal=0;
+ bool moreFavorites=false,moreHistory=false;
+ final expandedFavoriteTopics=<int>{};
+ String historyFilter='all';
  String? favoriteRequestId;int? favoriteRequestTopic;
  String level='country',page='catalog',mode='normal';
  String? error,requestId;
@@ -203,6 +207,8 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final r=await api.call('favorites',query:{'page':'$next'});
   final list=r['data'] as List;
   favorites=append?[...favorites,...list]:list;favoritePage=next;
+  favoriteTotal=(r['total'] as num?)?.toInt()??favorites.length;
+  if(!append)expandedFavoriteTopics.clear();
   moreFavorites=r['next_page_url']!=null;page='favorites';
  });
  Future<void> toggleFavorite(Map q)=>run(()async{
@@ -238,6 +244,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   await api.call("favorites/${q['id']}",method:'DELETE');
   final r=await api.call('favorites',query:{'page':'1'});
   favorites=r['data'] as List;favoritePage=1;moreFavorites=r['next_page_url']!=null;
+  favoriteTotal=(r['total'] as num?)?.toInt()??favorites.length;
   if(attempt!=null){
    final id=(attempt!['id'] as num).toInt();
    attempt=await api.call('attempts/$id');
@@ -271,24 +278,104 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   'streak_7'=>practiceText('7-day streak','٧ أيام متتالية'),
   _=>''
  };
- List<Widget> favoritesWidgets()=>[
-  if(favorites.isEmpty)Text(practiceText('No favorites yet','لا توجد مفضلة بعد')),
-  DropdownButtonFormField<int>(initialValue:favoriteCount,isExpanded:true,decoration:InputDecoration(labelText:practiceText('questions','عدد الأسئلة'),prefixIcon:const Icon(Icons.quiz_outlined)),items:[5,10,20,30,50,100].map((n)=>DropdownMenuItem(value:n,child:Text('$n ${practiceText('questions','سؤال')}'))).toList(),onChanged:busy?null:(n)=>setState((){favoriteCount=n!;favoriteRequestId=null;})),
-  for(final topic in favorites.map((q)=>q['topic_id'] as int).toSet())...[
-   Builder(builder:(context){final q=favorites.firstWhere((q)=>q['topic_id']==topic);return ListTile(title:Text("${q['country']} / ${q['certificate']} / ${q['grade']} / ${q['term']} / ${q['subject']} / ${q['topic']}"),subtitle:action(practiceText('Practice favorites','تدرب على المفضلة'),()=>startFavorites(topic)));}),
-   for(final q in favorites.where((q)=>q['topic_id']==topic))ListTile(title:Text("${q['body']}"),trailing:IconButton(tooltip:practiceText('Remove favorite','إزالة من المفضلة'),onPressed:busy?null:()=>removeFavorite(q),icon:const Icon(Icons.favorite)))
-  ],
-  if(moreFavorites)action(practiceText('Load more','عرض المزيد'),()=>loadFavorites(append:true))
- ];
+ Widget sectionHero(IconData icon,String title,String subtitle,{Color accent=const Color(0xFF9FE8FF),Widget? trailing})=>
+  MotionReveal(order:0,distance:8,fromScale:1,child:Container(
+   padding:const EdgeInsets.all(14),
+   decoration:BoxDecoration(borderRadius:BorderRadius.circular(19),
+    gradient:const LinearGradient(begin:AlignmentDirectional.topStart,end:AlignmentDirectional.bottomEnd,
+     colors:[Color(0xFF102443),Color(0xFF1756B2),Color(0xFF087A99)])),
+   child:Row(children:[
+    Container(width:46,height:46,alignment:Alignment.center,
+     decoration:BoxDecoration(color:const Color(0x20FFFFFF),borderRadius:BorderRadius.circular(14)),
+     child:Icon(icon,color:accent,size:27)),
+    const SizedBox(width:11),
+    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+     Text(title,style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w800)),
+     const SizedBox(height:4),
+     Text(subtitle,style:const TextStyle(color:Color(0xFFE1EEFF),fontSize:12,height:1.4,fontWeight:FontWeight.w500)),
+    ])),
+    if(trailing!=null)...[const SizedBox(width:6),trailing],
+   ])));
+ Widget learningEmpty(IconData icon,String message,Color color)=>panel(Padding(
+  padding:const EdgeInsets.symmetric(vertical:18,horizontal:8),child:Column(mainAxisSize:MainAxisSize.min,children:[
+   Container(width:60,height:60,alignment:Alignment.center,
+    decoration:BoxDecoration(color:const Color(0xFFEDF4FF),borderRadius:BorderRadius.circular(18)),
+    child:Icon(icon,color:color,size:32)),
+   const SizedBox(height:12),
+   Text(message,textAlign:TextAlign.center,style:const TextStyle(color:Brand.navy,fontSize:15,fontWeight:FontWeight.w700)),
+  ])));
+ List<Widget> favoritesWidgets(){
+  final groups=<int,List<dynamic>>{};
+  for(final q in favorites){groups.putIfAbsent((q['topic_id'] as num).toInt(),()=>[]).add(q);}
+  return [
+   sectionHero(Icons.favorite_rounded,practiceText('Favorites','المفضلة'),
+    '$favoriteTotal ${practiceText('questions','سؤال')}',accent:const Color(0xFFFFB9CC)),
+   if(groups.isEmpty)learningEmpty(Icons.favorite_border_rounded,practiceText('No favorites yet','لا توجد مفضلة بعد'),const Color(0xFFB91C1C)),
+   for(final entry in groups.entries)
+    panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     Row(children:[
+      Container(width:38,height:38,alignment:Alignment.center,
+       decoration:BoxDecoration(color:const Color(0xFFEAF2FF),borderRadius:BorderRadius.circular(11)),
+       child:const Icon(Icons.menu_book_outlined,color:Brand.blue,size:21)),
+      const SizedBox(width:9),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Text('${entry.value.first['topic']}',style:const TextStyle(color:Brand.navy,fontSize:15,fontWeight:FontWeight.w800)),
+       const SizedBox(height:3),
+       Text('${entry.value.first['subject']} · ${entry.value.length} ${practiceText('questions','سؤال')}',
+        style:const TextStyle(color:Brand.muted,fontSize:12)),
+       Text([for(final k in ['country','certificate','grade','term'])if(entry.value.first[k]!=null) '${entry.value.first[k]}'].join(' · '),
+        style:const TextStyle(color:Brand.muted,fontSize:10)),
+      ])),
+      IconButton(tooltip:practiceText('questions','الأسئلة'),
+       onPressed:()=>setState((){if(!expandedFavoriteTopics.remove(entry.key))expandedFavoriteTopics.add(entry.key);}),
+       icon:AnimatedRotation(turns:expandedFavoriteTopics.contains(entry.key)?0.5:0,
+        duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:180),
+        child:const Icon(Icons.keyboard_arrow_down_rounded,color:Brand.blue))),
+     ]),
+     const SizedBox(height:8),
+     Row(children:[
+      Expanded(child:DropdownButtonFormField<int>(
+       key:ValueKey('favorite-count-${entry.key}-$favoriteCount-${entry.value.length}'),
+       initialValue:practiceQuestionChoices(entry.value.length).contains(favoriteCount)?favoriteCount:practiceQuestionChoices(entry.value.length).last,
+       isExpanded:true,decoration:practiceField(practiceText('Number of questions','عدد الأسئلة')),
+       items:[for(final n in practiceQuestionChoices(entry.value.length))DropdownMenuItem(value:n,child:Text('$n'))],
+       onChanged:busy?null:(n){if(n!=null)setState((){favoriteCount=n;favoriteRequestId=null;});})),
+      const SizedBox(width:8),
+      Expanded(child:FilledButton.icon(onPressed:busy?null:(){
+       final choices=practiceQuestionChoices(entry.value.length);
+       final n=choices.contains(favoriteCount)?favoriteCount:choices.last;
+       if(n!=favoriteCount){favoriteCount=n;favoriteRequestId=null;}
+       startFavorites(entry.key);
+      },style:FilledButton.styleFrom(backgroundColor:const Color(0xFF1756B2),
+       shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),
+       icon:const Icon(Icons.play_arrow_rounded,size:19),
+       label:Text(practiceText('Practice','تدرب'),textAlign:TextAlign.center))),
+     ]),
+     if(expandedFavoriteTopics.contains(entry.key))...[
+      const Divider(height:18),
+      for(final q in entry.value)
+       Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Container(
+        decoration:BoxDecoration(color:const Color(0xFFF5F8FD),borderRadius:BorderRadius.circular(11)),
+        child:ListTile(contentPadding:const EdgeInsetsDirectional.only(start:11,end:2),
+         title:Text('${q['body']}',style:const TextStyle(color:Brand.navy,fontSize:14,height:1.4)),
+         trailing:IconButton(tooltip:practiceText('Remove favorite','إزالة من المفضلة'),
+          onPressed:busy?null:()=>removeFavorite(q),icon:const Icon(Icons.favorite_rounded,color:Color(0xFFB91C1C)))))),
+     ],
+    ])),
+   if(moreFavorites)action(practiceText('Load more','عرض المزيد'),()=>loadFavorites(append:true)),
+  ];
+ }
  Future<void> loadAchievement()=>run(()async{
   achievement=await api.call('achievement');progressTab='overview';page='achievement';
  });
  Future<void> loadHistory({bool append=false})=>run(()async{
-  if(!append)historyPage=1;
-  if(append)historyPage++;
-  final r=await api.call('attempts',query:{'page':'$historyPage'});
+  final next=append?historyPage+1:1;
+  final r=await api.call('attempts',query:{'page':'$next'});
   final list=r['data'] as List;
-  history=append?[...history,...list]:list;page='history';
+  history=append?[...history,...list]:list;historyPage=next;
+  moreHistory=r['next_page_url']!=null;
+  if(!append)historyFilter='all';
+  page='history';
  });
  int? get studentId=>(account?['id'] as num?)?.toInt();
  Future<void> persistDraft({int? position}) async{
@@ -1080,13 +1167,105 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    ]),
   ];
  }
+ Map historyCurriculum(dynamic value){
+  if(value is Map)return value;
+  if(value is String){try{final decoded=jsonDecode(value);if(decoded is Map)return decoded;}catch(_){}}
+  return const {};
+ }
+ String historyDate(dynamic value){
+  final raw='${value??''}';
+  final parsed=DateTime.tryParse(raw);
+  return parsed==null?raw:raw.replaceFirst('T',' ').split('.').first;
+ }
+ List<Widget> historyWidgets(){
+  final rows=history.where((h)=>historyFilter=='all'||(historyFilter=='completed'&&h['submitted_at']!=null)||
+   (historyFilter=='unfinished'&&h['submitted_at']==null)).toList();
+  return [
+   sectionHero(Icons.history_rounded,practiceText('Attempt history','سجل المحاولات'),practiceText('Practice results are not official grades.','نتائج التدريب ليست درجات رسمية.')),
+   const SizedBox(height:7),
+   Row(children:[
+    for(final item in [('all',practiceText('All','الكل')),('completed',practiceText('Completed','المكتمل')),('unfinished',practiceText('Resume practice','غير المكتمل'))])
+     Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:ChoiceChip(
+      label:Center(child:Text(item.$2,maxLines:2,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700))),
+      selected:historyFilter==item.$1,showCheckmark:false,selectedColor:const Color(0xFFDDEBFF),
+      onSelected:(_)=>setState(()=>historyFilter=item.$1)))),
+   ]),
+   if(rows.isEmpty)learningEmpty(Icons.history_rounded,practiceText('No matching topics or insufficient data','لا توجد نتائج مطابقة'),Brand.blue),
+   for(final h in rows)Builder(builder:(context){
+    final done=h['submitted_at']!=null,c=historyCurriculum(h['curriculum']);
+    final total=progressNumber(h['total'])??0,score=progressNumber(h['score']);
+    final ratio=done&&score!=null&&total>0?(score/total).clamp(0.0,1.0).toDouble():null;
+    return panel(Material(color:Colors.white,child:InkWell(
+     onTap:busy?null:()=>openAttempt(h['id']),borderRadius:BorderRadius.circular(12),
+     child:Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
+      SizedBox(width:62,height:62,child:Stack(alignment:Alignment.center,children:[
+       SizedBox(width:57,height:57,child:CircularProgressIndicator(value:ratio??0,strokeWidth:5,
+        color:const Color(0xFF168453),backgroundColor:const Color(0xFFE5EDF7))),
+       if(ratio!=null)Text('${(ratio*100).round()}%',style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w800))
+       else const Icon(Icons.play_arrow_rounded,color:Brand.blue,size:29),
+      ])),
+      const SizedBox(width:12),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Text('${c['subject']??practiceText('Practice','التدريب')}',style:const TextStyle(color:Brand.navy,fontSize:15,fontWeight:FontWeight.w800)),
+       const SizedBox(height:4),
+       Text(historyDate(h['submitted_at']??h['created_at']),style:const TextStyle(color:Brand.muted,fontSize:11)),
+       const SizedBox(height:5),
+       Text(done?'${practiceText('Score','النتيجة')}: ${h['score']??'—'} / ${h['total']}':practiceText('Resume practice','استكمال التدريب'),
+        style:TextStyle(color:done?const Color(0xFF166534):Brand.blue,fontSize:13,fontWeight:FontWeight.w700)),
+      ])),
+      Icon(rtl?Icons.chevron_left_rounded:Icons.chevron_right_rounded,color:Brand.blue),
+     ])))));
+   }),
+   if(moreHistory)action(practiceText('Load more','عرض المزيد'),()=>loadHistory(append:true)),
+  ];
+ }
+ Future<void> deletePracticeProfile()async{
+  final confirm=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+   title:Text(practiceText('Delete practice data?','حذف بيانات التدريبات؟')),
+   actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(practiceText('Cancel','إلغاء'))),
+    TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(practiceText('Delete','حذف'),style:const TextStyle(color:Color(0xFFB91C1C))))]));
+  if(confirm==true&&mounted)await run(()async{
+   final student=studentId!;await api.call('me',method:'DELETE');await api.clear();await drafts.clearStudent(student);
+   account=null;attempt=null;achievement=null;history.clear();favorites.clear();favoriteTotal=0;favoriteRequestId=null;answers.clear();mode='normal';await catalog();
+  });
+ }
+ Widget accountTile(IconData icon,String title,VoidCallback? tap,{Color color=Brand.blue})=>ListTile(
+  contentPadding:const EdgeInsets.symmetric(horizontal:3),
+  leading:Container(width:38,height:38,alignment:Alignment.center,decoration:BoxDecoration(
+   color:color==const Color(0xFFB91C1C)?const Color(0xFFFFEEEE):const Color(0xFFEAF2FF),borderRadius:BorderRadius.circular(11)),
+   child:Icon(icon,color:color,size:21)),
+  title:Text(title,style:TextStyle(color:color==const Color(0xFFB91C1C)?color:Brand.navy,fontWeight:FontWeight.w700,fontSize:14)),
+  trailing:Icon(rtl?Icons.chevron_left_rounded:Icons.chevron_right_rounded,color:color),
+  onTap:busy?null:tap);
  List<Widget> accountWidgets()=>[
-  panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${account?['email']??''}',style:Theme.of(context).textTheme.titleMedium),if(account?['email_verified']!=true)Text(practiceText('Email ownership is not verified.','ملكية البريد غير مؤكدة.'))])),
-  action(practiceText('Change email','تغيير البريد الإلكتروني'),()=>setState((){changing=true;email.text='${account?['email']??''}';page='email';})),
-  OutlinedButton(onPressed:busy?null:()async{
-   final confirm=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(practiceText('Delete practice data?','حذف بيانات التدريبات؟')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(practiceText('Cancel','إلغاء'))),TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(practiceText('Delete','حذف')))]));
-   if(confirm==true&&mounted)await run(()async{final student=studentId!;await api.call('me',method:'DELETE');await api.clear();await drafts.clearStudent(student);account=null;attempt=null;achievement=null;history.clear();favorites.clear();favoriteRequestId=null;answers.clear();mode='normal';await catalog();});
-  },child:Text(practiceText('Delete my practice data','حذف بيانات التدريبات')))
+  sectionHero(Icons.account_circle_rounded,practiceText('Account','حسابي'),'${account?['email']??''}'),
+  panel(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   progressTitle(practiceText('Email','البريد الإلكتروني'),Icons.mail_outline_rounded),
+   const SizedBox(height:8),
+   if(account?['email_verified']!=true)Container(padding:const EdgeInsets.all(10),
+    decoration:BoxDecoration(color:const Color(0xFFFFF4DC),borderRadius:BorderRadius.circular(11)),
+    child:Row(children:[
+     const Icon(Icons.info_outline_rounded,color:Color(0xFF92400E),size:20),const SizedBox(width:8),
+     Expanded(child:Text(practiceText('Email ownership is not verified.','ملكية البريد غير مؤكدة.'),
+      style:const TextStyle(color:Color(0xFF92400E),fontSize:12,fontWeight:FontWeight.w600))),
+    ])),
+   accountTile(Icons.edit_outlined,practiceText('Change email','تغيير البريد الإلكتروني'),()=>setState((){
+    changing=true;email.text='${account?['email']??''}';page='email';
+   })),
+   const Divider(height:1),
+   Padding(padding:const EdgeInsets.symmetric(vertical:9),child:Text(
+    practiceText('Your practice profile stays on this device. Email ownership is not verified.','ملف تدريباتك مرتبط بهذا الجهاز. لا يتم التحقق من ملكية البريد.'),
+    style:const TextStyle(color:Brand.muted,fontSize:12,height:1.4))),
+  ])),
+  panel(Column(children:[
+   accountTile(Icons.bar_chart_rounded,practiceText('My achievement','تحصيلي الدراسي'),loadAchievement),
+   const Divider(height:1),
+   accountTile(Icons.history_rounded,practiceText('Attempt history','سجل المحاولات'),()=>loadHistory()),
+   const Divider(height:1),
+   accountTile(Icons.favorite_border_rounded,practiceText('Favorites','المفضلة'),()=>loadFavorites()),
+  ])),
+  panel(accountTile(Icons.delete_outline_rounded,practiceText('Delete my practice data','حذف بيانات التدريبات'),
+   deletePracticeProfile,color:const Color(0xFFB91C1C))),
  ];
  Widget quizFooter(){
   final questions=attempt!['questions'] as List;
@@ -1183,7 +1362,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     if(error!=null)panel(Row(children:[Icon(Icons.info_outline,color:Theme.of(context).colorScheme.error),const SizedBox(width:8),Expanded(child:Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)))])),
     ...switch(page){
      'email'=>emailWidgets(),'quiz'=>quizWidgets(),'result'=>resultWidgets(),'achievement'=>achievementWidgets(),'account'=>accountWidgets(),'favorites'=>favoritesWidgets(),
-     'history'=>[for(final h in history)ListTile(title:Text('${h['created_at']}'),subtitle:Text('${h['score']??"—"} / ${h['total']}'),onTap:busy?null:()=>openAttempt(h['id'])),action(practiceText('Load more','عرض المزيد'),()=>loadHistory(append:true))],
+     'history'=>historyWidgets(),
      _=>catalogWidgets()
     },
     if(topics&&account!=null)practiceOptions(),
