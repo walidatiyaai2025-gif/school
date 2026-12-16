@@ -1,3 +1,11 @@
+# School PDF Dashboard 1.1.27 / Android 1.1.16 (build 25)
+
+- Premium compact app shell, retained Home promotional hero, flat capture cards, learning shortcuts, topic search and grouping, fixed quiz navigation and question status, and student Homework summary.
+- Neutral age screen; child, teen and unknown profiles have PDF-only access without AdMob requests. Adult ads remain G-rated, non-personalized, consent- and dashboard-approval-gated. No new ad frequency claim.
+- Homework and Practice for eligible adult profiles require notification access; the tabs lock again on permission revocation, with an explanation. PDF and privacy controls remain available.
+- Practice profile deletion is available from Settings, independent of tab access. Updated Arabic/English privacy and deletion disclosures.
+- Signed Dashboard upgrade baseline: verified 1.1.26. Do not publish until exact-head CI, signed AAB, signed Setup/Update ZIP acceptance, and Google Play audience/Data Safety/Families declarations are verified. Self-declared age is not proof of adulthood.
+
 # School PDF Dashboard 1.1.26 / Android 1.1.15 (build 24)
 
 - New public practice enrollment accepts a syntactically valid email without OTP. The email is an unverified label, with a random device-bound profile and private session; existing verified accounts are never accessible by entering their address. Legacy clients retain their previous verification endpoint for compatibility.
