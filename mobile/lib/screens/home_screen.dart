@@ -180,31 +180,6 @@ class _HomeScreenState extends State<HomeScreen> {
         images: files.map((x) => ScanPage(x.path)).toList())));
   }
 
-  Widget _learningTile(int index, IconData icon, String label, Color foreground, Color background) {
-    final locked = widget.isLearningLocked?.call(index) == true;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal:3),
-      child: Material(
-        color: locked ? const Color(0xFFF0F3F8) : background,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () => widget.onOpenLearning?.call(index),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal:8, vertical:12),
-            child: Row(children:[
-              Icon(locked ? Icons.lock_outline : icon, color: locked ? Brand.muted : foreground, size:23),
-              const SizedBox(width:6),
-              Expanded(child: Text(label, maxLines:2, overflow:TextOverflow.ellipsis,
-                style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w700,fontSize:12))),
-              Icon(Icons.chevron_right,size:15,color:locked?Brand.muted:foreground),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override Widget build(BuildContext context){
     final s=S(widget.store.settings.english), u=widget.store.settings;
     final subjects=<String>{
@@ -221,7 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
           key: const Key('home-fit-canvas'),
           child: SizedBox(width: bounds.maxWidth, child: Padding(
             padding: EdgeInsets.fromLTRB(0, compact ? 5 : 11, 0, 9),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: ConstrainedBox(constraints:BoxConstraints(minHeight:(bounds.maxHeight-(compact?14:20)).clamp(0.0,double.infinity).toDouble()),child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,children: [
 
       Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children:[
         Expanded(child:Column(crossAxisAlignment: CrossAxisAlignment.start,children:[
@@ -333,19 +308,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ]),
       if(picking)...[const SizedBox(height:4),const Center(child:SizedBox(
         width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)))],
-      if(widget.onOpenLearning!=null)...[
-        const SizedBox(height:10),
-        SectionHeader(s.t('أدوات التعلم','Learning tools')),
-        Row(children:[
-          Expanded(child:_learningTile(2, Icons.assignment_outlined, s.t('الواجبات','Homework'), Brand.blue, const Color(0xFFE8F0FF))),
-          Expanded(child:_learningTile(3, Icons.school_outlined, s.t('التدريبات','Practice'), Brand.green, const Color(0xFFE4F5EF))),
-        ]),
-        const SizedBox(height:6),
-        Row(children:[
-          Expanded(child:_learningTile(1, Icons.picture_as_pdf_outlined, s.t('ملفاتي','My PDFs'), const Color(0xFFD05257), const Color(0xFFFCEBEC))),
-          Expanded(child:_learningTile(4, Icons.sports_esports_outlined, s.t('العب وتعلم','Play & Learn'), const Color(0xFF7957CB), const Color(0xFFF0EAFE))),
-        ]),
-      ],
       SizedBox(height: compact ? 4 : 12),
       // On very short viewports the Files tab remains available; the
       // secondary recent-file card must never shrink Camera/Gallery targets.
@@ -370,7 +332,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onPressed:()=>SharingService(widget.store).share(latest,context).catchError(
             (Object _){if(context.mounted)feedback(context,S(widget.store.settings.english).t('تعذرت مشاركة الملف. حاول مرة أخرى.','Could not share the PDF. Please try again.'));})),
       ])),
-            ]),
+            ])),
           )),
       );
     });
