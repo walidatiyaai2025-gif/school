@@ -13,7 +13,7 @@ void main() {
     await LanguageCatalog.load();
   });
 
-  testWidgets('one banner element survives all four tab changes',
+  testWidgets('one banner element survives all standard tab changes',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final store = await AppStore.load();
@@ -26,7 +26,7 @@ void main() {
       ..languageCode = 'en';
 
     await tester.pumpWidget(SchoolPdfApp(
-      store: store, notifications: NotificationService()));
+      store: store, notifications: NotificationService()..permissionGranted=true));
     await tester.pump();
 
     final banner = find.byKey(const Key('persistent-school-banner'));
