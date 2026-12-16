@@ -193,88 +193,75 @@ class _HomeScreenState extends State<HomeScreen> {
       final compact=bounds.maxHeight<580;
       final ultraCompact=bounds.maxHeight<385;
       final gap=compact?8.0:14.0;
-      final inset=compact?8.0:12.0;
+      final inset=compact?10.0:16.0;
       final ready=selected&&!picking;
       return SingleChildScrollView(
         key:const Key('home-fit-canvas'),
-        child:SizedBox(width:bounds.maxWidth,child:Padding(
-          padding:EdgeInsets.symmetric(horizontal:inset,vertical:gap),
-          child:ConstrainedBox(
-            constraints:BoxConstraints(minHeight:(bounds.maxHeight-2*gap).clamp(0.0,double.infinity).toDouble()),
-            child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-              Row(children:[
-                Container(width:compact?38:46,height:compact?38:46,
-                  decoration:BoxDecoration(color:const Color(0xFFE6EEFF),borderRadius:BorderRadius.circular(15)),
-                  alignment:Alignment.center,
-                  child:const Icon(Icons.person_outline_rounded,color:Brand.blue,size:25)),
-                const SizedBox(width:10),
-                Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                  Text(s.t('أهلًا، ','Hello, ')+firstName,maxLines:1,overflow:TextOverflow.ellipsis,
-                    style:TextStyle(color:Brand.navy,fontSize:compact?18:22,fontWeight:FontWeight.w800)),
-                  Text(s.grade(u.level)+' • '+u.schoolClass,maxLines:1,overflow:TextOverflow.ellipsis,
-                    style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w500)),
-                ])),
-                IconButton.filledTonal(onPressed:widget.onGoFiles,tooltip:s.t('ملفاتي','My PDFs'),
-                  style:IconButton.styleFrom(backgroundColor:Colors.white,foregroundColor:Brand.blue),
-                  icon:const Icon(Icons.folder_open_rounded)),
-              ]),
-              SizedBox(height:gap),
-              MotionReveal(order:0,child:Container(
-                key:const Key('home-premium-hero'),
-                padding:EdgeInsetsDirectional.fromSTEB(16,compact?10:17,10,compact?10:17),
-                decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),
-                  gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF102D61),Color(0xFF1759B8),Color(0xFF2176E7)]),
-                  boxShadow:const [BoxShadow(color:Color(0x202168E9),blurRadius:14,offset:Offset(0,5))]),
-                child:Row(children:[
-                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
-                    Row(children:[
-                      const Icon(Icons.auto_awesome_rounded,color:Color(0xFF9FE8FF),size:15),
-                      const SizedBox(width:5),
-                      Flexible(child:Text('School PDF',maxLines:1,overflow:TextOverflow.ellipsis,
-                        style:const TextStyle(color:Color(0xFFBCEBFF),fontSize:11,fontWeight:FontWeight.w700,letterSpacing:.4))),
-                    ]),
-                    const SizedBox(height:5),
-                    Text(s.t('واجبك جاهز في دقائق!','Homework ready in minutes!'),
-                      style:TextStyle(color:Colors.white,fontSize:compact?17:21,height:1.15,fontWeight:FontWeight.w800)),
-                    const SizedBox(height:5),
-                    Text(s.t('صوّر • حسّن • احفظ PDF','Capture • Enhance • Save PDF'),
-                      maxLines:2,overflow:TextOverflow.ellipsis,
-                      style:const TextStyle(color:Color(0xFFD7E8FF),fontSize:11,height:1.3,fontWeight:FontWeight.w500)),
-                  ])),
-                  const SizedBox(width:6),
-                  Image.asset('assets/branding/home_promo.webp',key:const Key('home-promo-image'),
-                    width:compact?68:100,height:compact?68:100,fit:BoxFit.contain),
-                ]),
-              )),
-              if(widget.newsActive&&widget.onNewsDestination!=null)...[
-                SizedBox(height:gap),
-                AppNewsTicker(locale:S.activeLanguageCode,onDestination:widget.onNewsDestination!),
-              ],
-              SizedBox(height:gap),
-              Container(key:const Key('home-capture-workspace'),padding:EdgeInsets.all(compact?10:14),
-                decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(20),
-                  border:Border.all(color:const Color(0xFFE3EAF4)),
-                  boxShadow:const [BoxShadow(color:Color(0x08142C50),blurRadius:12,offset:Offset(0,4))]),
-                child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                  Row(children:[
-                    const Icon(Icons.document_scanner_outlined,color:Brand.blue,size:20),
-                    const SizedBox(width:7),
-                    Expanded(child:Text(s.subject,style:const TextStyle(color:Brand.navy,fontSize:15,fontWeight:FontWeight.w800))),
-                    if(selected)const Icon(Icons.check_circle_rounded,color:Brand.green,size:19),
-                  ]),
-                  const SizedBox(height:5),
-                  Text(selected?s.subjectName(selectedSubject!):s.t(
-                    'من فضلك اختر المادة لتستطيع تجهيز الواجب أو الملف',
-                    'Please select a subject to prepare your homework or file'),
-                    key:const Key('subject-required-warning'),maxLines:2,overflow:TextOverflow.ellipsis,
-                    style:TextStyle(color:selected?Brand.green:Brand.muted,fontSize:11,fontWeight:FontWeight.w600)),
-                  const SizedBox(height:8),
+        child:SizedBox(width:bounds.maxWidth,child:ConstrainedBox(
+          constraints:BoxConstraints(minHeight:bounds.maxHeight),
+          child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Container(
+              key:const Key('home-premium-hero'),
+              clipBehavior:Clip.antiAlias,
+              decoration:const BoxDecoration(
+                borderRadius:BorderRadius.vertical(bottom:Radius.circular(30)),
+                gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+                  colors:[Color(0xFF102443),Color(0xFF174B91),Color(0xFF226CC5)])),
+              child:Stack(children:[
+                const PositionedDirectional(end:-78,top:-90,child:_HomeOrbit(size:250)),
+                const PositionedDirectional(start:-65,bottom:-108,child:_HomeOrbit(size:210)),
+                Padding(padding:EdgeInsets.fromLTRB(inset,compact?9:17,inset,compact?14:22),
+                  child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                    MotionReveal(order:0,distance:8,fromScale:1,child:Row(children:[
+                      Container(width:compact?36:44,height:compact?36:44,
+                        decoration:BoxDecoration(color:const Color(0x20FFFFFF),
+                          borderRadius:BorderRadius.circular(14),border:Border.all(color:const Color(0x35FFFFFF))),
+                        child:const Icon(Icons.person_outline_rounded,color:Colors.white,size:23)),
+                      const SizedBox(width:10),
+                      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                        Text(s.t('أهلًا، ','Hello, ')+firstName,maxLines:1,overflow:TextOverflow.ellipsis,
+                          style:TextStyle(color:Colors.white,fontSize:compact?19:24,fontWeight:FontWeight.w800)),
+                        Text(s.grade(u.level)+' • '+u.schoolClass,maxLines:1,overflow:TextOverflow.ellipsis,
+                          style:const TextStyle(color:Color(0xFFC9DDF8),fontSize:12,fontWeight:FontWeight.w500)),
+                      ])),
+                      IconButton(onPressed:widget.onGoFiles,tooltip:s.t('ملفاتي','My PDFs'),
+                        style:IconButton.styleFrom(backgroundColor:const Color(0x20FFFFFF),foregroundColor:Colors.white),
+                        icon:const Icon(Icons.folder_open_rounded)),
+                    ])),
+                    SizedBox(height:compact?5:12),
+                    MotionReveal(order:1,distance:8,fromScale:1,child:Row(children:[
+                      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+                        Text(s.t('واجبك جاهز في دقائق!','Homework ready in minutes!'),
+                          style:TextStyle(color:Colors.white,fontSize:compact?17:23,height:1.15,fontWeight:FontWeight.w800)),
+                        const SizedBox(height:5),
+                        Text(s.t('صوّر • حسّن • احفظ PDF','Capture • Enhance • Save PDF'),
+                          maxLines:2,overflow:TextOverflow.ellipsis,
+                          style:const TextStyle(color:Color(0xFFBBDDFB),fontSize:12,height:1.3)),
+                      ])),
+                      const SizedBox(width:8),
+                      MotionReveal(order:2,distance:10,fromScale:.92,child:Image.asset(
+                        'assets/branding/home_promo.webp',key:const Key('home-promo-image'),
+                        width:compact?64:108,height:compact?64:108,fit:BoxFit.contain)),
+                    ])),
+                    SizedBox(height:compact?8:15),
+                    Column(key:const Key('home-capture-workspace'),crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                      Row(children:[
+                        Expanded(child:Text(s.subject,style:const TextStyle(color:Colors.white,fontSize:14,fontWeight:FontWeight.w800))),
+                        if(selected)const Icon(Icons.check_circle_rounded,color:Color(0xFF8CF0BE),size:18),
+                      ]),
+                      const SizedBox(height:3),
+                      Text(selected?s.subjectName(selectedSubject!):s.t(
+                        'من فضلك اختر المادة لتستطيع تجهيز الواجب أو الملف',
+                        'Please select a subject to prepare your homework or file'),
+                        key:const Key('subject-required-warning'),maxLines:2,overflow:TextOverflow.ellipsis,
+                        style:TextStyle(color:selected?const Color(0xFF9FF5C6):const Color(0xFFD6E6FA),fontSize:11,fontWeight:FontWeight.w600)),
+                      const SizedBox(height:7),
       DropdownButtonFormField<Object>(
         key: ValueKey('home-subject-picker-$_subjectPickerRevision'),
         initialValue: subjects.contains(selectedSubject) ? selectedSubject : null,
         isExpanded: true,
-        decoration: InputDecoration(prefixIcon: const Icon(Icons.school_outlined,color:Brand.blue),contentPadding:const EdgeInsets.symmetric(horizontal:12,vertical:10),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))),
-        hint: Text(s.t('اختر المادة أولًا','Choose a subject first')),
+        decoration: InputDecoration(filled:true,fillColor:Colors.white,isDense:true,prefixIcon:const Icon(Icons.school_outlined,color:Brand.blue,size:20),contentPadding:const EdgeInsets.symmetric(horizontal:10,vertical:9),border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:BorderSide.none),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:BorderSide.none)),
+        hint: Text(s.t('اختر المادة أولًا','Choose a subject first'),maxLines:1,overflow:TextOverflow.ellipsis),
         items: <DropdownMenuItem<Object>>[
           for (final subject in subjects)
             DropdownMenuItem<Object>(
@@ -306,19 +293,26 @@ class _HomeScreenState extends State<HomeScreen> {
           }
         },
       ),
-                  SizedBox(height:compact?8:12),
-                  Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                    Expanded(child:MotionReveal(order:1,child:_LaunchCard(icon:Icons.camera_alt_rounded,
-                      label:s.camera,actionKey:const Key('home-camera-action'),compact:compact,active:ready,
-                      gradient:const [Color(0xFF2168E9),Color(0xFF1448AE)],onTap:()=>_pick(true)))),
-                    const SizedBox(width:8),
-                    Expanded(child:MotionReveal(order:2,child:_LaunchCard(icon:Icons.photo_library_rounded,
-                      label:s.gallery,actionKey:const Key('home-gallery-action'),compact:compact,active:ready,
-                      gradient:const [Color(0xFF6957D8),Color(0xFF4934B4)],onTap:()=>_pick(false)))),
-                  ]),
-                  if(picking)...[const SizedBox(height:6),const LinearProgressIndicator(minHeight:3)],
-                ]),
-              ),
+                      SizedBox(height:compact?8:13),
+                      Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                        Expanded(child:_LaunchCard(icon:Icons.camera_alt_rounded,
+                          label:s.camera,actionKey:const Key('home-camera-action'),compact:compact,active:ready,
+                          gradient:const [Color(0xFF087FBA),Color(0xFF0758B8)],onTap:()=>_pick(true))),
+                        const SizedBox(width:10),
+                        Expanded(child:_LaunchCard(icon:Icons.photo_library_rounded,
+                          label:s.gallery,actionKey:const Key('home-gallery-action'),compact:compact,active:ready,
+                          gradient:const [Color(0xFFEDF5FF),Color(0xFFD9E9FF)],onTap:()=>_pick(false))),
+                      ]),
+                      if(picking)...[const SizedBox(height:6),const LinearProgressIndicator(minHeight:3)],
+                    ]),
+                  ])),
+              ]),
+            ),
+            if(widget.newsActive&&widget.onNewsDestination!=null)
+              Padding(padding:EdgeInsets.symmetric(horizontal:inset,vertical:gap),
+                child:AppNewsTicker(locale:S.activeLanguageCode,onDestination:widget.onNewsDestination!)),
+            Padding(padding:EdgeInsets.fromLTRB(inset,0,inset,gap),
+              child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               if(!ultraCompact)...[
                 SizedBox(height:gap),
                 SectionHeader(s.t('آخر الملفات','Recent files'),action:TextButton(onPressed:widget.onGoFiles,
@@ -346,8 +340,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       icon:const Icon(Icons.chevron_right_rounded,color:Brand.blue)),
                   ])),
               ],
-            ]),
-          ),
+              ])),
+          ]),
         )),
       );
     });
@@ -366,29 +360,42 @@ class _LaunchCard extends StatelessWidget {
 
   @override Widget build(BuildContext context) {
     final primary=icon==Icons.camera_alt_rounded;
-    final color=primary?Colors.white:Brand.navy;
+    final foreground=primary?Colors.white:const Color(0xFF173C6E);
+    final colors=active?gradient:(primary?
+      const [Color(0xFF416E9F),Color(0xFF355982)]:
+      const [Color(0xFFB6CBE5),Color(0xFF9FB8D8)]);
     return Semantics(button:true,enabled:active,child:Material(
-      color:Colors.transparent,borderRadius:BorderRadius.circular(16),clipBehavior:Clip.antiAlias,
+      color:Colors.transparent,borderRadius:BorderRadius.circular(17),clipBehavior:Clip.antiAlias,
       child:Ink(decoration:BoxDecoration(
-        borderRadius:BorderRadius.circular(16),
-        gradient:active&&primary?LinearGradient(colors:gradient):null,
-        color:active?(primary?gradient.first:const Color(0xFFF0F3FD)):const Color(0xFFF2F5F9),
-        border:Border.all(color:active&&primary?gradient.first:const Color(0xFFE1E8F3))),
+        borderRadius:BorderRadius.circular(17),
+        gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:colors),
+        border:Border.all(color:active?const Color(0x55FFFFFF):const Color(0x25FFFFFF))),
         child:InkWell(key:actionKey,onTap:active?onTap:null,
-          child:Padding(padding:EdgeInsets.symmetric(horizontal:10,vertical:compact?10:15),
-            child:Row(children:[
-              Container(width:32,height:32,alignment:Alignment.center,
-                decoration:BoxDecoration(color:active&&primary?Colors.white.withValues(alpha:.18):Colors.white,borderRadius:BorderRadius.circular(10)),
-                child:Icon(icon,size:21,color:active?(primary?Colors.white:gradient.first):Brand.muted)),
-              const SizedBox(width:7),
-              Expanded(child:Text(label,maxLines:2,overflow:TextOverflow.ellipsis,
-                style:TextStyle(color:active?color:Brand.muted,fontSize:13,fontWeight:FontWeight.w800))),
+          splashColor:const Color(0x30FFFFFF),
+          child:Padding(padding:EdgeInsets.symmetric(horizontal:9,vertical:compact?9:14),
+            child:Column(mainAxisSize:MainAxisSize.min,children:[
+              Container(width:compact?30:40,height:compact?30:40,alignment:Alignment.center,
+                decoration:BoxDecoration(color:primary?const Color(0x24FFFFFF):const Color(0xAAFFFFFF),
+                  borderRadius:BorderRadius.circular(12)),
+                child:Icon(icon,size:compact?21:25,color:foreground)),
+              const SizedBox(height:6),
+              SizedBox(height:34,child:Center(child:Text(label,textAlign:TextAlign.center,
+                maxLines:2,overflow:TextOverflow.ellipsis,
+                style:TextStyle(color:foreground,fontSize:13,height:1.2,fontWeight:FontWeight.w800)))),
             ]),
           ),
         ),
       ),
     ));
   }
+}
+
+class _HomeOrbit extends StatelessWidget {
+  const _HomeOrbit({required this.size});
+  final double size;
+  @override Widget build(BuildContext context)=>IgnorePointer(child:Container(width:size,height:size,
+    decoration:BoxDecoration(shape:BoxShape.circle,color:const Color(0x08FFFFFF),
+      border:Border.all(color:const Color(0x16FFFFFF),width:1.5))));
 }
 
 /// Sentinel item, never persisted as a subject name.
