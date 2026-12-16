@@ -1018,6 +1018,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     ])),
    ],
   ]));
+ }
  List<Widget> achievementWidgets(){
   final a=achievement!;
   final goal=a['daily_goal'] as Map?;
