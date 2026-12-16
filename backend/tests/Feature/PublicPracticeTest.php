@@ -115,9 +115,36 @@ class PublicPracticeTest extends TestCase {
    DB::table('public_practice_questions')->insert(['topic_id'=>$id,'category'=>'Topic','tags'=>'[]','type'=>'mcq','body'=>$name,'options'=>'["A","B"]','correct_index'=>1,'points'=>1,'published'=>true,'created_at'=>now(),'updated_at'=>now()]);
   }
   $url='/api/v1/practice/catalog?browse=1';
-  $this->getJson($url)->assertOk()->assertJsonPath('total_topics',101)->assertJsonPath('has_more',true)->assertJsonCount(100,'items');
-  $this->getJson($url.'&page=2')->assertOk()->assertJsonPath('has_more',false)->assertJsonCount(1,'items')->assertJsonPath('items.0.topic','Topic 101')->assertJsonPath('items.0.question_count',1);
+  $this->getJson($url)->assertOk()->assertJsonPath('total_topics',101)->assertJsonPath('total_questions',101)->assertJsonPath('has_more',true)->assertJsonCount(100,'items');
+  $this->getJson($url.'&page=2')->assertOk()->assertJsonPath('has_more',false)->assertJsonPath('total_questions',101)->assertJsonCount(1,'items')->assertJsonPath('items.0.topic','Topic 101')->assertJsonPath('items.0.question_count',1);
   $this->getJson($url.'&search=101')->assertOk()->assertJsonCount(1,'items')->assertJsonPath('items.0.topic','Topic 101');
+ }
+ public function test_canonical_curriculum_whole_subject_and_discard(): void {
+  DB::table('public_practice_settings')->update(['enabled'=>true]);
+  $service=\App\Services\PublicPracticeTopics::class;
+  $legacy=['country'=>'دولة الكويت','certificate'=>'IGCSE','grade'=>'الصف السابع','term'=>'الفصل الأول - القسم الثاني','subject'=>'اللغة العربية','topic'=>'Grammar'];
+  $canonical=['country'=>'Kuwait','certificate'=>'IGCSE','grade'=>'Grade 7','term'=>'Term 1 - Part 2','subject'=>'لغة عربية','topic'=>'Grammar'];
+  $id=$service::resolve($legacy);
+  $this->assertSame($id,$service::resolve($canonical));
+  $this->assertDatabaseHas('public_practice_topics',$canonical+['id'=>$id]);
+  $science=$service::resolve(array_replace($canonical,['term'=>'Term 1','subject'=>'Science','topic'=>'Cells']));
+  DB::table('public_practice_topics')->whereIn('id',[$id,$science])->update(['published'=>true]);
+  foreach([$id,$science] as $topic)for($i=0;$i<3;$i++){
+   DB::table('public_practice_questions')->insert(['topic_id'=>$topic,'category'=>'Topic','tags'=>'[]','type'=>'mcq','body'=>'Question '.$topic.' '.$i,'options'=>'["A","B"]','correct_index'=>0,'points'=>1,'published'=>$i!==2,'created_at'=>now(),'updated_at'=>now()]);
+  }
+  $base='/api/v1/practice';
+  $this->getJson($base.'/catalog?browse=1&country=Kuwait&certificate=IGCSE&grade=Grade%207&term=Term%201')
+   ->assertOk()->assertJsonPath('total_topics',2)->assertJsonPath('total_questions',4)->assertJsonCount(1,'facets.country')->assertJsonCount(2,'facets.subject');
+  [$student,$headers]=$this->identity('canonical@example.invalid');
+  [, $other]=$this->identity('other-canonical@example.invalid');
+  $payload=['request_id'=>(string)Str::uuid(),'all_matching'=>true,'filters'=>['country'=>'Kuwait','subject'=>'Science'],'count'=>10,'mixed_curriculum'=>true];
+  $attempt=$this->postJson($base.'/attempts',$payload,$headers)->assertOk()->assertJsonCount(2,'questions')->assertJsonPath('curriculum.subject','Science')->json();
+  $this->deleteJson($base.'/attempts/'.$attempt['id'],[],$other)->assertOk();
+  $this->assertDatabaseHas('public_practice_attempts',['id'=>$attempt['id'],'student_id'=>$student]);
+  $this->deleteJson($base.'/attempts/'.$attempt['id'],[],$headers)->assertOk()->assertJsonPath('discarded',true);
+  $this->assertDatabaseMissing('public_practice_attempts',['id'=>$attempt['id']]);
+  $this->assertDatabaseMissing('public_practice_items',['attempt_id'=>$attempt['id']]);
+  $this->getJson($base.'/achievement',$headers)->assertOk()->assertJsonPath('completed_attempts',0);
  }
  public function test_catalog_rate_limit_does_not_consume_student_or_admin_budget(): void {
   DB::table('public_practice_settings')->update(['enabled'=>true]);
