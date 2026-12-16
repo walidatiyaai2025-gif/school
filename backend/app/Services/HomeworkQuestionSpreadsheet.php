@@ -27,6 +27,7 @@ class HomeworkQuestionSpreadsheet {
         'sentence_1', 'sentence_2', 'sentence_3', 'sentence_4',
         'sentence_5', 'sentence_6', 'sentence_7', 'sentence_8',
     ];
+    public const ACADEMIC_HEADERS = ['country','certificate','grade','term','subject','topic'];
     public const MAX_QUESTIONS = 200;
     private const MAX_XML_BYTES = 6_000_000;
     private const MAX_ZIP_BYTES = 15_000_000;
@@ -37,7 +38,7 @@ class HomeworkQuestionSpreadsheet {
     }
 
     /** Generate a clean downloadable XLSX with a blank import sheet and separate examples. */
-    public function templateFile(): string {
+    public function templateFile(bool $academic = false): string {
         if (!class_exists(ZipArchive::class)) {
             $this->fail('PHP ZIP extension is required / إضافة PHP ZIP مطلوبة.');
         }
@@ -90,7 +91,7 @@ class HomeworkQuestionSpreadsheet {
                 ['The app shuffles the sentences; the student must restore the teacher-entered correct sequence.'],
                 ['category, type, question, points are required. points = whole number 1–100.'],
                 ['tags are optional, comma-separated, max 8 tags of max 45 characters.'],
-                ['Question scores: matching/ordering give ALL points if the entire match/order is right.'],
+                ['Matching earns proportional credit per correct pair; ordering requires the entire sequence.'],
                 ['No Excel formulas, macros, external links, duplicate items or invented answers.'],
                 ['Teacher Dashboard > Question Bank > Upload > Preview > Confirm.'],
                 ['Old 12-column templates still import MCQ/TrueFalse. Use THIS latest file for new question types.'],
@@ -106,6 +107,15 @@ class HomeworkQuestionSpreadsheet {
             ],
         ];
 
+        if ($academic) {
+            $header=array_merge(self::ACADEMIC_HEADERS,self::HEADERS);
+            $sheets['Questions']=[$header];
+            $sheets['Examples'][0]=$header;
+            foreach(array_slice($sheets['Examples'],1,null,true) as $i=>$row){
+                $sheets['Examples'][$i]=array_merge(['Kuwait','British','Grade 7','Term 1',$row[0],'Unit 2'],$row);
+            }
+            array_unshift($sheets['Instructions'],['Fill all six curriculum fields on every Questions row. Public imports create drafts. Teachers import into their own subjects.']);
+        }
         $wbNS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
         $relNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
         $list = [];
@@ -268,10 +278,12 @@ class HomeworkQuestionSpreadsheet {
             $total = 0;
             $seen = [];
             $header = null;
+            $academic = false;
+            $width=count(self::HEADERS)+count(self::ACADEMIC_HEADERS);
             foreach ($rows as $row) {
                 $rowNo = (int) $row->getAttribute('r');
                 if ($rowNo < 1 || $rowNo > 5000) $this->fail('Invalid Excel row number.');
-                $cells = array_fill(0, count(self::HEADERS), '');
+                $cells = array_fill(0, $width, '');
                 $extra = false;
                 foreach ($x->query('./x:c', $row) as $cell) {
                     if ($x->query('./x:f', $cell)->length) {
@@ -296,15 +308,16 @@ class HomeworkQuestionSpreadsheet {
                         $value = $type === 's' ? ($strings[(int)$raw] ?? '') : $raw;
                     }
                     $value = trim($value);
-                    if ($column > count(self::HEADERS)) {
+                    if ($column > $width) {
                         if ($value !== '') $extra = true;
                     } else $cells[$column - 1] = $value;
                 }
                 if ($rowNo === 1) {
                     $header = array_map(fn($v) => strtolower(trim(ltrim($v, "\xEF\xBB\xBF"))), $cells);
-                    if (($header !== self::HEADERS && $header !== array_merge(
-                        self::LEGACY_HEADERS, array_fill(0, count(self::HEADERS)-count(self::LEGACY_HEADERS), '')
-                    )) || $extra) {
+                    $academic=$header===array_merge(self::ACADEMIC_HEADERS,self::HEADERS);
+                    $legacyFull=array_pad(self::HEADERS,$width,'');
+                    $legacyShort=array_pad(self::LEGACY_HEADERS,$width,'');
+                    if ((!$academic && $header!==$legacyFull && $header!==$legacyShort) || $extra) {
                         $this->fail('Column headers differ from the template. Download the sample again.');
                     }
                     continue;
@@ -316,12 +329,25 @@ class HomeworkQuestionSpreadsheet {
                     $errors[] = ['row' => $rowNo, 'message' => 'Formula or unexpected extra cell(s) in this row.'];
                     continue;
                 }
+                if (!$header) $this->fail('The Questions sheet must start with the header row.');
+                $metadata=[];
+                if ($academic) {
+                    try { $metadata=PublicPracticeTopics::normalize(array_combine(self::ACADEMIC_HEADERS,array_slice($cells,0,6))); }
+                    catch (ValidationException $e) { $errors[]=['row'=>$rowNo,'message'=>'Fill all six curriculum fields (max 120 characters).'];continue; }
+                    $cells=array_slice($cells,6);
+                } else {
+                    if (array_filter(array_slice($cells,count(self::HEADERS)),fn($v)=>$v!=='')) {
+                        $errors[]=['row'=>$rowNo,'message'=>'Unexpected extra columns.'];continue;
+                    }
+                    $cells=array_slice($cells,0,count(self::HEADERS));
+                }
                 [$item, $rowErrors] = $this->validateRow($cells);
                 if ($rowErrors) {
                     foreach ($rowErrors as $message) $errors[] = ['row' => $rowNo, 'message' => $message];
                     continue;
                 }
-                $fingerprint = mb_strtolower($item['category'].'|'.$item['type'].'|'.$item['body']);
+                if ($metadata) $item['academic']=$metadata;
+                $fingerprint = ($metadata?PublicPracticeTopics::hash($metadata).'|':'').mb_strtolower($item['category'].'|'.$item['type'].'|'.$item['body']);
                 if (isset($seen[$fingerprint])) {
                     $errors[] = ['row' => $rowNo, 'message' => 'Duplicate of row '.$seen[$fingerprint]];
                     continue;

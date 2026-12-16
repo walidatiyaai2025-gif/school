@@ -18,7 +18,7 @@ class QuestionBankImportController {
     private const TTL_SECONDS = 1800;
 
     public function template(HomeworkQuestionSpreadsheet $sheet): BinaryFileResponse {
-        $file = $sheet->templateFile();
+        $file = $sheet->templateFile(true);
         return response()->download($file, 'SchoolPDF-QuestionBank-Template.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control' => 'no-store, private',
@@ -78,6 +78,18 @@ class QuestionBankImportController {
 
     private function duplicates(int $teacher, array $records, int $subjectId): array {
         if (!$records) return [];
+        $academic=array_filter($records,fn($q)=>!empty($q['academic']));
+        $records=array_filter($records,fn($q)=>empty($q['academic']));
+        $academicDuplicates=[];
+        foreach($academic as $row){
+            $meta=$row['academic'];
+            $query=DB::table('homework_bank_questions as q')->join('homework_subjects as s','s.id','=','q.subject_id')
+              ->where('q.teacher_id',$teacher)->where('s.teacher_id',$teacher)->where('s.name',$meta['subject'])
+              ->where('q.body',$row['body'])->where('q.type',$row['type'])->where('q.category',$row['category']);
+            foreach(['country','certificate','grade','term','topic'] as $field)$query->where('q.'.$field,$meta[$field]);
+            if($query->exists())$academicDuplicates[]=(int)$row['row'];
+        }
+        if(!$records)return $academicDuplicates;
         $bodies = array_values(array_unique(array_column($records, 'body')));
         $existing = DB::table('homework_bank_questions')
             ->where('teacher_id', $teacher)
@@ -95,7 +107,7 @@ class QuestionBankImportController {
             $key = mb_strtolower(trim($row['category']).'|'.$row['type'].'|'.trim($row['body']));
             if (isset($known[$key])) $duplicates[] = (int) $row['row'];
         }
-        return $duplicates;
+        return array_merge($academicDuplicates,$duplicates);
     }
 
     public function preview(Request $request, HomeworkQuestionSpreadsheet $sheet): RedirectResponse {
@@ -167,9 +179,15 @@ class QuestionBankImportController {
             $now = now();
             $insert = [];
             foreach ($preview['records'] as $q) {
-                $insert[] = [
+                $metadata=$q['academic']??[];
+                $rowSubject=$subjectId;
+                if($metadata){
+                    DB::table('homework_subjects')->insertOrIgnore(['teacher_id'=>$teacher,'name'=>$metadata['subject'],'created_at'=>$now,'updated_at'=>$now]);
+                    $rowSubject=(int)DB::table('homework_subjects')->where('teacher_id',$teacher)->where('name',$metadata['subject'])->value('id');
+                }
+                $insert[] = array_replace(array_fill_keys(['country','certificate','grade','term','topic'],null),array_intersect_key($metadata,array_flip(['country','certificate','grade','term','topic']))) + [
                     // NEVER use a teacher_id supplied by Excel or the browser.
-                    'teacher_id' => $teacher,'subject_id'=>$subjectId,
+                    'teacher_id' => $teacher,'subject_id'=>$rowSubject,
                     'category' => $q['category'],
                     'tags' => json_encode($q['tags'], JSON_UNESCAPED_UNICODE),
                     'type' => $q['type'], 'body' => $q['body'],
