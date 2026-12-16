@@ -74,7 +74,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     try{
       // An unknown age may complete a neutral screen once; do not mention
       // which choice unlocks content, and never ask a declared minor to retry.
-      if(widget.store.settings.ageGroup=='unknown'){
+      if(widget.store.settings.ageGroup=='unknown'&&!widget.store.settings.ageScreenCompleted){
         final choice=await showDialog<String>(context:c,builder:(d)=>SimpleDialog(
           title:Text(ar?'اختر فئتك العمرية':'Select your age group'),
           children:[for(final item in [('child',ar?'أقل من 13 سنة':'Under 13'),('teen',ar?'من 13 إلى 17 سنة':'13–17'),('adult',ar?'18 سنة فأكثر':'18 or older'),('unknown',ar?'أفضل عدم التحديد':'Prefer not to say')])
@@ -82,6 +82,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         ));
         if(!mounted||choice==null)return;
         widget.store.settings.ageGroup=choice;
+        widget.store.settings.ageScreenCompleted=true;
         if(choice!='adult'){widget.store.settings.analyticsConsent=false;widget.store.settings.metaAdsConsent=false;}
         await widget.store.saveSettings();
         if(choice=='adult')return;
@@ -316,7 +317,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         onNewsDestination:(destination) {
           if (destination=='device_pdf') unawaited(_selectTab(1));
           if (destination=='games') unawaited(_selectTab(4));
-          if (destination=='teacher_signup') {
+          if (destination=='teacher_signup' && _ageLocked(2)) unawaited(_showAgeRestriction());
+          if (destination=='teacher_signup' && !_ageLocked(2)) {
             launchUrl(Uri.parse('https://sclpdf.50sols.com/teacher/signup'),
               mode:LaunchMode.externalApplication).catchError((Object _) => false);
           }
@@ -382,7 +384,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
           ),
         ],
       ),
-      body:SafeArea(bottom:false,child:IndexedStack(index:tab,children:screens)),
+      body:SafeArea(bottom:_focus,child:IndexedStack(index:tab,children:screens)),
       bottomNavigationBar:_focus?null:Column(mainAxisSize:MainAxisSize.min,children:[
         NavigationBar(height:64,backgroundColor:Colors.white,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
