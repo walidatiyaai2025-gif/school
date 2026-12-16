@@ -18,6 +18,26 @@ class PublicPracticeTest extends TestCase {
   ]);
   return [$id,['Authorization'=>'Bearer '.$token,'X-Practice-Device'=>$device]];
  }
+ public function test_device_email_profile_never_claims_existing_verified_account(): void {
+  $base='/api/v1/practice';
+  $device=(string)Str::uuid();$other=(string)Str::uuid();
+  $payload=['email'=>'student@example.invalid','device'=>$device];
+  $this->postJson($base.'/profile',$payload,['X-Practice-Device'=>$device])->assertStatus(503);
+  DB::table('public_practice_settings')->update(['enabled'=>true]);
+  [$verified,$verifiedHeaders]=$this->identity('student@example.invalid');
+  $this->postJson($base.'/profile',['email'=>'bad','device'=>$device],['X-Practice-Device'=>$device])->assertUnprocessable();
+  $a=$this->postJson($base.'/profile',$payload,['X-Practice-Device'=>$device])->assertOk()->assertJsonPath('email_verified',false)->json();
+  $b=$this->postJson($base.'/profile',['email'=>$payload['email'],'device'=>$other],['X-Practice-Device'=>$other])->assertOk()->json();
+  $this->assertNotEquals($verified,$a['student_id']);
+  $this->assertNotEquals($a['student_id'],$b['student_id']);
+  $this->assertDatabaseHas('public_practice_students',['id'=>$a['student_id'],'verified_at'=>null]);
+  $this->getJson($base.'/me',$verifiedHeaders)->assertOk()->assertJsonPath('id',$verified)->assertJsonPath('email_verified',true);
+  $headers=['Authorization'=>'Bearer '.$a['token'],'X-Practice-Device'=>$device];
+  $this->getJson($base.'/me',$headers)->assertOk()->assertJsonPath('id',$a['student_id']);
+  $this->getJson($base.'/me',['Authorization'=>'Bearer '.$a['token'],'X-Practice-Device'=>$other])->assertUnauthorized();
+  $this->putJson($base.'/profile/email',['email'=>'new@example.invalid','device'=>$device],$headers)->assertOk()->assertJsonPath('student_id',$a['student_id']);
+  $this->assertDatabaseCount('public_practice_email_challenges',0);
+ }
  public function test_favorites_goals_and_dynamic_levels_are_isolated_and_validated(): void {
   DB::table('public_practice_settings')->update(['enabled'=>true]);
   [$student,$headers]=$this->identity('goals@example.invalid');
