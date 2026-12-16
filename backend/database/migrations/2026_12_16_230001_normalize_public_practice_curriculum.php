@@ -27,6 +27,13 @@ return new class extends Migration {
             }
             foreach($changes as [$id,$after,$hash])
                 DB::table('public_practice_topics')->where('id',$id)->update($after+['path_hash'=>$hash,'updated_at'=>now()]);
+            // Repair the affected Kuwait Grade 7 catalog only. Existing draft questions stay drafts.
+            DB::table('public_practice_topics')->where('country','Kuwait')->where('grade','Grade 7')
+                ->whereIn('certificate',['IGCSE','وزارة التربية'])->whereIn('subject',['لغة عربية','Science'])
+                ->whereIn('term',['Term 1','Term 1 - Part 1','Term 1 - Part 2'])->where('published',false)
+                ->whereExists(fn($q)=>$q->selectRaw('1')->from('public_practice_questions as q')
+                    ->whereColumn('q.topic_id','public_practice_topics.id')->where('q.published',true))
+                ->update(['published'=>true,'updated_at'=>now()]);
         },3);
     }
 
