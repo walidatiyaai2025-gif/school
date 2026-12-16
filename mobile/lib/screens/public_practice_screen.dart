@@ -44,11 +44,11 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   moreTopics=data['has_more']==true;page='catalog';
  }
  Future<void> select(String value)=>run(()async{
-  filters[level]=value;topicPage=1;selected.clear();await catalog();
+  filters[level]=value;topicPage=1;selected.clear();requestId=null;await catalog();
  });
  Future<void> back()=>run(()async{
   if(filters.isNotEmpty)filters.remove(filters.keys.last);
-  selected.clear();topicPage=1;await catalog();
+  selected.clear();requestId=null;topicPage=1;await catalog();
  });
  Future<void> send()=>run(()async{
   if(!available&&!changing)return;
@@ -143,9 +143,19 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   ];
  }
  void move(String id,int length,int from,int to){setState((){final a=answers[id] is List?List<dynamic>.from(answers[id] as List):List.generate(length,(i)=>i);final v=a.removeAt(from);a.insert(to,v);answers[id]=a;});}
+ String answerText(dynamic q,dynamic value){
+  final opts=q['options'];
+  if(value is int&&opts is List&&value>=0&&value<opts.length)return '${opts[value]}';
+  if(value is List&&opts is Map&&q['type']=='matching'){
+   final left=opts['left'] as List,right=opts['right'] as List;
+   return List.generate(value.length,(i)=>'${left[i]} → ${right[value[i] as int]}').join('\n');
+  }
+  if(value is List&&opts is List)return value.map((i)=>opts[i as int]).join(' → ');
+  return '—';
+ }
  List<Widget> resultWidgets()=>[
   Text('${t('Score','النتيجة')}: ${attempt!['score']} / ${attempt!['total']}',style:Theme.of(context).textTheme.headlineSmall),
-  for(final q in attempt!['questions'] as List)ListTile(title:Text('${q['body']}'),subtitle:Text('${t('Your answer','إجابتك')}: ${q['answer']}\n${t('Correct answer index / key','مفتاح الإجابة الصحيحة')}: ${q['answer_key']??q['correct_index']}'),trailing:Text('${q['earned']}/${q['points']}')),
+  for(final q in attempt!['questions'] as List)ListTile(title:Text('${q['body']}'),subtitle:Text('${t('Your answer','إجابتك')}: ${answerText(q,q['answer'])}\n${t('Correct answer','الإجابة الصحيحة')}: ${answerText(q,q['answer_key']??q['correct_index'])}'),trailing:Text('${q['earned']}/${q['points']}')),
   action(t('My achievement','تحصيلي الدراسي'),loadAchievement)
  ];
  List<Widget> achievementWidgets(){
