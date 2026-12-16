@@ -294,7 +294,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
  Widget action(String label,VoidCallback? onTap)=>Padding(
   padding:const EdgeInsets.symmetric(vertical:4),
   child:FilledButton(onPressed:busy?null:onTap,style:FilledButton.styleFrom(
-   minimumSize:const Size.fromHeight(46),backgroundColor:const Color(0xFF1756B2),
+   minimumSize:const Size.fromHeight(48),backgroundColor:const Color(0xFF1756B2),
    foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
    child:Text(label,textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w700))));
  Widget panel(Widget child,{EdgeInsetsGeometry padding=const EdgeInsets.all(12)})=>Container(
@@ -303,13 +303,17 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    border:Border.all(color:const Color(0xFFE0E8F4))),
   padding:padding,child:child);
  InputDecoration practiceField(String label,{IconData? icon})=>InputDecoration(
-  labelText:label,isDense:true,filled:true,fillColor:const Color(0xFFF5F8FD),
+  labelText:label,labelStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w600,color:Brand.muted),
+  floatingLabelStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:Brand.blue),
+  isDense:true,filled:true,fillColor:const Color(0xFFF5F8FD),
   prefixIcon:icon==null?null:Icon(icon,size:19,color:Brand.blue),
   prefixIconConstraints:const BoxConstraints(minWidth:38,minHeight:40),
   contentPadding:const EdgeInsets.symmetric(horizontal:10,vertical:12),
   border:OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:BorderSide.none),
   enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(12),
-   borderSide:const BorderSide(color:Color(0xFFE2E9F4))));
+   borderSide:const BorderSide(color:Color(0xFFE2E9F4))),
+  focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(12),
+   borderSide:const BorderSide(color:Brand.blue,width:1.5)));
  List<dynamic> get visibleTopics=>options;
  String topicUnit(dynamic v){final name='${v['topic']}';final at=name.indexOf(' - ');return at>0?name.substring(0,at):practiceText('Topics','الموضوعات');}
  String topicLabel(dynamic v){final name='${v['topic']}';final at=name.indexOf(' - ');return at>0?name.substring(at+3):name;}
@@ -336,7 +340,7 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
    if(groups.isNotEmpty)TextButton.icon(
     onPressed:()=>setState(()=>showTopicDetails=!showTopicDetails),
     icon:Icon(showTopicDetails?Icons.expand_less:Icons.expand_more),
-    label:Text('$totalTopics ${practiceText('Topics','الموضوعات')} · $totalQuestions ${practiceText('questions','سؤال')}')),
+    label:Text('${practiceText('Topics','الموضوعات')} ($totalTopics)',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700))),
    if(showTopicDetails)for(final group in groups.entries)...[
     Padding(padding:const EdgeInsets.only(top:6,bottom:3),child:Text(group.key,
      style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w700))),
@@ -371,8 +375,13 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   return DropdownButtonFormField<String>(
    key:ValueKey('$name:${filters[name]??''}:${values.join('|')}'),
    initialValue:filters[name]??'',isExpanded:true,
-   decoration:practiceField(field(name)),
-   items:[DropdownMenuItem(value:'',child:Text(practiceText('All','الكل'))),
+   decoration:practiceField(field(name)).copyWith(
+    fillColor:filters.containsKey(name)?const Color(0xFFEDF4FF):const Color(0xFFF5F8FD),
+    enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(12),
+     borderSide:BorderSide(color:name=='subject'&&!hasSubject?const Color(0xFFDC2626):
+      filters.containsKey(name)?const Color(0xFFB5CDF5):const Color(0xFFE2E9F4)))),
+   style:TextStyle(color:name=='subject'&&!hasSubject?const Color(0xFFB91C1C):Brand.navy,fontSize:14,fontWeight:FontWeight.w600),
+   items:[DropdownMenuItem(value:'',child:Text(name=='subject'?practiceText('Choose a subject first','اختر المادة أولًا'):practiceText('All','الكل'),maxLines:1,overflow:TextOverflow.ellipsis)),
     for(final v in values)DropdownMenuItem(value:v,child:Text(v,maxLines:1,overflow:TextOverflow.ellipsis))],
    onChanged:busy?null:(v)=>selectFilter(name,v));
  }
@@ -423,15 +432,28 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   final q=(questions[index] as Map).cast<String,dynamic>(),id='${q['id']}',opts=q['options'],type=q['type'];
   final answer=answers[id];
   return [
-   Row(children:[
-    Expanded(child:Text('${practiceText('Question','السؤال')} ${index+1} / ${questions.length}',style:const TextStyle(fontWeight:FontWeight.w700))),
-    Text('${questions.where((v)=>isCompleteHomeworkAnswer(v,answers['${v['id']}'])).length}/${questions.length}',style:const TextStyle(color:Brand.green)),
-    IconButton(tooltip:practiceText('Printable PDF','PDF للطباعة'),onPressed:busy?null:shareWorksheet,icon:const Icon(Icons.picture_as_pdf_outlined,color:Brand.blue)),
-   ]),
-   LinearProgressIndicator(value:questions.where((v)=>isCompleteHomeworkAnswer(v,answers['${v['id']}'])).length/questions.length,minHeight:4),
+   Container(padding:const EdgeInsets.fromLTRB(14,8,14,14),
+    decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),
+     gradient:const LinearGradient(colors:[Color(0xFF102443),Color(0xFF226CC5)],
+      begin:AlignmentDirectional.topStart,end:AlignmentDirectional.bottomEnd)),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     Row(children:[
+      Expanded(child:Text('${practiceText('Question','السؤال')} ${index+1} / ${questions.length}',
+       style:const TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.w800))),
+      const Icon(Icons.check_circle_outline,color:Color(0xFF9FF5C6),size:17),
+      const SizedBox(width:5),
+      Text('${questions.where((v)=>isCompleteHomeworkAnswer(v,answers['${v['id']}'])).length}/${questions.length}',
+       style:const TextStyle(color:Color(0xFF9FF5C6),fontWeight:FontWeight.w700)),
+      IconButton(tooltip:practiceText('Printable PDF','PDF للطباعة'),onPressed:busy?null:shareWorksheet,
+       icon:const Icon(Icons.picture_as_pdf_outlined,color:Colors.white)),
+     ]),
+     ClipRRect(borderRadius:BorderRadius.circular(8),child:LinearProgressIndicator(
+      value:questions.where((v)=>isCompleteHomeworkAnswer(v,answers['${v['id']}'])).length/questions.length,
+      minHeight:6,backgroundColor:const Color(0x33FFFFFF),color:const Color(0xFF9FE8FF))),
+    ])),
    panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Row(children:[Expanded(child:Text(type=='matching'?practiceText('Matching','توصيل'):type=='ordering'?practiceText('Ordering','ترتيب'):'',style:const TextStyle(fontSize:12,color:Brand.blue,fontWeight:FontWeight.w600))),favoriteButton(q)]),
-    Text('${q['body']}',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)),
+    Text('${q['body']}',style:const TextStyle(color:Brand.navy,fontSize:17,height:1.45,fontWeight:FontWeight.w700)),
    ])),
    if(type=='matching'&&opts is Map)...[
     for(int i=0;i<(opts['left'] as List).length;i++) ListTile(title:Text('${opts['left'][i]}'),subtitle:DropdownButtonFormField<int>(key:ValueKey('practice-match-$id-$i-${answer is List&&i<answer.length?answer[i]:null}'),isExpanded:true,initialValue:answer is List&&i<answer.length?answer[i] as int?:null,hint:Text(practiceText('Select a function','اختر الإجابة')),items:List.generate((opts['right'] as List).length,(j)=>DropdownMenuItem(value:j,child:Text('${opts['right'][j]}',overflow:TextOverflow.ellipsis))),onChanged:busy?null:(v)=>editDraft((){final a=answer is List?List<dynamic>.from(answer):List<dynamic>.filled((opts['left'] as List).length,null);for(int k=0;k<a.length;k++){if(a[k]==v)a[k]=null;}a[i]=v;answers[id]=a;})))
@@ -441,7 +463,21 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
      IconButton(onPressed:busy||i==opts.length-1?null:()=>move(id,opts.length,i,i+1),icon:const Icon(Icons.arrow_downward))])),
     action(practiceText('Confirm order','تأكيد الترتيب'),()=>editDraft(()=>answers[id]??=List.generate(opts.length,(n)=>n)))
    ]else if(opts is List)...[
-    for(int i=0;i<opts.length;i++) panel(ListTile(title:Text('${opts[i]}'),selected:answer==i,leading:Icon(answer==i?Icons.radio_button_checked:Icons.radio_button_off),onTap:busy?null:()=>editDraft(()=>answers[id]=i)),padding:EdgeInsets.zero)
+    for(int i=0;i<opts.length;i++) Semantics(selected:answer==i,button:true,child:Material(
+     color:answer==i?const Color(0xFFE8F1FF):Colors.white,
+     shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),
+      side:BorderSide(color:answer==i?Brand.blue:const Color(0xFFE0E8F4),width:answer==i?1.5:1)),
+     clipBehavior:Clip.antiAlias,child:ListTile(
+      contentPadding:const EdgeInsets.symmetric(horizontal:12,vertical:4),
+      leading:Container(width:32,height:32,alignment:Alignment.center,
+       decoration:BoxDecoration(color:answer==i?Brand.blue:const Color(0xFFF0F4FA),
+        borderRadius:BorderRadius.circular(10)),
+       child:Text(String.fromCharCode(65+i),style:TextStyle(color:answer==i?Colors.white:Brand.navy,fontWeight:FontWeight.w700))),
+      title:Text('${opts[i]}',style:const TextStyle(fontSize:15,height:1.4,color:Brand.navy)),
+      trailing:Icon(answer==i?Icons.radio_button_checked:Icons.radio_button_off,
+       color:answer==i?Brand.blue:Brand.muted,size:21),
+      onTap:busy?null:()=>editDraft(()=>answers[id]=i)))),
+    const SizedBox(height:4),
    ],
 
   ];
@@ -596,12 +632,19 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     for(var i=0;i<questions.length;i++)Padding(padding:const EdgeInsetsDirectional.only(end:4),child:ChoiceChip(
      label:Text('${i+1}'),selected:i==index,
      backgroundColor:isCompleteHomeworkAnswer(questions[i],answers['${questions[i]['id']}'])?const Color(0xFFE1F5EB):const Color(0xFFF0F3F8),
+     selectedColor:const Color(0xFFD7E7FF),showCheckmark:false,
+     labelStyle:TextStyle(fontWeight:FontWeight.w700,color:i==index?Brand.blue:Brand.navy),
+     shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10),side:BorderSide(color:i==index?Brand.blue:const Color(0xFFE0E8F4))),
      onSelected:busy?null:(_)=>editDraft(()=>index=i))),
    ])),
    Row(children:[
-    Expanded(child:OutlinedButton(onPressed:busy||index==0?null:()=>editDraft(()=>index--),child:Text(practiceText('← Previous','السابق')))),
+    Expanded(child:OutlinedButton.icon(onPressed:busy||index==0?null:()=>editDraft(()=>index--),
+     icon:Icon(rtl?Icons.arrow_forward_rounded:Icons.arrow_back_rounded,size:18),
+     label:Text(practiceText('Previous','السابق'),maxLines:1,overflow:TextOverflow.ellipsis))),
     const SizedBox(width:8),
-    Expanded(child:FilledButton(onPressed:busy||index==questions.length-1?null:()=>editDraft(()=>index++),child:Text(practiceText('Next →','التالي')))),
+    Expanded(child:FilledButton.icon(onPressed:busy||index==questions.length-1?null:()=>editDraft(()=>index++),
+     icon:Icon(rtl?Icons.arrow_back_rounded:Icons.arrow_forward_rounded,size:18),
+     label:Text(practiceText('Next','التالي'),maxLines:1,overflow:TextOverflow.ellipsis))),
    ]),
    action(practiceText('Finish & submit','إنهاء وتسليم'),complete?submit:null),
   ])));
@@ -634,8 +677,8 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
           child:Column(mainAxisSize:MainAxisSize.min,children:[
            Icon(item.$2,color:page==item.$1?Brand.blue:Brand.muted,size:21),
            const SizedBox(height:4),
-           Text(item.$3,maxLines:1,overflow:TextOverflow.ellipsis,
-            style:TextStyle(fontSize:10,color:page==item.$1?Brand.blue:Brand.muted,fontWeight:FontWeight.w700)),
+           Text(item.$3,maxLines:2,textAlign:TextAlign.center,overflow:TextOverflow.ellipsis,
+            style:TextStyle(fontSize:11,color:page==item.$1?Brand.blue:Brand.muted,fontWeight:FontWeight.w700)),
           ])))))),
       ])),
      const SizedBox(height:6),
@@ -657,10 +700,13 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
     },
     if(topics&&account!=null)practiceOptions(),
    ])),
-   if(topics)Material(color:Colors.white,elevation:3,child:Padding(padding:const EdgeInsets.fromLTRB(12,7,12,4),child:Column(mainAxisSize:MainAxisSize.min,children:[
-    Text('${allMatching?totalTopics:selected.length} ${practiceText('topics selected','موضوع محدد')} · $selectedCount ${practiceText('questions','سؤال')}',style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w600,fontSize:12)),
-    if(!hasSubject)Text(practiceText('Choose a subject first','اختر المادة أولًا'),
-     textAlign:TextAlign.center,style:const TextStyle(color:Color(0xFFB91C1C),fontSize:12,fontWeight:FontWeight.w700)),
+   if(topics)Material(color:Colors.white,elevation:2,child:Padding(padding:const EdgeInsets.fromLTRB(12,7,12,4),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+     Icon(hasSubject?Icons.info_outline_rounded:Icons.error_outline_rounded,size:16,color:hasSubject?Brand.blue:const Color(0xFFB91C1C)),
+     const SizedBox(width:6),
+     Flexible(child:Text(hasSubject?'${allMatching?totalTopics:selected.length} ${practiceText('topics selected','موضوع محدد')} · $selectedCount ${practiceText('questions','سؤال')}':practiceText('Choose a subject first','اختر المادة أولًا'),
+      textAlign:TextAlign.center,style:TextStyle(color:hasSubject?Brand.navy:const Color(0xFFB91C1C),fontWeight:FontWeight.w700,fontSize:12))),
+    ]),
     action(practiceText('Start practice','ابدأ التدريب'),canStartPractice?start:null),
    ]))),
    if(page=='quiz'&&attempt!=null&&(attempt!['questions'] as List).isNotEmpty)quizFooter(),
