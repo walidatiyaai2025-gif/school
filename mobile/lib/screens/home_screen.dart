@@ -196,42 +196,33 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: EdgeInsets.fromLTRB(0, compact ? 5 : 11, 0, 9),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-      if (!compact) Row(children:[const Logo(size:46),const SizedBox(width:10),
-        const Expanded(child:Text('School PDF',style:TextStyle(color:Brand.navy,
-          fontSize:21,fontWeight:FontWeight.w900))),
-        IconButton(onPressed:widget.onGoFiles,icon:const Icon(Icons.folder_open_rounded,
-          color:Brand.blue))]),
-      SizedBox(height: compact ? 2 : 13),
-      if (widget.newsActive && widget.onNewsDestination != null)
-        AppNewsTicker(locale:S.activeLanguageCode,onDestination:widget.onNewsDestination!),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children:[
+        Expanded(child:Column(crossAxisAlignment: CrossAxisAlignment.start,children:[
+          Text(s.t('أهلًا، ' + u.name.split(' ').first + ' 👋','Hello, ' + u.name.split(' ').first + ' 👋'),
+            maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:21,color:Brand.navy,fontWeight:FontWeight.w700)),
+          Text(s.grade(u.level)+' • '+u.schoolClass,style:const TextStyle(fontSize:12,color:Brand.muted)),
+        ])),
+        IconButton(onPressed:widget.onGoFiles,icon:const Icon(Icons.folder_open_outlined,color:Brand.blue)),
+      ])),
+      const SizedBox(height:8),
       MotionReveal(order: 0, child:
       Container(
         padding: EdgeInsets.fromLTRB(compact ? 12 : 17,compact ? 8 : 13,8,compact ? 8 : 13),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(14),
           gradient: const LinearGradient(
             begin: Alignment.topLeft, end: Alignment.bottomRight,
             colors: [Color(0xFF0E70F0), Color(0xFF10338F)]),
           boxShadow: const [BoxShadow(color: Color(0x55345AB6),
-            blurRadius: 16, offset: Offset(0, 8))]),
+            blurRadius: 6, offset: Offset(0, 2))]),
         child: Row(children: [
           Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(s.t('أهلًا، ' + u.name.split(' ').first + ' 👋',
-                'Hello, ' + u.name.split(' ').first + ' 👋'),
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 22,
-                  fontWeight: FontWeight.w900, color: Colors.white)),
-              SizedBox(height: compact ? 2 : 5),
-              Text(s.grade(u.level) + ' • ' + u.schoolClass,
-                style: const TextStyle(color: Color(0xFFDCEAFF),
-                  fontSize: 12)),
-              SizedBox(height: compact ? 5 : 11),
               Text(s.t('واجبك جاهز في دقائق!',
                 'Homework ready in minutes!'),
                 style: const TextStyle(color: Colors.white,
-                  fontSize: 15, fontWeight: FontWeight.w900)),
+                  fontSize: 17, fontWeight: FontWeight.w700)),
               SizedBox(height: compact ? 2 : 5),
               Text(s.t('صوّر • حسّن • احفظ PDF',
                 'Capture • Enhance • Save PDF'),
@@ -241,10 +232,13 @@ class _HomeScreenState extends State<HomeScreen> {
           )),
           Image.asset('assets/branding/home_promo.webp',
             key: const Key('home-promo-image'),
-            width: compact ? 86 : 112, height: compact ? 100 : 135, fit: BoxFit.contain),
+            width: compact ? 76 : 100, height: compact ? 72 : 94, fit: BoxFit.contain),
         ]),
       )),
-      SizedBox(height: compact ? 8 : 14),
+      const SizedBox(height:8),
+      if (widget.newsActive && widget.onNewsDestination != null)
+        AppNewsTicker(locale:S.activeLanguageCode,onDestination:widget.onNewsDestination!),
+      const SizedBox(height:8),
       Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Text(s.subject, style: const TextStyle(color: Brand.navy,
           fontWeight: FontWeight.w900, fontSize: 16)),
@@ -361,49 +355,24 @@ class _LaunchCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override Widget build(BuildContext context) {
-    return Opacity(
-      opacity: active ? 1 : .55,
-      child: SizedBox(height: compact ? 112 : 145, child: Stack(children: [
-        Positioned.fill(top: 9, child: DecoratedBox(
-          decoration: BoxDecoration(color: gradient.last.withValues(alpha: .9),
-            borderRadius: BorderRadius.circular(22)))),
-        Positioned.fill(bottom: 7,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: gradient),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0x88FFFFFF), width: 1.2),
-              boxShadow: const [BoxShadow(color: Color(0x330A39A3),
-                blurRadius: 10, offset: Offset(0, 6))]),
-            child: Material(color: Colors.transparent,
-              child: MotionPress(
-                key: actionKey, radius: 22,
-                onTap: active ? onTap : null,
-                child: Column(mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(width: compact ? 44 : 55, height: compact ? 44 : 55,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [
-                          Color(0xCCFFFFFF), Color(0x22FFFFFF)]),
-                        borderRadius: BorderRadius.circular(19),
-                        border: Border.all(color: const Color(0x99FFFFFF)),
-                        boxShadow: const [BoxShadow(color: Color(0x44051C64),
-                          blurRadius: 7, offset: Offset(2, 5))]),
-                      child: Icon(icon, size: compact ? 25 : 30, color: Colors.white,
-                        shadows: const [Shadow(color: Color(0x88002980),
-                          blurRadius: 3, offset: Offset(2, 3))])),
-                    SizedBox(height: compact ? 5 : 10),
-                    Text(label, textAlign: TextAlign.center, maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white,
-                        fontSize: 13, fontWeight: FontWeight.w900)),
-                  ]),
-              )),
-          )),
-      ])),
-    );
+    final primary = icon == Icons.camera_alt_rounded;
+    final foreground = primary ? Colors.white : Brand.navy;
+    return Opacity(opacity:active?1:.62,child:Material(
+      color:primary?gradient.first:Colors.white,
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),
+        side:BorderSide(color:primary?gradient.first:const Color(0xFFD8E3F2))),
+      clipBehavior:Clip.antiAlias,
+      child:InkWell(key:actionKey,onTap:active?onTap:null,child:Padding(
+        padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),
+        child:Row(children:[
+          Icon(icon,size:24,color:primary?Colors.white:Brand.blue),
+          const SizedBox(width:8),
+          Expanded(child:Text(label,maxLines:2,overflow:TextOverflow.ellipsis,
+            style:TextStyle(color:foreground,fontSize:13,fontWeight:FontWeight.w700))),
+          if(!compact)Icon(Icons.chevron_right,size:16,color:foreground),
+        ]),
+      )),
+    ));
   }
 }
 
