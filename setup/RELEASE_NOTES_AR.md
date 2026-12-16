@@ -1,3 +1,10 @@
+# School PDF Dashboard 1.1.26 / Android 1.1.15 (build 24)
+
+- New public practice enrollment accepts a syntactically valid email without OTP. The email is an unverified label, with a random device-bound profile and private session; existing verified accounts are never accessible by entering their address. Legacy clients retain their previous verification endpoint for compatibility.
+- Premium practice cards, academic breadcrumbs, selected questions, differentiated request errors and email form; full-width home, scrolling only as needed on constrained viewports.
+- Admin filters include unverified email labels and identify their status; privacy/deletion disclosures updated. Existing attempts, settings and verified sessions preserved.
+- Signed ZIP upgrade baseline: verified Dashboard 1.1.25. Deploy backend before the new Android build. Review privacy/guardian/store disclosures before public enablement. CI and signed artifacts must pass on exact release SHA.
+
 # School PDF Dashboard v1.1.25 — Fixed-root asset delivery and professional administration
 
 - إصلاح السبب الجذري لعدم ظهور Bootstrap والتابات في cPanel: نقل أصول الإدارة والترجمة إلى نطاق /assets/schoolpdf المدعوم مسبقاً في Web Bridge.

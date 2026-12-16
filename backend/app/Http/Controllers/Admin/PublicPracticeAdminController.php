@@ -132,7 +132,7 @@ final class PublicPracticeAdminController
     {
         $data=$r->validate(['email'=>'nullable|email:rfc|max:254']);
         $query=DB::table('public_practice_students as s');
-        if(!empty($data['email']))$query->where('s.email_hash',PublicPracticeIdentity::emailHash($data['email']));
+        if(!empty($data['email']))$query->where(fn($q)=>$q->where('s.email_hash',PublicPracticeIdentity::emailHash($data['email']))->orWhere('s.claimed_email_hash',PublicPracticeIdentity::emailHash($data['email'])));
         $attempts=DB::table('public_practice_attempts')->whereNotNull('submitted_at')->groupBy('student_id')
             ->selectRaw('student_id, COUNT(*) as attempts, SUM(score) as score, SUM(total) as total');
         $students=$query->leftJoinSub($attempts,'a',fn($j)=>$j->on('a.student_id','=','s.id'))

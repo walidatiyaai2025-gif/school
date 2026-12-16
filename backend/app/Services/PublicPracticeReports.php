@@ -39,7 +39,7 @@ final class PublicPracticeReports
     {
         if(isset($f['student_id']))$q->where('a.student_id',$f['student_id']);
         if(isset($f['email']))$q->whereExists(fn($s)=>$s->selectRaw('1')->from('public_practice_students as s')
-            ->whereColumn('s.id','a.student_id')->where('s.email_hash',PublicPracticeIdentity::emailHash($f['email'])));
+            ->whereColumn('s.id','a.student_id')->where(fn($email)=>$email->where('s.email_hash',PublicPracticeIdentity::emailHash($f['email']))->orWhere('s.claimed_email_hash',PublicPracticeIdentity::emailHash($f['email']))));
         return $q;
     }
     private function dates(Builder $q,array $f,string $column): Builder
