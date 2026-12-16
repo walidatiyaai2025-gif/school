@@ -23,6 +23,7 @@
   "Age group": "Nhóm tuổi",
   "Age group (for privacy and safe ads)": "Nhóm tuổi (đối với quảng cáo riêng tư và an toàn)",
   "All": "Tất cả",
+  "Allow Meta app install measurement": "Cho phép Meta đo lường lượt cài đặt ứng dụng",
   "Allow anonymous device analytics": "Cho phép phân tích thiết bị ẩn danh",
   "Always free • Rewards based on your best result": "Luôn miễn phí • Phần thưởng dựa trên kết quả tốt nhất của bạn",
   "An extra copy in Download/SchoolPDF is accessible to other apps and may remain after uninstall.": "Bản sao bổ sung trong Download/SchoolPDF có thể được ứng dụng khác truy cập và vẫn còn sau khi gỡ ứng dụng.",
@@ -166,6 +167,7 @@
   "Math Match": "Trận đấu toán học",
   "Math puzzles": "câu đố toán học",
   "Mathematics": "Toán học",
+  "Meta app install measurement": "Đo lường lượt cài đặt qua Meta",
   "Middle school": "Trung học cơ sở",
   "Mistakes: ": "Sai lầm:",
   "Most recently opened folder": "Most recently opened folder",
@@ -199,7 +201,9 @@
   "Open original document": "Mở tài liệu gốc",
   "Opening ad...": "Đang mở quảng cáo...",
   "Opt in to watch an ad for: ": "Opt in to watch an ad for: ",
+  "Optional adult consent; technical attribution data, no files or homework.": "Đồng ý tự nguyện của người lớn; dữ liệu kỹ thuật phân bổ, không có tệp hay bài tập.",
   "Optional rewarded ad": "Optional rewarded ad",
+  "Optional: Meta may receive technical installation and ad attribution data. No names, homework or PDFs are sent by School PDF.": "Tùy chọn: Meta có thể nhận dữ liệu kỹ thuật về lượt cài đặt và phân bổ quảng cáo. School PDF không gửi tên, bài tập hay PDF.",
   "Optional: device platform, version and approximate country; never your name or files.": "Tùy chọn: nền tảng thiết bị, phiên bản và quốc gia gần đúng; không bao giờ tên hoặc tập tin của bạn.",
   "Original": "Nguyên bản",
   "Other": "Khác",
@@ -336,5 +340,8 @@
   "s": "S",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "Prefer not to say": "Không muốn tiết lộ",
+  "Complete your name and class": "Nhập tên và lớp của bạn",
+  "Age group (optional for privacy)": "Nhóm tuổi (không bắt buộc, để bảo vệ quyền riêng tư)"
 }

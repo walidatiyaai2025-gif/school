@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/services.dart';
+import 'services/meta_attribution_service.dart';
 import 'services/incoming_documents.dart';
 import 'services/student_access_links.dart';
 import 'screens/incoming_document_screen.dart';
@@ -18,6 +21,8 @@ import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/play_screen.dart';
 import 'screens/homework_screen.dart';
+import 'screens/public_practice_screen.dart';
+import 'core/practice_copy.dart';
 import 'services/pdf_reading_session.dart';
 import 'services/ads_service.dart';
 import 'widgets/footer_3d_icon.dart';
@@ -26,6 +31,7 @@ import 'services/store_update_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final store=await AppStore.load();
   // Optional privacy cleanup must not prevent the offline app from launching.
   // A failed deletion stays queued and is retried on a later launch.
@@ -137,6 +143,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     widget.notifications.onTokenRefresh=(_) {TelemetryService.sync(widget.store,widget.notifications);};
     WidgetsBinding.instance.addPostFrameCallback((_) {
       TelemetryService.sync(widget.store, widget.notifications);
+      unawaited(MetaAttributionService.sync(widget.store.settings));
       StoreUpdateService.check(navKey,english:widget.store.settings.english);
       if (!widget.store.settings.ready) return;
       final initialId = widget.notifications.initialDocumentId;
@@ -158,6 +165,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   void _updated(){
     if (!mounted) return;
     setState(() {});
+    unawaited(MetaAttributionService.sync(widget.store.settings));
     if (widget.store.settings.ready && pendingIncoming != null) {
       final path = pendingIncoming!;
       pendingIncoming = null;
@@ -166,6 +174,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed){
+      unawaited(MetaAttributionService.sync(widget.store.settings));
       StoreUpdateService.check(navKey,english:widget.store.settings.english);
       widget.notifications.refreshPermissionStatus().then((_) {
         TelemetryService.sync(widget.store,widget.notifications);
@@ -212,6 +221,15 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     final screens=<Widget>[
       HomeScreen(store:widget.store,scanner:ScanEngine(),notifications:widget.notifications,
         onGoFiles:_openFiles,
+        newsActive:tab==0,
+        onNewsDestination:(destination) {
+          if (destination=='device_pdf') setState(()=>tab=1);
+          if (destination=='games') setState(()=>tab=4);
+          if (destination=='teacher_signup') {
+            launchUrl(Uri.parse('https://sclpdf.50sols.com/teacher/signup'),
+              mode:LaunchMode.externalApplication).catchError((Object _) => false);
+          }
+        },
         onCaptureFlowChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
         }),
@@ -225,6 +243,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
             if (mounted) setState(() => pendingStudentAccess=null);
           });
         }),
+      PublicPracticeScreen(locale:S.activeLanguageCode,active:tab==3),
       PlayScreen(store:widget.store,
         onInterstitialVisibilityChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
@@ -271,8 +290,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       body:SafeArea(bottom:false,child:IndexedStack(index:tab,children:screens)),
       bottomNavigationBar:Column(mainAxisSize:MainAxisSize.min,children:[
         NavigationBar(height:76,backgroundColor:Colors.white,
-          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-          indicatorColor:const Color(0xFFE5EFFF),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          indicatorColor:const Color(0xFF14264D),
           selectedIndex:tab,onDestinationSelected:(index)=>setState(()=>tab=index),
           destinations:[
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.home_outlined),
@@ -283,6 +302,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.assignment_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.assignment_rounded,selected:true),
               label:S.activeLanguageCode == 'ar' ? 'الواجبات' : 'Homework'),
+            NavigationDestination(icon:const Footer3DIcon(icon:Icons.school_outlined),
+              selectedIcon:const Footer3DIcon(icon:Icons.school_rounded,selected:true),label:PracticeCopy.label(S.activeLanguageCode)),
             NavigationDestination(icon:const Footer3DIcon(icon:Icons.sports_esports_outlined),
               selectedIcon:const Footer3DIcon(icon:Icons.sports_esports_rounded,selected:true),label:s.play),
           ]),

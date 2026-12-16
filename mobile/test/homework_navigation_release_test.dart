@@ -18,7 +18,7 @@ void main() {
 
   for (final language in <String>['en', 'ar']) {
     testWidgets(
-      'Play release: four footer tabs and working header files/settings in $language',
+      'Play release: five footer tabs and working header files/settings in $language',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         final store = await AppStore.load();
@@ -38,13 +38,14 @@ void main() {
         expect(navFinder, findsOneWidget);
         final nav = tester.widget<NavigationBar>(navFinder);
         final destinations = nav.destinations.cast<NavigationDestination>();
-        expect(destinations, hasLength(4),
-          reason: 'Footer must contain Home, PDF Reader, Homework and Games');
+        expect(destinations, hasLength(5),
+          reason: 'Footer must contain Home, PDF Reader, Homework, Practice and Games');
         expect(destinations[0].label, isNotEmpty);
         expect(destinations[1].label, isNotEmpty);
         expect(destinations[2].label,
           language == 'ar' ? 'الواجبات' : 'Homework');
-        expect(destinations[3].label, isNotEmpty);
+        expect(destinations[3].label, language == 'ar' ? 'اتدرب' : 'Practice');
+        expect(destinations[4].label, isNotEmpty);
         expect(nav.selectedIndex, 0);
 
         // PDF Reader remains the second footer tab.

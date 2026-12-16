@@ -1,3 +1,16 @@
+# School PDF — Smart Learning & Public Practice V4
+## Dashboard 1.1.23 / Android 1.1.14 (build 23)
+
+- تدريبات عامة بهوية بريد موثقة، تصنيف أكاديمي، أربعة أنواع أسئلة، سجل التحصيل، المفضلة، أهداف يومية وشارات.
+- تقارير فردية وتجميعية بفلاتر أكاديمية وزمنية، CSV وطباعة PDF، ومسودات محلية آمنة تستعاد بعد إعادة التحقق من الجلسة.
+- شريط أخبار متعدد اللغات وإدارة المحتوى، وتوسعة استيراد Excel للتصنيف الأكاديمي.
+- تبقى التدريبات العامة معطلة افتراضياً حتى تحقق مسؤول النظام من البريد الفعلي ومراجعة الخصوصية وموافقة ولي الأمر وسياسات المتجر.
+- الترقية المدعومة: Dashboard 1.1.22 → 1.1.23 باستخدام حزمة ZIP موقعة ومختبرة مع نفس مفتاح الثقة السابق. لا تستخدم Setup فوق موقع قائم.
+- Android 1.1.14+23 supersedes the separate build 22 internal candidate. Release requires the protected existing Google Play upload key; do not enable force update before confirmed store availability.
+- Production acceptance requires exact-source CI, fresh installation and real archive upgrade, signature and SHA-256 verification. No live deployment or store approval is implied.
+
+## Previous releases
+
 # Android v1.1.12 (Build 21) — Homework reliability hotfix (candidate)
 
 - Settings now shows the installed version and build from native package metadata.

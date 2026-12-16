@@ -43,7 +43,7 @@
   <tr>
    <td>{{ $question['row'] }}</td>
    <td>{{ $question['body'] }}<br><small class="muted">{{ $question['type'] }}</small></td>
-   <td>{{ $question['category'] }}<br><small class="muted">{{ implode(', ', $question['tags']) }}</small></td>
+   <td>{{ $question['category'] }}<br><small class="muted">{{ implode(', ', $question['tags']) }}</small>@if(!empty($question['academic']))<br><small>{{ implode(' / ',$question['academic']) }}</small>@endif</td>
    <td>
    @if($question['type']==='matching')
      @foreach($question['options']['left'] as $index=>$left)

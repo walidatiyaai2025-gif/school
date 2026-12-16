@@ -35,13 +35,14 @@ class HomeworkWorksheetPdf {
   static String _str(dynamic value)=>value?.toString()??'';
 
   static Future<Uint8List> generate(Map<String,dynamic> assignment,
-      {required bool english}) async {
+      {required bool english, bool? rightToLeft, String? heading, List<String>? reportLines, String Function(String,String)? translate}) async {
+    String practiceText(String en,String ar)=>translate?.call(en,ar)??(english?en:ar);
     final pdf=pw.Document(compress:true);
     final width=PdfPageFormat.a4.width;
     final height=PdfPageFormat.a4.height;
     const scale=1.65;
     const margin=42.0;
-    final rtl=!english;
+    final rtl=rightToLeft??!english;
     final title=_str(assignment['title']);
     final subject=_str(assignment['subject_name']);
     final questions=(assignment['questions'] as List?)??[];
@@ -108,13 +109,16 @@ class HomeworkWorksheetPdf {
     }
 
     startPage();
-    await draw(english?'School PDF — Printable assignment':'School PDF — واجب قابل للطباعة',
+    await draw(heading??practiceText('School PDF — Printable assignment','School PDF — واجب قابل للطباعة'),
       size:18,bold:true,gap:12);
     await draw(title,size:17,bold:true);
-    if(subject.isNotEmpty)await draw((english?'Subject: ':'المادة: ')+subject);
-    await draw(english?'Student: _________________________':'اسم الطالب: _________________________');
-    await draw(english?'Answer on paper. Answers are not included.':
-      'حل على الورق. هذه النسخة لا تحتوي على نموذج الإجابة.',size:11,gap:12);
+    if(subject.isNotEmpty)await draw(practiceText('Subject: ','المادة: ')+subject);
+    if(reportLines!=null){
+      for(final line in reportLines){await draw(line,gap:9);}
+      await savePage();return pdf.save();
+    }
+    await draw(practiceText('Student: _________________________','اسم الطالب: _________________________'));
+    await draw(practiceText('Answer on paper. Answers are not included.','حل على الورق. هذه النسخة لا تحتوي على نموذج الإجابة.'),size:11,gap:12);
     await blank();
 
     for(var i=0;i<questions.length;i++) {
@@ -127,16 +131,16 @@ class HomeworkWorksheetPdf {
       if(type=='matching'&&options is Map) {
         final left=(options['left'] as List?)??[];
         final right=(options['right'] as List?)??[];
-        await draw(english?'Column A — match with column B':'العمود الأول — وصل بالعمود الثاني',bold:true);
+        await draw(practiceText('Column A — match with column B','العمود الأول — وصل بالعمود الثاني'),bold:true);
         for(var j=0;j<left.length;j++){
           await draw((j+1).toString()+') '+_str(left[j])+'   __________');
         }
-        await draw(english?'Column B':'العمود الثاني',bold:true);
+        await draw(practiceText('Column B','العمود الثاني'),bold:true);
         for(var j=0;j<right.length;j++){
           await draw(String.fromCharCode(65+j)+') '+_str(right[j]));
         }
       }else if(type=='ordering'&&options is List){
-        await draw(english?'Write the correct order':'اكتب الترتيب الصحيح',bold:true);
+        await draw(practiceText('Write the correct order','اكتب الترتيب الصحيح'),bold:true);
         for(final value in options){
           await draw('____   '+_str(value));
         }
@@ -148,8 +152,7 @@ class HomeworkWorksheetPdf {
       await blank();
       if(i+1<questions.length)await blank();
     }
-    if(questions.isEmpty)await draw(english?'No questions in this assignment.':
-      'لا توجد أسئلة في الواجب.');
+    if(questions.isEmpty)await draw(practiceText('No questions in this assignment.','لا توجد أسئلة في الواجب.'));
     await savePage();
     return pdf.save();
   }

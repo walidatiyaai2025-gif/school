@@ -10,15 +10,18 @@ import '../services/sharing_service.dart';
 import '../widgets/brand_widgets.dart';
 import '../widgets/clean_3d_dialog.dart';
 import '../widgets/motion_fx.dart';
+import '../widgets/app_news_ticker.dart';
 import 'review_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key,required this.store,required this.scanner,
     required this.notifications,required this.onGoFiles,
-    this.onCaptureFlowChanged});
+    this.onCaptureFlowChanged, this.onNewsDestination, this.newsActive = false});
   final AppStore store;final ScanEngine scanner;
   final NotificationService notifications;final VoidCallback onGoFiles;
   final ValueChanged<bool>? onCaptureFlowChanged;
+  final ValueChanged<String>? onNewsDestination;
+  final bool newsActive;
   @override State<HomeScreen> createState()=>_HomeScreenState();
 }
 class _HomeScreenState extends State<HomeScreen> {
@@ -193,8 +196,8 @@ class _HomeScreenState extends State<HomeScreen> {
           key: const Key('home-fit-canvas'),
           alignment: Alignment.topCenter,
           fit: BoxFit.scaleDown,
-          child: SizedBox(width: 390, child: Padding(
-            padding: EdgeInsets.fromLTRB(17, compact ? 5 : 11, 17, 9),
+          child: SizedBox(width: bounds.maxWidth, child: Padding(
+            padding: EdgeInsets.fromLTRB(6, compact ? 5 : 11, 6, 9),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
 
       if (!compact) Row(children:[const Logo(size:46),const SizedBox(width:10),
@@ -203,6 +206,8 @@ class _HomeScreenState extends State<HomeScreen> {
         IconButton(onPressed:widget.onGoFiles,icon:const Icon(Icons.folder_open_rounded,
           color:Brand.blue))]),
       SizedBox(height: compact ? 2 : 13),
+      if (widget.newsActive && widget.onNewsDestination != null)
+        AppNewsTicker(locale:S.activeLanguageCode,onDestination:widget.onNewsDestination!),
       MotionReveal(order: 0, child:
       Container(
         padding: EdgeInsets.fromLTRB(compact ? 12 : 17,compact ? 8 : 13,8,compact ? 8 : 13),
@@ -383,7 +388,7 @@ class _LaunchCard extends StatelessWidget {
                 onTap: active ? onTap : null,
                 child: Column(mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(width: compact ? 48 : 63, height: compact ? 48 : 63,
+                    Container(width: compact ? 44 : 55, height: compact ? 44 : 55,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(colors: [
                           Color(0xCCFFFFFF), Color(0x22FFFFFF)]),
@@ -391,7 +396,7 @@ class _LaunchCard extends StatelessWidget {
                         border: Border.all(color: const Color(0x99FFFFFF)),
                         boxShadow: const [BoxShadow(color: Color(0x44051C64),
                           blurRadius: 7, offset: Offset(2, 5))]),
-                      child: Icon(icon, size: compact ? 29 : 36, color: Colors.white,
+                      child: Icon(icon, size: compact ? 25 : 30, color: Colors.white,
                         shadows: const [Shadow(color: Color(0x88002980),
                           blurRadius: 3, offset: Offset(2, 3))])),
                     SizedBox(height: compact ? 5 : 10),

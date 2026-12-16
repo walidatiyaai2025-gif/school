@@ -4,17 +4,21 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../data/app_store.dart';
 import 'notifications_service.dart';
 
 /// Privacy-minimal anonymous install registry. Never sends name, grade, subjects,
-/// file names, PDF pages, image bytes or exact location. Opt-in adults only.
-/// No telemetry request at all unless the toggle is enabled.
+/// file names, PDF pages, image bytes or exact location. Analytics is adult-only.
+/// Service notifications require their own explicit consent and OS permission.
 class TelemetryService {
   static const api = String.fromEnvironment('SCHOOLPDF_API_BASE',
       defaultValue: 'https://sclpdf.50sols.com/api');
-  static const version = '1.1.5';
+  static Future<String> appVersion() async => (await PackageInfo.fromPlatform()).version;
   static bool _sending = false;
+  static bool allowsAnalytics(String age, bool consent) => age == 'adult' && consent;
+  static bool allowsPush({required bool osPermission, required bool connected,
+      required bool serviceUpdates}) => osPermission && connected && serviceUpdates;
   static const secure = FlutterSecureStorage();
 
   static String _uuid() {
@@ -48,34 +52,46 @@ class TelemetryService {
   static Future<void> sync(AppStore store, NotificationService notices) async {
     if (_sending) return;
     final pending=await SharedPreferences.getInstance();
-    if(pending.getBool('schoolpdf_pending_delete')==true){await unregister();}
-    // Do not register minors or unknown age groups. Consent is never inferred
-    // from agreeing to push notifications.
-    if (!store.settings.analyticsConsent || store.settings.ageGroup != 'adult') return;
+    if (pending.getBool('schoolpdf_pending_delete') == true) {
+      if (!await unregister()) return;
+    }
+    if (!store.settings.ready) return;
     _sending = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       String? id = prefs.getString('schoolpdf_install_id');
       String? key = await secure.read(key:'schoolpdf_device_key');
-      final canPush = notices.permissionGranted && notices.pushConnected &&
-          store.settings.notifyUpdates;
+      final analytics = allowsAnalytics(store.settings.ageGroup,
+          store.settings.analyticsConsent);
+      final wantsPush = allowsPush(
+        osPermission: notices.permissionGranted,
+        connected: notices.pushConnected,
+        serviceUpdates: store.settings.notifyUpdates &&
+            store.settings.serviceUpdatesConsent,
+      );
       String? token;
-      if (canPush) {
+      if (wantsPush) {
         try {token = await notices.getPushToken();}catch (_) {}
       }
+      final canPush = wantsPush && token != null && token.isNotEmpty;
+      if (!analytics && !canPush) {
+        if (id != null && key != null) await unregister();
+        return;
+      }
       final fields = <String,dynamic>{
-        'app_version': version,
+        'app_version': await appVersion(),
         'locale': store.settings.english ? 'en' : 'ar',
+        'analytics_consent': analytics,
+        'adult_confirmed': analytics,
         'notifications_enabled': notices.permissionGranted,
-        'push_opt_in': canPush && token != null,
-        if (canPush && token != null) 'fcm_token':token,
+        'push_opt_in': canPush,
+        if (canPush) 'fcm_token':token,
       };
       if (id == null || key == null) {
         id = _uuid();
         final result = await _request('/v1/device/register','POST', {
           ...fields, 'installation_id':id,
           'platform':Platform.isIOS?'ios':'android',
-          'analytics_consent':true,'adult_confirmed':true,
         });
         if(result != null && result['device_key'] is String) {
           key = result['device_key'] as String;
@@ -85,7 +101,7 @@ class TelemetryService {
       } else {
         await _request('/v1/device/heartbeat','POST',fields,id:id,key:key);
       }
-    } catch (e) {debugPrint('Optional telemetry unavailable: ${e.runtimeType}');}
+    } catch (e) {debugPrint('Optional device sync unavailable: ${e.runtimeType}');}
     finally {_sending = false;}
   }
 

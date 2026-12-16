@@ -23,6 +23,7 @@
   "Age group": "Altersgruppe",
   "Age group (for privacy and safe ads)": "Altersgruppe (für Datenschutz und sichere Werbung)",
   "All": "Alle",
+  "Allow Meta app install measurement": "Messung von App-Installationen durch Meta erlauben",
   "Allow anonymous device analytics": "Erlauben Sie anonyme Geräteanalysen",
   "Always free • Rewards based on your best result": "Immer kostenlos • Prämien basierend auf Ihrem besten Ergebnis",
   "An extra copy in Download/SchoolPDF is accessible to other apps and may remain after uninstall.": "Eine zusätzliche Kopie in Download/SchoolPDF kann von anderen Apps geöffnet werden und nach der Deinstallation erhalten bleiben.",
@@ -166,6 +167,7 @@
   "Math Match": "Mathe-Match",
   "Math puzzles": "Mathe-Rätsel",
   "Mathematics": "Mathematik",
+  "Meta app install measurement": "Messung von App-Installationen durch Meta",
   "Middle school": "Mittelstufe",
   "Mistakes: ": "Fehler:",
   "Most recently opened folder": "Most recently opened folder",
@@ -199,7 +201,9 @@
   "Open original document": "Originaldokument öffnen",
   "Opening ad...": "Eröffnungsanzeige...",
   "Opt in to watch an ad for: ": "Opt in to watch an ad for: ",
+  "Optional adult consent; technical attribution data, no files or homework.": "Optionale Einwilligung für Erwachsene; technische Zuordnungsdaten, keine Dateien oder Hausaufgaben.",
   "Optional rewarded ad": "Optional rewarded ad",
+  "Optional: Meta may receive technical installation and ad attribution data. No names, homework or PDFs are sent by School PDF.": "Optional: Meta kann technische Installations- und Anzeigenzuordnungsdaten erhalten. School PDF sendet keine Namen, Hausaufgaben oder PDFs.",
   "Optional: device platform, version and approximate country; never your name or files.": "Optional: Geräteplattform, Version und ungefähres Land; niemals Ihr Name oder Ihre Dateien.",
   "Original": "Original",
   "Other": "Sonstiges",
@@ -336,5 +340,8 @@
   "s": "S",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "Prefer not to say": "Keine Angabe",
+  "Complete your name and class": "Name und Klasse eingeben",
+  "Age group (optional for privacy)": "Altersgruppe (aus Datenschutzgründen optional)"
 }

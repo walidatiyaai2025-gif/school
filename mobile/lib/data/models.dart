@@ -74,8 +74,12 @@ class StudentSettings {
   bool notifyReady = true;
   bool notifyReminders = false;
   bool notifyUpdates = true;
+  // Separate, affirmative opt-in to server-delivered service announcements.
+  // Existing profiles never inherit consent from a previous OS permission.
+  bool serviceUpdatesConsent = false;
   String reminderTime = '18:00';
   bool introDone = false;
+  bool metaAdsConsent = false; // Separate, adult-only, defaults off.
   bool analyticsConsent = false; // Adult opt-in only; off by default
   List<String> customSubjects = [];
 
@@ -88,6 +92,8 @@ class StudentSettings {
     'pdfQuality':pdfQuality,'notifyReady':notifyReady,
     'notifyReminders':notifyReminders,'notifyUpdates':notifyUpdates,
     'reminderTime':reminderTime,'introDone':introDone,'analyticsConsent':analyticsConsent,
+    'serviceUpdatesConsent':serviceUpdatesConsent,
+    'metaAdsConsent':ageGroup=='adult' && metaAdsConsent,
     'customSubjects':customSubjects,
   };
   factory StudentSettings.fromJson(Map<String,dynamic> j) {
@@ -106,9 +112,11 @@ class StudentSettings {
     x.notifyReady = (j['notifyReady'] as bool?)??true;
     x.notifyReminders = (j['notifyReminders'] as bool?)??false;
     x.notifyUpdates = (j['notifyUpdates'] as bool?)??true;
+    x.serviceUpdatesConsent = (j['serviceUpdatesConsent'] as bool?)??false;
     x.reminderTime = (j['reminderTime'] as String?)??'18:00';
     x.introDone = (j['introDone'] as bool?)??false;
     x.analyticsConsent = (j['analyticsConsent'] as bool?)??false;
+    x.metaAdsConsent = x.ageGroup=='adult' && j['metaAdsConsent']==true;
     x.customSubjects = ((j['customSubjects'] as List?)??[]).cast<String>();
     return x;
   }

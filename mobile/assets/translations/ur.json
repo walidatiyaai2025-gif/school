@@ -23,6 +23,7 @@
   "Age group": "عمر کا گروپ",
   "Age group (for privacy and safe ads)": "عمر کا گروپ (رازداری اور محفوظ اشتہارات کے لیے)",
   "All": "تمام",
+  "Allow Meta app install measurement": "Meta کو ایپ کی تنصیب کی پیمائش کی اجازت دیں",
   "Allow anonymous device analytics": "گمنام ڈیوائس کے تجزیات کی اجازت دیں۔",
   "Always free • Rewards based on your best result": "ہمیشہ مفت • آپ کے بہترین نتائج کی بنیاد پر انعامات",
   "An extra copy in Download/SchoolPDF is accessible to other apps and may remain after uninstall.": "Download/SchoolPDF میں اضافی کاپی دوسری ایپس کو دستیاب ہو سکتی ہے اور ایپ ہٹانے کے بعد بھی رہ سکتی ہے۔",
@@ -166,6 +167,7 @@
   "Math Match": "ریاضی کا میچ",
   "Math puzzles": "ریاضی کی پہیلیاں",
   "Mathematics": "ریاضی",
+  "Meta app install measurement": "Meta ایپ کی تنصیب کی پیمائش",
   "Middle school": "مڈل اسکول",
   "Mistakes: ": "غلطیاں:",
   "Most recently opened folder": "Most recently opened folder",
@@ -199,7 +201,9 @@
   "Open original document": "اصل دستاویز کھولیں۔",
   "Opening ad...": "اشتہار کھول رہا ہے...",
   "Opt in to watch an ad for: ": "Opt in to watch an ad for: ",
+  "Optional adult consent; technical attribution data, no files or homework.": "بالغ افراد کی اختیاری رضامندی؛ تکنیکی انتساب کا ڈیٹا، کوئی فائل یا ہوم ورک نہیں۔",
   "Optional rewarded ad": "Optional rewarded ad",
+  "Optional: Meta may receive technical installation and ad attribution data. No names, homework or PDFs are sent by School PDF.": "اختیاری: Meta تنصیب اور اشتہار سے منسوب کرنے کا تکنیکی ڈیٹا وصول کر سکتا ہے۔ School PDF نام، ہوم ورک یا PDF نہیں بھیجتا۔",
   "Optional: device platform, version and approximate country; never your name or files.": "اختیاری: ڈیوائس پلیٹ فارم، ورژن اور تخمینی ملک؛ کبھی آپ کا نام یا فائلیں.",
   "Original": "اصل",
   "Other": "دیگر",
@@ -336,5 +340,8 @@
   "s": "s",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "Prefer not to say": "بتانا نہیں چاہتا",
+  "Complete your name and class": "اپنا نام اور کلاس مکمل کریں",
+  "Age group (optional for privacy)": "عمر کا گروپ (رازداری کے لیے اختیاری)"
 }

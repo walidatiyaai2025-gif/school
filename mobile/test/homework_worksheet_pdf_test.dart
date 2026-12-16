@@ -32,4 +32,12 @@ void main() {
     expect(english!.length,greaterThan(1200));
     expect(ascii.decode(english.take(5).toList()),'%PDF-');
   });
+  testWidgets('Achievement PDF exports a multilingual report with pagination',(tester) async {
+    final bytes=await tester.runAsync(()=>HomeworkWorksheetPdf.generate(
+      {'title':'تحصيلي الدراسي'},english:false,rightToLeft:true,
+      heading:'تقرير التحصيل',reportLines:List.generate(100,(i)=>'موضوع ${i+1} — 75%')));
+    expect(bytes,isNotNull);
+    expect(ascii.decode(bytes!.take(5).toList()),'%PDF-');
+    expect(bytes.length,greaterThan(1200));
+  });
 }

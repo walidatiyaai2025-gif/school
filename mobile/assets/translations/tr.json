@@ -23,6 +23,7 @@
   "Age group": "Yaş grubu",
   "Age group (for privacy and safe ads)": "Yaş grubu (gizlilik ve güvenli reklamlar için)",
   "All": "Tüm",
+  "Allow Meta app install measurement": "Meta uygulama yükleme ölçümüne izin ver",
   "Allow anonymous device analytics": "Anonim cihaz analizlerine izin ver",
   "Always free • Rewards based on your best result": "Her zaman ücretsiz • En iyi sonuca göre ödüller",
   "An extra copy in Download/SchoolPDF is accessible to other apps and may remain after uninstall.": "Download/SchoolPDF içindeki ek kopyaya başka uygulamalar erişebilir ve uygulama kaldırılsa bile kalabilir.",
@@ -166,6 +167,7 @@
   "Math Match": "Matematik Maçı",
   "Math puzzles": "Matematik bulmacaları",
   "Mathematics": "Matematik",
+  "Meta app install measurement": "Meta uygulama yükleme ölçümü",
   "Middle school": "Ortaokul",
   "Mistakes: ": "Hatalar:",
   "Most recently opened folder": "Most recently opened folder",
@@ -199,7 +201,9 @@
   "Open original document": "Orijinal belgeyi aç",
   "Opening ad...": "Reklam açılıyor...",
   "Opt in to watch an ad for: ": "Opt in to watch an ad for: ",
+  "Optional adult consent; technical attribution data, no files or homework.": "Yetişkinler için isteğe bağlı onay; teknik ilişkilendirme verileri, dosya veya ödev yok.",
   "Optional rewarded ad": "Optional rewarded ad",
+  "Optional: Meta may receive technical installation and ad attribution data. No names, homework or PDFs are sent by School PDF.": "İsteğe bağlı: Meta teknik yükleme ve reklam ilişkilendirme verileri alabilir. School PDF ad, ödev veya PDF göndermez.",
   "Optional: device platform, version and approximate country; never your name or files.": "İsteğe bağlı: cihaz platformu, sürümü ve yaklaşık ülke; asla adınız veya dosyalarınız.",
   "Original": "Orijinal",
   "Other": "Diğer",
@@ -336,5 +340,8 @@
   "s": "S",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "Prefer not to say": "Belirtmek istemiyorum",
+  "Complete your name and class": "Adınızı ve sınıfınızı girin",
+  "Age group (optional for privacy)": "Yaş grubu (gizlilik için isteğe bağlı)"
 }
