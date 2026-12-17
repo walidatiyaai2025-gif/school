@@ -23,7 +23,7 @@ final class MarketingController
             .'xmlns:xhtml="http://www.w3.org/1999/xhtml" '
             .'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
         // Only public indexable pages belong here. No admin, draft, setup, or API routes.
-        foreach (['/', '/privacy', '/terms', '/support', '/data-deletion'] as $path) {
+        foreach (['/', '/privacy', '/terms', '/support', '/data-deletion', '/ar/images-to-pdf', '/en/images-to-pdf'] as $path) {
             $xml .= '<url><loc>'.$safe(url($path)).'</loc></url>';
         }
         $locales = array_keys(MarketingPages::locales());
