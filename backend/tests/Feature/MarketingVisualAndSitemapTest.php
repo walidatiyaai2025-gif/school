@@ -40,7 +40,7 @@ final class MarketingVisualAndSitemapTest extends TestCase
         $this->get('/marketing-illustrations/secrets.svg')->assertNotFound();
     }
 
-    public function test_sitemap_contains_only_103_public_canonical_urls_and_all_14_hreflang_alternates(): void
+    public function test_sitemap_contains_only_105_public_canonical_urls_and_all_14_hreflang_alternates(): void
     {
         $response = $this->get('/sitemap.xml')->assertOk()
             ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
@@ -49,12 +49,14 @@ final class MarketingVisualAndSitemapTest extends TestCase
             ->assertSee('hreflang="es-419"', false)
             ->assertSee('<image:image>', false);
         $xml = $response->getContent();
-        $this->assertSame(103, substr_count($xml, '<url>'));
+        $this->assertSame(105, substr_count($xml, '<url>'));
         $this->assertStringNotContainsString('/admin/', $xml);
         $this->assertStringNotContainsString('/install', $xml);
         $this->assertStringNotContainsString('/preview', $xml);
         $this->assertStringNotContainsString('/api/', $xml);
         $this->assertStringContainsString('/ar/image-to-pdf', $xml);
+        $this->assertStringContainsString('/ar/images-to-pdf', $xml);
+        $this->assertStringContainsString('/en/images-to-pdf', $xml);
         $this->assertStringContainsString('/fil/homework-to-pdf', $xml);
         $this->assertStringContainsString('/th/offline-pdf', $xml);
         $robots = file_get_contents(public_path('robots.txt'));
