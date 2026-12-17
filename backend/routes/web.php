@@ -9,6 +9,9 @@ use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\MarketingImageController;
 use App\Http\Controllers\Admin\MarketingController as AdminMarketingController;
 Route::get('/',fn()=>view('legal.home'));
+Route::get('/ads.txt',[\App\Http\Controllers\WebAdsController::class,'sellers'])->name('web.ads.sellers');
+Route::get('/{locale}/images-to-pdf',fn(string $locale)=>response()->view('tools.images-to-pdf',compact('locale'))->header('Referrer-Policy','no-referrer'))->where('locale','ar|en')->name('web.images-to-pdf');
+Route::redirect('/images-to-pdf','/en/images-to-pdf',301);
 Route::view('/privacy','legal.privacy')->name('privacy');
 Route::view('/terms','legal.terms');
 Route::view('/support','legal.support');
@@ -65,6 +68,7 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
   Route::get('ads',[AdsController::class,'index'])->name('ads');
   Route::post('ads',[AdsController::class,'save'])->name('ads.save');
   Route::post('ads/policy',[AdsController::class,'policy'])->middleware('throttle:5,1')->name('ads.policy');
+  Route::post('ads/web-verification',[\App\Http\Controllers\WebAdsController::class,'save'])->middleware('throttle:10,1,web-ads-verification')->name('ads.web-verification');
   Route::post('ads/sellers',[AdsController::class,'sellers'])->name('ads.sellers');
   Route::get('firebase',[FirebaseSettingsController::class,'index'])->name('firebase.index');
   Route::post('firebase',[FirebaseSettingsController::class,'save'])->middleware('throttle:3,1')->name('firebase.save');
