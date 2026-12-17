@@ -168,7 +168,7 @@ jobs:
               assert m['target_version']=='1.1.30' and m['supported_base_versions']==['1.1.29']
               assert m['git_sha']==os.environ['GITHUB_SHA']
               files=[x['path'] for x in m['files']]
-              assert '.env' not in files and 'public/app-ads.txt' not in files
+              assert '.env' not in files and 'public/app-ads.txt' not in files and 'public/ads.txt' not in files
               assert 'resources/views/legal/data-deletion.blade.php' in files
               assert 'vendor/autoload.php' in files and 'composer.lock' in files
               assert m['base_production_lock_sha256']==os.environ['SCHOOLPDF_BASE_LOCK_SHA']
