@@ -12,7 +12,8 @@
  ['المحتوى والتواصل','Content & communication',[
  ['admin.app-news.index','admin.app-news.*','◉','الأخبار','News'],
  ['admin.marketing','admin.marketing*','◎','التسويق','Marketing'],
- ['admin.ads','admin.ads*','◇','الإعلانات','Advertising'],
+ ['admin.ads','admin.ads','◇','إعلانات التطبيق AdMob','App ads · AdMob'],
+ ['admin.adsense','admin.adsense','▧','إعلانات الموقع AdSense','Website ads · AdSense'],
  ['admin.firebase.index','admin.firebase.*','⌁','Firebase','Firebase'],
  ]],
  ['النظام','System',[

@@ -6,6 +6,8 @@ on:
       - 'backend/public/landing/**'
       - 'backend/public/assets/schoolpdf/browser-pdf.js'
       - 'backend/resources/views/tools/**'
+      - 'backend/config/web_pdf*.php'
+      - 'backend/resources/views/marketing/partials/web-pdf-promo.blade.php'
       - 'setup/tests/browser_pdf_smoke.mjs'
       - 'backend/public/brand-icon.png'
       - 'backend/tests/Feature/LandingPageTest.php'

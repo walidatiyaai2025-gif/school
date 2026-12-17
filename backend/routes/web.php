@@ -10,7 +10,7 @@ use App\Http\Controllers\MarketingImageController;
 use App\Http\Controllers\Admin\MarketingController as AdminMarketingController;
 Route::get('/',fn()=>view('legal.home'));
 Route::get('/ads.txt',[\App\Http\Controllers\WebAdsController::class,'sellers'])->name('web.ads.sellers');
-Route::get('/{locale}/images-to-pdf',fn(string $locale)=>response()->view('tools.images-to-pdf',compact('locale'))->header('Referrer-Policy','no-referrer'))->where('locale','ar|en')->name('web.images-to-pdf');
+Route::get('/{locale}/images-to-pdf',fn(string $locale)=>response()->view('tools.images-to-pdf',compact('locale'))->header('Referrer-Policy','no-referrer'))->whereIn('locale',array_keys(\App\Services\MarketingPages::locales()))->name('web.images-to-pdf');
 Route::redirect('/images-to-pdf','/en/images-to-pdf',301);
 Route::view('/privacy','legal.privacy')->name('privacy');
 Route::view('/terms','legal.terms');
@@ -65,6 +65,7 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
   Route::post('marketing/media/upload',[AdminMarketingController::class,'upload'])->middleware('throttle:12,1')->name('marketing.media.upload');
   Route::post('marketing/publish',[AdminMarketingController::class,'publish'])->name('marketing.publish');
   Route::get('marketing/preview/{locale}/{slug}',[AdminMarketingController::class,'preview'])->name('marketing.preview');
+  Route::get('adsense',[\App\Http\Controllers\WebAdsController::class,'index'])->name('adsense');
   Route::get('ads',[AdsController::class,'index'])->name('ads');
   Route::post('ads',[AdsController::class,'save'])->name('ads.save');
   Route::post('ads/policy',[AdsController::class,'policy'])->middleware('throttle:5,1')->name('ads.policy');

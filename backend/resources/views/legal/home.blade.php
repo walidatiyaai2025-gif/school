@@ -200,6 +200,7 @@ function setLanguage(lang){
  translated.forEach(el=>{el.textContent=el.getAttribute(english?'data-i18n-en':'data-i18n-ar');});
  document.querySelectorAll('[data-placeholder-ar][data-placeholder-en]').forEach(el=>el.setAttribute('placeholder',el.getAttribute(english?'data-placeholder-en':'data-placeholder-ar')));
  buttons.forEach(el=>{const active=el.dataset.lang===lang;el.classList.toggle('active',active);el.setAttribute('aria-pressed',active?'true':'false')});
+ document.querySelectorAll('[data-web-pdf-link]').forEach(a=>{a.href=lang==='ar'?@json(route('web.images-to-pdf',['locale'=>'ar'])):@json(route('web.images-to-pdf',['locale'=>'en']));});
  document.querySelectorAll('[data-homework-auth]').forEach(a=>{const u=new URL(a.href,window.location.href);u.searchParams.set('lang',lang);a.href=u.toString();});
 }
  buttons.forEach(el=>el.addEventListener('click',()=>{
