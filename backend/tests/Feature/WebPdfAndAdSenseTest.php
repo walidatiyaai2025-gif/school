@@ -13,16 +13,42 @@ final class WebPdfAndAdSenseTest extends TestCase
 
     public function test_public_tool_is_indexable_and_has_no_upload_form_or_ad_script(): void
     {
-        foreach(['ar','en'] as $locale){
-            $this->get('/'.$locale.'/images-to-pdf')->assertOk()
-                ->assertSee('hreflang="'.$locale.'"',false)
+        $locales=config('marketing.locales');
+        $this->assertCount(14,$locales);
+        $this->assertSame(array_keys($locales),array_keys(config('web_pdf')));
+        $this->assertSame(array_keys($locales),array_keys(config('web_pdf_editor')));
+        foreach($locales as $locale=>$info){
+            $copy=config('web_pdf.'.$locale);
+            $editor=config('web_pdf_editor.'.$locale);
+            $this->assertSame(array_keys(config('web_pdf.en')),array_keys($copy));
+            $this->assertSame(array_keys(config('web_pdf_editor.en')),array_keys($editor));
+            foreach([...array_values($copy),...array_values($editor)] as $phrase){
+                $this->assertIsString($phrase);
+                $this->assertNotSame('',trim($phrase));
+            }
+            if($locale!=='en'){
+                $this->assertNotSame(config('web_pdf.en.heading'),$copy['heading']);
+                $this->assertNotSame(config('web_pdf_editor.en.rotate'),$editor['rotate']);
+            }
+            $uri='/'.$locale.'/images-to-pdf';
+            $response=$this->get($uri)->assertOk()
+                ->assertHeader('Referrer-Policy','no-referrer')
+                ->assertSee('lang="'.$locale.'" dir="'.$info['dir'].'"',false)
+                ->assertSee('rel="canonical" href="'.url($uri).'"',false)
+                ->assertSee($copy['heading'])
+                ->assertSee($copy['description'])
+                ->assertSee($copy['export'])
                 ->assertSee('assets/schoolpdf/browser-pdf.js',false)
                 ->assertDontSee('adsbygoogle.js',false)
                 ->assertDontSee('enctype="multipart/form-data"',false);
+            foreach(array_keys($locales) as $alternative){
+                $response->assertSee('hreflang="'.$alternative.'" href="'.url('/'.$alternative.'/images-to-pdf').'"',false);
+            }
+            $this->get('/'.$locale)->assertOk()->assertSee($uri)->assertSee($copy['cta']);
+            $this->get('/sitemap.xml')->assertOk()->assertSee('<loc>'.url($uri).'</loc>',false);
         }
         $this->get('/')->assertOk()->assertSee('/ar/images-to-pdf');
-        $this->get('/en')->assertOk()->assertSee('/en/images-to-pdf');
-        $this->get('/sitemap.xml')->assertOk()->assertSee('/ar/images-to-pdf')->assertSee('/en/images-to-pdf');
+        $this->get('/xx/images-to-pdf')->assertNotFound();
         $this->get('/images-to-pdf')->assertRedirect('/en/images-to-pdf');
     }
 
