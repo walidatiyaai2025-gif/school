@@ -7,5 +7,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['installed'=>\App\Http\Middleware\RequireInstalled::class, 'admin'=>\App\Http\Middleware\AdminOnly::class, 'teacher'=>\App\Http\Middleware\TeacherOnly::class]);
     })
-    ->withExceptions(function (Exceptions $exceptions): void {})
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, \Illuminate\Http\Request $request) {
+            if ($request->expectsJson() || !$request->routeIs('admin.practice.import.preview','admin.practice.import.confirm')) return null;
+            $seconds=max(1,(int)($e->getHeaders()['Retry-After']??60));
+            $resume=$request->routeIs('admin.practice.import.confirm')?'admin.practice.import.review':'admin.practice.index';
+            return response()->view('admin.public-practice-import-throttled',compact('seconds','resume'),429,$e->getHeaders());
+        });
+    })
     ->create();
