@@ -124,6 +124,7 @@ html[dir="rtl"] .marketing-benefits .feature{text-align:right}
 }
 @include('marketing.partials.homework-promo-css')
 </style>
+@include('marketing.partials.adsense-verification')
 </head>
 <body>
 <header class="site-nav"><div class="wrap nav-inner">
@@ -176,6 +177,7 @@ html[dir="rtl"] .marketing-benefits .feature{text-align:right}
 </div></section>
 
 @if($slug === 'home')
+@include('marketing.partials.web-pdf-promo', ['toolLocale' => $locale])
 @include('marketing.partials.homework-promo', ['homeworkLocale' => $locale])
 @endif
 
