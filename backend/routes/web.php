@@ -34,6 +34,7 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
    Route::post('questions/{question}/resolve-reports',[$c,'resolveQuestionReports'])->whereNumber('question')->middleware('throttle:30,1,practice-resolve-reports')->name('resolve-reports');
    Route::post('questions/{question}/publish',[$c,'publishQuestion'])->whereNumber('question')->name('publish-question');
    Route::get('students',[$c,'students'])->name('students');
+   Route::get('content', [\App\Http\Controllers\Admin\PublicPracticeContentController::class,'index'])->name('content');
    Route::get('reports',[\App\Http\Controllers\Admin\PublicPracticeReportController::class,'index'])->name('reports');
    Route::get('reports/export',[\App\Http\Controllers\Admin\PublicPracticeReportController::class,'export'])->middleware('throttle:10,1,practice-admin-reports-export')->name('reports.export');
    Route::get('students/{student}',[$c,'student'])->whereNumber('student')->name('student');
