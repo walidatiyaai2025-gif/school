@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const ar = document.body.dataset.locale === 'ar';
 const t = (a,b) => ar ? a : b;
 const pages = [];
-let busy = false, drag = -1;
+let busy = false, drag = -1, previewQueue = Promise.resolve();
 const status = message => { $('status').textContent = message; };
 const limit = 20;
 function state(value) {
@@ -60,8 +60,10 @@ function edited(img,p,max) {
   }
   return c;
 }
-async function refresh(p,img) {
+function refresh(p,img) {
   const revision=++p.revision;
+  previewQueue=previewQueue.catch(()=>{}).then(async()=>{
+  if(revision!==p.revision||!pages.includes(p)||!img.isConnected)return;
   try {
     const source=await decode(p.blob);
     try {
@@ -72,6 +74,7 @@ async function refresh(p,img) {
       p.thumb=URL.createObjectURL(b);img.src=p.thumb;
     } finally { if(source.close)source.close(); }
   } catch(_) { if(revision===p.revision)status(t('تعذر عرض صورة.','Could not preview an image.')); }
+  });
 }
 function move(from,to) {
   if(busy||from===to||from<0||to<0||from>=pages.length||to>=pages.length)return;
@@ -100,8 +103,8 @@ function render() {
       l.append(label,input);input.addEventListener('change',()=>{p[key]=Number(input.value);refresh(p,image);});card.append(l);
     }
     const l=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=p.gray;l.append(t('أبيض وأسود','Grayscale'),check);check.addEventListener('change',()=>{p.gray=check.checked;refresh(p,image);});card.append(l);
-    card.append(button(t('إعادة الأصل','Reset edits'),()=>{Object.assign(p,{rotation:0,cropX:0,cropY:0,brightness:100,contrast:100,gray:false});render();}));
-    root.append(card);refresh(p,image);
+    card.append(button(t('إعادة الأصل','Reset edits'),()=>{Object.assign(p,{rotation:0,cropX:0,cropY:0,brightness:100,contrast:100,gray:false});if(p.thumb){URL.revokeObjectURL(p.thumb);p.thumb=null;}render();}));
+    root.append(card);if(!p.thumb)refresh(p,image);
   });
   $('export').disabled=busy||!pages.length;$('clear').disabled=busy||!pages.length;
   status(pages.length+' / '+limit+' '+t('صفحة','pages'));
