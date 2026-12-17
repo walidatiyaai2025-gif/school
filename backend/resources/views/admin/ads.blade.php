@@ -6,14 +6,7 @@
 <p>Official domain <code>sclpdf.50sols.com</code> · <a href="{{ url('/app-ads.txt') }}">app-ads.txt</a> · <a href="{{ url('/privacy') }}">Privacy</a></p>
 @if(session('ok'))<div class="ok">{{ session('ok') }}</div>@endif
 @if($errors->any())<div class="error">{{ $errors->first() }}</div>@endif
-<div class="card"><h2>Google AdSense — Website verification / التحقق من الموقع</h2>
-<p>Web verification only. No ads are served on the editor, student portal or private pages. AdMob settings remain independent.</p>
-<form method="post" action="{{ route('admin.ads.web-verification') }}">@csrf
-<label for="web-publisher">AdSense Publisher ID</label><input id="web-publisher" name="publisher" placeholder="ca-pub-0000000000000000" pattern="ca-pub-[0-9]{16}" value="{{ \App\Http\Controllers\WebAdsController::publisher() }}">
-<button>Save verification / حفظ التحقق</button></form>
-<p><a href="{{ url('/ads.txt') }}">Web ads.txt</a> · <a href="https://support.google.com/adsense/answer/7584263">Google site review</a> · <a href="https://support.google.com/adsense/answer/13554116">Certified CMP</a></p>
-<p>Before enabling web ads: obtain site approval, configure certified consent management where required, review child-directed treatment and restrict ads to eligible public content. Do not place ads next to file or download controls.</p>
-</div>
+<div class="card"><a class="btn btn-outline-primary" href="{{ route('admin.adsense') }}" data-v4-ar="إعدادات إعلانات الموقع Google AdSense" data-v4-en="Website Google AdSense settings">إعدادات إعلانات الموقع Google AdSense</a></div>
 <div data-admin-tabs="ads"><div class="card" data-admin-panel="policy" data-tab-ar="سياسة الإعلانات" data-tab-en="Ad policy">
   <h2>Families Advertising Readiness / مراجعة سياسة إعلانات الأطفال</h2>
   <p>الحالة الحالية: <strong>{{ $emergencyStop ? 'EMERGENCY STOP' : ($approval ? 'Approved by Super Admin' : 'Disabled — awaiting approval') }}</strong></p>
