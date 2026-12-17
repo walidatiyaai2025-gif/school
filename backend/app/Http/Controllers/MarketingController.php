@@ -26,6 +26,13 @@ final class MarketingController
         foreach (['/', '/privacy', '/terms', '/support', '/data-deletion'] as $path) {
             $xml .= '<url><loc>'.$safe(url($path)).'</loc></url>';
         }
+        foreach (['ar','en'] as $language) {
+            $xml .= '<url><loc>'.$safe(url('/'.$language.'/images-to-pdf')).'</loc>';
+            foreach (['ar','en','x-default'] as $alternative) {
+                $xml .= '<xhtml:link rel="alternate" hreflang="'.$alternative.'" href="'.$safe(url('/'.($alternative==='x-default'?'en':$alternative).'/images-to-pdf')).'"/>';
+            }
+            $xml .= '</url>';
+        }
         $locales = array_keys(MarketingPages::locales());
         foreach (MarketingPages::slugs() as $slug) {
             foreach ($locales as $locale) {

@@ -70,7 +70,9 @@ final class PublicPracticeAdminController
         $reportReasons=DB::table('public_practice_question_reports')->whereNull('resolved_at')
             ->whereIn('question_id',$questions->getCollection()->pluck('id'))
             ->select('question_id','reason')->selectRaw('COUNT(*) as total')->groupBy('question_id','reason')->get()->groupBy('question_id');
-        return view('admin.public-practice',compact('settings','topics','questions','options','topicChoices','likedQuestions','totalLikes','reportedQuestions','reportReasons'));
+        $bankTotals=DB::table('public_practice_questions as q')->join('public_practice_topics as t','t.id','=','q.topic_id')->selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN q.published = 1 AND t.published = 1 THEN 1 ELSE 0 END),0) as live')->first();
+        $topicTotal=DB::table('public_practice_topics')->count();
+        return view('admin.public-practice',compact('bankTotals','topicTotal','settings','topics','questions','options','topicChoices','likedQuestions','totalLikes','reportedQuestions','reportReasons'));
     }
     public function resolveQuestionReports(Request $r,int $question)
     {

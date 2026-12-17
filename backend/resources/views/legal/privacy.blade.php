@@ -3,6 +3,7 @@
 <h1>سياسة خصوصية School PDF | Privacy Policy</h1>
 <p class="muted">آخر تحديث: 16 ديسمبر 2026 / Last updated: 16 December 2026</p>
 <p>التطبيق: <strong>School PDF</strong> · التواصل بشأن الخصوصية: <a href="mailto:{{ config('schoolpdf.support_email') }}">{{ config('schoolpdf.support_email') }}</a></p>
+<h2>محرر PDF في المتصفح / Browser PDF editor</h2><p>تُعالج الصور وأسماء الملفات وملف PDF محلياً في متصفحك ولا يرسلها المحرر إلى خادمنا. قد تسجل الاستضافة طلبات صفحات الموقع العادية لأغراض التشغيل والأمان. لا يتطلب المحرر حساباً أو موافقة على إعلانات. لا يحمّل المحرر أي شيفرة إعلانية أو أدوات تتبع.</p><p>The browser PDF editor processes images, filenames and the generated PDF locally. Ordinary website requests may be logged for security and operation. No account or ad consent is required to use the editor, and it does not load advertising or tracking scripts.</p>
 <h2>البيانات التي تبقى على الهاتف</h2>
 <p>اسم الطالب، الصف، المستوى، المواد، الصور المختارة، المستندات وملفات PDF المنشأة محفوظة محليًا على الجهاز. لا تُرفع صور الواجبات أو مستندات PDF إلى خادم School PDF لإنشاء PDF. عند اختيار التصدير أو المشاركة قد تُرسل نسخة إلى التطبيق أو الخدمة التي يختارها المستخدم وتخضع لسياساتها.</p>
 <h2>السجلات الاختيارية والإشعارات</h2>

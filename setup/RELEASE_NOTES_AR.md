@@ -1,3 +1,11 @@
+# Dashboard 1.1.30 / Android unchanged (1.1.19 build 28)
+
+- إصلاح حدود استيراد Excel بفصل المعاينة والتأكيد، دون تعطيل التحقق من التكرار.
+- بطاقات أعداد بنك الأسئلة وتقارير توزيع المحتوى حسب المنهج والنشر.
+- محرر PDF محلي مجاني حتى 20 صفحة بالعربية والإنجليزية، مع الترتيب والتدوير والقص وضبط الصورة دون رفع الملفات.
+- تحسين صفحات التسويق والفهرسة، وإعداد تحقق AdSense وads.txt مستقل عن AdMob؛ لا طلبات إعلانية للويب حتى اعتماد سياسة الخصوصية وموافقة Google.
+- Signed web update baseline: verified 1.1.29. Exact-HEAD fresh install, real update, security and recovery gates required. No change to mobile version.
+
 # Dashboard 1.1.29 / Android 1.1.18 (build 27)
 
 - Canonical bilingual Kuwait curriculum labels and safe existing-topic migration; repair published-question visibility for the affected Grade 7 catalog without publishing draft questions.

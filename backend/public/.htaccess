@@ -1,5 +1,6 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteRule ^ads\.txt$ index.php [L]
     RewriteRule ^install/?$ install.php [L,QSA]
     RewriteRule ^install\.php$ - [L]
     RewriteCond %{REQUEST_FILENAME} !-d

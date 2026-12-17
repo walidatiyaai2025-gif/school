@@ -38,6 +38,7 @@ def run_real_update_smoke(app: Path, env: dict, php: str) -> None:
         assert manifest["supported_base_versions"] == [current]
         assert manifest["git_sha"] == os.environ["GITHUB_SHA"]
         assert "public/app-ads.txt" not in [f["path"] for f in manifest["files"]]
+        assert "public/ads.txt" not in [f["path"] for f in manifest["files"]]
         assert not any("storage/" in f["path"] or f["path"] == ".env" for f in manifest["files"])
         assert "resources/views/legal/data-deletion.blade.php" in [f["path"] for f in manifest["files"]]
         assert "vendor/autoload.php" in [f["path"] for f in manifest["files"]]
@@ -70,6 +71,9 @@ def run_real_update_smoke(app: Path, env: dict, php: str) -> None:
     original_ads = b"google.com, pub-ci-live-edited, DIRECT, ci-fixture\n"
     ads_file = app / "public/app-ads.txt"
     ads_file.write_bytes(original_ads)
+    web_ads_file=app / "public/ads.txt"
+    original_web_ads=b"google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n"
+    web_ads_file.write_bytes(original_web_ads)
 
     def run_php(source: str, package: Path) -> subprocess.CompletedProcess:
         base = (
@@ -166,6 +170,7 @@ echo "REAL_ZIP_UPGRADE_OK";''', archive)
     assert (app / ".env").read_bytes() == installed_env, ".env changed"
     assert upload.read_bytes() == b"keep original file bytes across release upgrade\n", "upload changed"
     assert ads_file.read_bytes() == original_ads, "live app-ads.txt overwritten"
+    assert web_ads_file.read_bytes() == original_web_ads, "live web ads.txt overwritten"
     assert json.loads((app / "storage/app/private/install.lock").read_text())["version"] == target
     assert (app / "resources/views/legal/data-deletion.blade.php").is_file()
     assert (app / "app/Models/AdApproval.php").is_file(), "new ad policy model missing"

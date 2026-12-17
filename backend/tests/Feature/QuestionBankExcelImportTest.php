@@ -258,4 +258,21 @@ class QuestionBankExcelImportTest extends TestCase {
         $this->assertDatabaseCount('homework_bank_questions',2);
     }
 
+
+    public function test_sequential_public_imports_do_not_share_the_login_or_preview_rate_limit(): void {
+        $admin=$this->teacher('bulk-import@example.test');
+        $admin->update(['role'=>'super_admin']);
+        $this->actingAs($admin);
+        for($i=0;$i<7;$i++){
+            $row=array_merge(['Kuwait','IGCSE','7','1','Science','Chemistry'],$this->goodRows()[0]);
+            $row[9]='Distinct import question number '.$i;
+            $this->post('/admin/practice/import/preview',['file'=>$this->workbook([$row],false,true)])->assertRedirect('/admin/practice/import/review');
+            $this->post('/admin/practice/import/confirm')->assertRedirect('/admin/practice');
+        }
+        $this->assertDatabaseCount('public_practice_questions',7);
+        $this->assertDatabaseCount('public_practice_topics',1);
+        $this->get('/admin/practice/content?country=Kuwait&group=subject')
+            ->assertOk()->assertViewHas('summary',fn($s)=>(int)$s->total===7&&(int)$s->live===0);
+        $this->get('/admin/practice')->assertOk()->assertViewHas('bankTotals',fn($s)=>(int)$s->total===7);
+    }
 }

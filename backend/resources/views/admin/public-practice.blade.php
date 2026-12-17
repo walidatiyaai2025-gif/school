@@ -4,6 +4,11 @@
 @if($errors->any())<p class="error">{{ $errors->first() }}</p>@endif
 <div data-admin-tabs="practice" data-default-panel="questions">
 <div class="card" data-admin-panel="questions" data-tab-ar="بنك الأسئلة" data-tab-en="Question bank"><h2><span data-v4-ar="بنك الأسئلة" data-v4-en="Question bank">بنك الأسئلة</span></h2>
+<div class="d-flex flex-wrap gap-3 mb-3">
+@foreach(['إجمالي الأسئلة / Total questions'=>$bankTotals->total,'متاح للطالب / Live'=>$bankTotals->live,'غير متاح / Not live'=>$bankTotals->total-$bankTotals->live,'إجمالي الموضوعات / Topics'=>$topicTotal,'نتائج الفلتر / Matching'=>$questions->total()] as $label=>$value)
+<div class="border rounded p-3 flex-fill"><div>{{ $label }}</div><strong style="font-size:1.7rem">{{ number_format($value) }}</strong></div>
+@endforeach
+<a class="btn" href="{{ route('admin.practice.content') }}" data-v4-ar="رسوم وتقارير المحتوى" data-v4-en="Content analytics">رسوم وتقارير المحتوى</a></div>
 <div class="d-flex flex-wrap gap-3 mb-3" aria-label="Question feedback">
 <div class="border rounded p-2"><span data-v4-ar="الأسئلة الحاصلة على إعجاب" data-v4-en="Liked questions">الأسئلة الحاصلة على إعجاب</span>: <strong class="text-success">{{ number_format($likedQuestions) }}</strong></div>
 <div class="border rounded p-2"><span data-v4-ar="إجمالي الإعجابات" data-v4-en="Total likes">إجمالي الإعجابات</span>: <strong>{{ number_format($totalLikes) }}</strong></div>
