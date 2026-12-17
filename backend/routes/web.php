@@ -65,6 +65,7 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
   Route::post('marketing/media/upload',[AdminMarketingController::class,'upload'])->middleware('throttle:12,1')->name('marketing.media.upload');
   Route::post('marketing/publish',[AdminMarketingController::class,'publish'])->name('marketing.publish');
   Route::get('marketing/preview/{locale}/{slug}',[AdminMarketingController::class,'preview'])->name('marketing.preview');
+  Route::get('adsense',[\App\Http\Controllers\WebAdsController::class,'index'])->name('adsense');
   Route::get('ads',[AdsController::class,'index'])->name('ads');
   Route::post('ads',[AdsController::class,'save'])->name('ads.save');
   Route::post('ads/policy',[AdsController::class,'policy'])->middleware('throttle:5,1')->name('ads.policy');
