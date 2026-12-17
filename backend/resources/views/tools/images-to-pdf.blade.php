@@ -7,6 +7,7 @@ $locales=\App\Services\MarketingPages::locales();
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ $copy['heading'] }} | School PDF</title>
 <meta name="description" content="{{ $copy['description'] }}">
+@include('marketing.partials.adsense-verification')
 <link rel="canonical" href="{{ url('/'.$locale.'/images-to-pdf') }}">
 @foreach($locales as $code=>$entry)<link rel="alternate" hreflang="{{ $code }}" href="{{ route('web.images-to-pdf',['locale'=>$code]) }}">@endforeach
 <link rel="alternate" hreflang="x-default" href="{{ url('/en/images-to-pdf') }}">
