@@ -34,4 +34,4 @@ $locales=\App\Services\MarketingPages::locales();
 <h2>{{ $copy['faq'] }}</h2><h3>{{ $copy['uploadq'] }}</h3><p>{{ $copy['uploada'] }}</p><h3>{{ $copy['freeq'] }}</h3><p>{{ $copy['freea'] }}</p><h3>{{ $copy['appq'] }}</h3><p>{{ $copy['appa'] }}</p></article>
 </main><footer><a href="{{ url('/privacy') }}">{{ $copy['privacy'] }}</a><a href="{{ url('/terms') }}">{{ $copy['terms'] }}</a><a href="{{ url('/support') }}">{{ $copy['support'] }}</a><a href="{{ url('/'.$locale) }}">{{ $copy['home'] }}</a></footer>
 <script id="pdf-editor-copy" type="application/json">@json(config('web_pdf_editor.'.$locale))</script>
-<script src="{{ asset('assets/schoolpdf/browser-pdf.js') }}" defer></script></body></html>
+<script src="{{ asset('assets/schoolpdf/browser-pdf.js') }}?v={{ filemtime(public_path('assets/schoolpdf/browser-pdf.js')) }}" defer></script></body></html>
