@@ -4,6 +4,9 @@ on:
     paths:
       - 'backend/resources/views/legal/home.blade.php'
       - 'backend/public/landing/**'
+      - 'backend/public/js/browser-pdf.js'
+      - 'backend/resources/views/tools/**'
+      - 'setup/tests/browser_pdf_smoke.mjs'
       - 'backend/public/brand-icon.png'
       - 'backend/tests/Feature/LandingPageTest.php'
       - '.github/workflows/landing-visual.yml'
@@ -28,6 +31,9 @@ jobs:
           cp .env.example .env
           composer install --prefer-dist --no-progress --no-interaction
           php artisan key:generate --force
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Landing feature tests
         working-directory: backend
         run: ./vendor/bin/phpunit --filter=LandingPageTest
@@ -63,6 +69,7 @@ jobs:
           else
             echo 'Chromium-family browser unavailable'; exit 1
           fi
+          node setup/tests/browser_pdf_smoke.mjs "$CHROME" http://127.0.0.1:8765/en/images-to-pdf
           "$CHROME" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --disable-dev-shm-usage --force-device-scale-factor=1 --screenshot="$PWD/landing-visual/desktop-1672x941.png" --window-size=1672,941 --virtual-time-budget=1800 http://127.0.0.1:8765/
           "$CHROME" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --disable-dev-shm-usage --force-device-scale-factor=1 --screenshot="$PWD/landing-visual/mobile-390x844.png" --window-size=390,844 --virtual-time-budget=1800 http://127.0.0.1:8765/
           python3 - <<'PY'
