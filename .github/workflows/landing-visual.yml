@@ -4,7 +4,7 @@ on:
     paths:
       - 'backend/resources/views/legal/home.blade.php'
       - 'backend/public/landing/**'
-      - 'backend/public/js/browser-pdf.js'
+      - 'backend/public/assets/schoolpdf/browser-pdf.js'
       - 'backend/resources/views/tools/**'
       - 'setup/tests/browser_pdf_smoke.mjs'
       - 'backend/public/brand-icon.png'
