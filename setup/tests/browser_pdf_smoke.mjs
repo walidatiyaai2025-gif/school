@@ -41,6 +41,21 @@ try{
   };
   await send('Page.enable');await send('Network.enable');
   await send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:dir});
+  const locales=['ar','en','id','hi','pt-BR','es-419','vi','bn','tr','ur','th','fr','de','fil'];
+  for(const locale of locales){
+    await send('Page.navigate',{url:new URL('/'+locale+'/images-to-pdf',url).href});
+    await wait(()=>evaluate("document.readyState==='complete' && document.documentElement.lang==="+JSON.stringify(locale)+" && document.querySelector('#status')?.textContent.includes('20')"));
+    const labels=await evaluate("JSON.parse(document.querySelector('#pdf-editor-copy').textContent)");
+    assert.equal(await evaluate("document.documentElement.dir"),['ar','ur'].includes(locale)?'rtl':'ltr');
+    assert.equal(await evaluate("document.querySelector('#status').textContent"),'0 / 20 '+labels.pages);
+    await evaluate("(async()=>{const c=document.createElement('canvas');c.width=20;c.height=30;const b=await new Promise(r=>c.toBlob(r,'image/png'));const d=new DataTransfer();d.items.add(new File([b],'test.png',{type:'image/png'}));const i=document.querySelector('#images');i.files=d.files;i.dispatchEvent(new Event('change'));return true;})()");
+    await wait(()=>evaluate("document.querySelectorAll('#pages .page').length===1 && !document.querySelector('#export').disabled"));
+    assert.equal(await evaluate("document.querySelector('#pages .page button:nth-child(3)').textContent"),labels.rotate);
+    assert.equal(await evaluate("document.querySelector('#pages .page strong').textContent"),labels.page+' 1');
+    await evaluate("document.querySelector('#clear').click();true");
+    assert.equal(await evaluate("document.querySelector('#status').textContent"),'0 / 20 '+labels.pages);
+    console.log('Localized editor PASS: '+locale);
+  }
   await send('Page.navigate',{url});
   await wait(()=>evaluate("document.readyState==='complete' && !!document.querySelector('#images') && document.querySelector('#status').textContent.includes('20')"));
   await evaluate("(async()=>{const c=document.createElement('canvas');c.width=100;c.height=160;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,100,160);ctx.fillStyle='#134c83';ctx.fillRect(10,10,50,70);const blob=await new Promise(r=>c.toBlob(r,'image/png'));const dt=new DataTransfer();for(let i=1;i<=21;i++)dt.items.add(new File([blob],'page-'+i+'.png',{type:'image/png'}));const input=document.querySelector('#images');input.files=dt.files;input.dispatchEvent(new Event('change'));return true;})()");
