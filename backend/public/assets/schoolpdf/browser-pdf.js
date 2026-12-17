@@ -61,6 +61,7 @@ function edited(img,p,max) {
   return c;
 }
 function refresh(p,img) {
+  p.dirty=true;
   const revision=++p.revision;
   previewQueue=previewQueue.catch(()=>{}).then(async()=>{
   if(revision!==p.revision||!pages.includes(p)||!img.isConnected)return;
@@ -71,7 +72,7 @@ function refresh(p,img) {
       const b=await jpeg(c,.78);
       if(revision!==p.revision||!pages.includes(p)||!img.isConnected) return;
       if(p.thumb)URL.revokeObjectURL(p.thumb);
-      p.thumb=URL.createObjectURL(b);img.src=p.thumb;
+      p.thumb=URL.createObjectURL(b);p.dirty=false;img.src=p.thumb;
     } finally { if(source.close)source.close(); }
   } catch(_) { if(revision===p.revision)status(t('تعذر عرض صورة.','Could not preview an image.')); }
   });
@@ -104,7 +105,7 @@ function render() {
     }
     const l=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=p.gray;l.append(t('أبيض وأسود','Grayscale'),check);check.addEventListener('change',()=>{p.gray=check.checked;refresh(p,image);});card.append(l);
     card.append(button(t('إعادة الأصل','Reset edits'),()=>{Object.assign(p,{rotation:0,cropX:0,cropY:0,brightness:100,contrast:100,gray:false});if(p.thumb){URL.revokeObjectURL(p.thumb);p.thumb=null;}render();}));
-    root.append(card);if(!p.thumb)refresh(p,image);
+    root.append(card);if(!p.thumb||p.dirty)refresh(p,image);
   });
   $('export').disabled=busy||!pages.length;$('clear').disabled=busy||!pages.length;
   status(pages.length+' / '+limit+' '+t('صفحة','pages'));
