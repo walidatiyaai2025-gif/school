@@ -39,9 +39,9 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
    Route::get('students/{student}',[$c,'student'])->whereNumber('student')->name('student');
    Route::get('students/{student}/export',[$c,'exportStudent'])->whereNumber('student')->middleware('throttle:10,1,practice-admin-student-export')->name('student.export');
    Route::get('import/template',[$i,'template'])->name('import.template');
-   Route::post('import/preview',[$i,'preview'])->middleware('throttle:5,1')->name('import.preview');
+   Route::post('import/preview',[$i,'preview'])->middleware('throttle:60,1,practice-import-preview')->name('import.preview');
    Route::get('import/review',[$i,'review'])->name('import.review');
-   Route::post('import/confirm',[$i,'confirm'])->middleware('throttle:5,1')->name('import.confirm');
+   Route::post('import/confirm',[$i,'confirm'])->middleware('throttle:60,1,practice-import-confirm')->name('import.confirm');
   });
   Route::post('app-news/settings',[\App\Http\Controllers\Admin\AppNewsController::class,'settings'])->name('app-news.settings');
   Route::post('app-news',[\App\Http\Controllers\Admin\AppNewsController::class,'save'])->name('app-news.create');
