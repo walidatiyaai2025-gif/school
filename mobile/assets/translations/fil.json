@@ -356,5 +356,12 @@
   "s": "s",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "Cannot open this PDF. It may be incomplete or unsupported by the built-in reader.": "Hindi mabuksan ang PDF na ito. Maaaring hindi ito kumpleto o hindi suportado ng built-in na reader.",
+  "Retry": "Subukan muli",
+  "This PDF is empty or contains no pages.": "Walang laman o pahina ang PDF na ito.",
+  "This PDF may be password protected. Open it in a reader that supports protected files.": "Maaaring protektado ng password ang PDF na ito. Buksan ito sa reader na sumusuporta sa mga protektadong file.",
+  "This file exceeds 250 MiB. Open it in another PDF reader.": "Lampas sa 250 MiB ang file na ito. Buksan ito sa ibang PDF reader.",
+  "Unable to open the selected PDF. Check that it is downloaded and accessible.": "Hindi mabuksan ang napiling PDF. Tiyaking na-download at naa-access ito.",
+  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "Hindi mabuksan ang file na ito sa ibang app. Tiyaking may naka-install na compatible na PDF reader."
 }
