@@ -78,6 +78,38 @@ void main() {
     expect(await File(state.path).exists(), isFalse);
   });
 
+  test('large PDFs above the old 80 MiB cap are accepted; oversized and empty files are rejected', () async {
+    SharedPreferences.setMockInitialValues({});
+    final root = await Directory.systemTemp.createTemp('schoolpdf-large-pdf-');
+    addTearDown(() => root.delete(recursive: true));
+    final docs = await Directory('${root.path}/documents').create();
+    final support = await Directory('${root.path}/support').create();
+    final file = File('${docs.path}/large.pdf');
+    await file.writeAsString('%PDF-1.4 test');
+    final handle = await file.open(mode: FileMode.append);
+    await handle.truncate(81 * 1024 * 1024);
+    await handle.close();
+    final position = await PdfReadingSession.start(file.path,
+      documentsDirectory: docs, supportDirectory: support);
+    expect(position.path, file.path);
+    final oversized = File('${docs.path}/oversized.pdf');
+    final oversizedHandle = await oversized.open(mode: FileMode.write);
+    await oversizedHandle.truncate(PdfReadingSession.maxPdfBytes + 1);
+    await oversizedHandle.close();
+    await expectLater(PdfReadingSession.start(oversized.path,
+      documentsDirectory: docs, supportDirectory: support),
+      throwsA(isA<FileSystemException>()));
+    final empty = await File('${docs.path}/empty.pdf').create();
+    await expectLater(PdfReadingSession.start(empty.path,
+      documentsDirectory: docs, supportDirectory: support),
+      throwsA(isA<FormatException>()));
+    // A delayed viewer error must not deactivate a different current PDF.
+    await PdfReadingSession.leave(expectedPath: oversized.path);
+    expect((await PdfReadingSession.active())?.path, file.path);
+    await PdfReadingSession.leave(expectedPath: file.path);
+    expect(await PdfReadingSession.active(), isNull);
+  });
+
   test('stale or missing PDF does not keep reopening on cold start', () async {
     SharedPreferences.setMockInitialValues({});
     final root = await Directory.systemTemp.createTemp('schoolpdf-pdf-missing-');

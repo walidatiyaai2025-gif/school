@@ -356,5 +356,12 @@
   "s": "एस",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "Cannot open this PDF. It may be incomplete or unsupported by the built-in reader.": "यह PDF नहीं खोली जा सकी। हो सकता है कि यह अधूरी हो या बिल्ट-इन रीडर इसका समर्थन न करता हो।",
+  "Retry": "फिर से कोशिश करें",
+  "This PDF is empty or contains no pages.": "यह PDF खाली है या इसमें कोई पृष्ठ नहीं है।",
+  "This PDF may be password protected. Open it in a reader that supports protected files.": "यह PDF पासवर्ड से सुरक्षित हो सकती है। इसे सुरक्षित फ़ाइलों का समर्थन करने वाले रीडर में खोलें।",
+  "This file exceeds 250 MiB. Open it in another PDF reader.": "यह फ़ाइल 250 MiB से बड़ी है। इसे किसी अन्य PDF रीडर में खोलें।",
+  "Unable to open the selected PDF. Check that it is downloaded and accessible.": "चुनी गई PDF नहीं खोली जा सकी। जाँचें कि यह डाउनलोड हो चुकी है और उपलब्ध है।",
+  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "इस फ़ाइल को किसी अन्य ऐप में नहीं खोला जा सका। जाँचें कि कोई संगत PDF रीडर इंस्टॉल है।"
 }

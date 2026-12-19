@@ -319,7 +319,8 @@ class MainActivity : FlutterActivity() {
     private val browserChannelName = "com.fiftysols.schoolpdf/pdf_browser"
     private val chooseFolderRequest = 23014
     private val choosePdfRequest = 23015
-    private val maxPdfBytes = 80L * 1024L * 1024L
+    private val maxPdfBytes = 250L * 1024L * 1024L
+    private class PdfTooLargeException : IOException("PDF exceeds 250 MiB")
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -345,6 +346,8 @@ class MainActivity : FlutterActivity() {
             Thread {
                 try {
                     reply.success(copyPdfToPrivateCache(uri))
+                } catch (_: PdfTooLargeException) {
+                    reply.error("PDF_TOO_LARGE", "PDF exceeds 250 MiB", null)
                 } catch (_: Exception) {
                     reply.error("PDF_OPEN_FAILED", "Cannot open the chosen PDF", null)
                 }
@@ -497,10 +500,12 @@ class MainActivity : FlutterActivity() {
                         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
                         val info = documentInfo(uri)
                         if (info["directory"] == true ||
-                            !(info["name"] as String).lowercase().endsWith(".pdf")) {
+                            (info["pdf"] != true && !(info["name"] as String).lowercase().endsWith(".pdf"))) {
                             throw SecurityException("Not a PDF")
                         }
                         result.success(copyPdfToPrivateCache(uri))
+                    } catch (_: PdfTooLargeException) {
+                        result.error("PDF_TOO_LARGE", "PDF exceeds 250 MiB", null)
                     } catch (_: Exception) {
                         result.error("PDF_OPEN_FAILED", "Unable to open selected PDF", null)
                     }
@@ -564,6 +569,7 @@ class MainActivity : FlutterActivity() {
                 "name" to (cursor.getString(0) ?: "Folder"),
                 "directory" to (cursor.getString(1) ==
                     DocumentsContract.Document.MIME_TYPE_DIR),
+                "pdf" to (cursor.getString(1) == "application/pdf"),
                 "modified" to if (cursor.isNull(2)) 0L else cursor.getLong(2))
         }
         throw IOException("Document not accessible")
@@ -582,7 +588,7 @@ class MainActivity : FlutterActivity() {
                         val read = source.read(buffer)
                         if (read < 0) break
                         total += read
-                        if (total > maxPdfBytes) throw IOException("PDF too large")
+                        if (total > maxPdfBytes) throw PdfTooLargeException()
                         output.write(buffer, 0, read)
                     }
                     if (total == 0L) throw IOException("Empty PDF")
@@ -663,7 +669,8 @@ class MainActivity : FlutterActivity() {
         val uri = intent.data ?: return
         try {
             val name = displayName(uri)
-            val ext = name.substringAfterLast('.', "").lowercase()
+            val ext = if (contentResolver.getType(uri) == "application/pdf") "pdf"
+                else name.substringAfterLast('.', "").lowercase()
             if (ext !in setOf("pdf","doc","docx","xls","xlsx","ppt","pptx","jpg","jpeg","png","webp")) return
             val target = File.createTempFile("incoming_", ".$ext", cacheDir)
             contentResolver.openInputStream(uri)?.use { input ->

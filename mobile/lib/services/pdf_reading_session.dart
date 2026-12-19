@@ -56,7 +56,7 @@ class PdfReadingPosition {
 
 class PdfReadingSession {
   static const key = 'schoolpdf_pdf_reader_position_v1';
-  static const _maxPdfBytes = 80 * 1024 * 1024;
+  static const maxPdfBytes = 250 * 1024 * 1024;
 
   static Future<PdfReadingPosition?> latest() async {
     final prefs = await SharedPreferences.getInstance();
@@ -98,8 +98,10 @@ class PdfReadingSession {
         p.extension(sourcePath).toLowerCase() != '.pdf') {
       throw const FileSystemException('PDF is unavailable');
     }
-    if (await file.length() > _maxPdfBytes) {
-      throw const FileSystemException('PDF exceeds 80 MB');
+    final bytes = await file.length();
+    if (bytes == 0) throw const FormatException('PDF is empty');
+    if (bytes > maxPdfBytes) {
+      throw const FileSystemException('PDF exceeds 250 MiB');
     }
     final old = await latest();
     final docs = documentsDirectory ?? await getApplicationDocumentsDirectory();
@@ -117,8 +119,9 @@ class PdfReadingSession {
         final staging = File('${target.path}.part');
         try {
           await file.copy(staging.path);
-          if (await staging.length() > _maxPdfBytes) {
-            throw const FileSystemException('PDF exceeds 80 MB');
+          final copiedBytes = await staging.length();
+          if (copiedBytes != bytes) {
+            throw const FileSystemException('PDF changed or copy is incomplete');
           }
           if (await target.exists()) await target.delete();
           await staging.rename(target.path);
@@ -152,9 +155,10 @@ class PdfReadingSession {
     await _save(old.copyWith(page: page));
   }
 
-  static Future<void> leave() async {
+  static Future<void> leave({String? expectedPath}) async {
     final old = await latest();
-    if (old != null && old.active) {
+    if (old != null && old.active &&
+        (expectedPath == null || old.path == expectedPath)) {
       // Keep the last page for an intentional reopen, but do not force the
       // viewer to reappear after the user deliberately pressed Back.
       await _save(old.copyWith(active: false));

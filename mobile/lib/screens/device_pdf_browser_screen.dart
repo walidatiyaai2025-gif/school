@@ -122,9 +122,8 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
     try {
       final path = await DevicePdfBrowser.pickPdf();
       if (path != null && mounted) await _preview(path);
-    } on PlatformException {
-      if (mounted) setState(() => _error = _t(
-        'تعذر فتح PDF المحدد.', 'Unable to open the selected PDF.'));
+    } on PlatformException catch (error) {
+      if (mounted) setState(() => _error = _pdfOpenError(error));
     }
   }
 
@@ -134,14 +133,19 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
     try {
       final path = await DevicePdfBrowser.openPdf(file);
       if (mounted) await _preview(path);
-    } catch (_) {
-      if (mounted) setState(() => _error = _t(
-        'الملف غير متاح أو أكبر من 80MB. جرّب ملفًا آخر.',
-        'The file is unavailable or exceeds 80 MB.'));
+    } catch (error) {
+      if (mounted) setState(() => _error = _pdfOpenError(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  String _pdfOpenError(Object error) =>
+      error is PlatformException && error.code == 'PDF_TOO_LARGE'
+      ? _t('الملف أكبر من 250 ميبي بايت. افتحه في قارئ PDF آخر.',
+          'This file exceeds 250 MiB. Open it in another PDF reader.')
+      : _t('تعذر فتح PDF المحدد. تأكد من تنزيله وإتاحة الوصول إليه.',
+          'Unable to open the selected PDF. Check that it is downloaded and accessible.');
 
   Future<void> _preview(String path) =>
       Navigator.of(context).push(MaterialPageRoute<void>(

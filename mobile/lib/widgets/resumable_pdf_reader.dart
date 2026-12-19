@@ -1,9 +1,11 @@
 import 'loading_popup.dart';
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pdfx/pdfx.dart';
+import 'package:open_filex/open_filex.dart';
 
 import '../core/strings.dart';
 import '../services/pdf_reading_session.dart';
@@ -67,6 +69,7 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
     try {
       final position = await PdfReadingSession.start(
         widget.path, recordId: widget.recordId);
+      _stablePath = position.path;
       final document = await PdfDocument.openFile(position.path);
       if (!mounted) {
         await document.close();
@@ -89,13 +92,58 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
         _page = page;
       });
       _queueSave(page);
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = _t(
-          'تعذر فتح ملف PDF. تأكد أن الملف متاح وغير تالف.',
-          'Cannot open this PDF. Check that the file is available and valid.'));
-      }
+    } catch (error) {
+      _showFailure(error);
     }
+  }
+
+  void _showFailure(Object error) {
+    if (!mounted) return;
+    final details = error.toString().toLowerCase();
+    final message = details.contains('250 mib')
+        ? _t('الملف أكبر من 250 ميبي بايت. افتحه في قارئ PDF آخر.',
+             'This file exceeds 250 MiB. Open it in another PDF reader.')
+        : details.contains('password') || details.contains('encrypted')
+        ? _t('قد يكون الملف محميًا بكلمة مرور. افتحه في قارئ يدعم الملفات المحمية.',
+             'This PDF may be password protected. Open it in a reader that supports protected files.')
+        : details.contains('empty') || details.contains('no pages')
+        ? _t('الملف فارغ أو لا يحتوي على صفحات.',
+             'This PDF is empty or contains no pages.')
+        : _t('تعذر فتح ملف PDF. قد يكون غير مكتمل أو غير مدعوم في القارئ الداخلي.',
+             'Cannot open this PDF. It may be incomplete or unsupported by the built-in reader.');
+    final path = _stablePath;
+    if (path != null) {
+      // Do not resume a document whose renderer could not open it.
+      unawaited(PdfReadingSession.leave(expectedPath: path).catchError((Object _) {}));
+    }
+    setState(() { _error = message; _viewerReady = false; });
+  }
+
+  Future<void> _retry() async {
+    _controller?.dispose();
+    setState(() {
+      _controller = null;
+      _error = null;
+      _stablePath = null;
+      _viewerReady = false;
+    });
+    await _open();
+  }
+
+  Future<void> _openExternal() async {
+    try {
+      final stable = _stablePath;
+      final path = stable != null && await File(stable).exists()
+          ? stable : widget.path;
+      final result = await OpenFilex.open(path, type: 'application/pdf');
+      if (result.type == ResultType.done) return;
+    } catch (_) {
+      // A missing or incompatible external viewer must not crash the reader.
+    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(_t('تعذر فتح الملف في تطبيق آخر. تأكد من وجود قارئ PDF متوافق.',
+        'Unable to open this file in another app. Check that a compatible PDF reader is installed.')),
+    ));
   }
 
   void _queueSave(int page) {
@@ -194,7 +242,20 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
     if (_error != null) {
       return Center(child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(_error!, textAlign: TextAlign.center),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(_error!, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: _retry,
+            icon: const Icon(Icons.refresh),
+            label: Text(_t('إعادة المحاولة', 'Retry')),
+          ),
+          TextButton.icon(
+            onPressed: _openExternal,
+            icon: const Icon(Icons.open_in_new),
+            label: Text(_t('فتح في تطبيق آخر', 'Open in another app')),
+          ),
+        ]),
       ));
     }
     if (_controller == null) {
@@ -250,12 +311,7 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
           if (mounted) setState(() => _viewerReady = true);
         },
         onPageChanged: _pageChanged,
-        onDocumentError: (_) {
-          if (mounted) {
-            setState(() => _error = _t(
-              'تعذر عرض صفحات هذا الملف.', 'Could not render PDF pages.'));
-          }
-        },
+        onDocumentError: _showFailure,
       )),
     ]));
   }

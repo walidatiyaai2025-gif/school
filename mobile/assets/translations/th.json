@@ -356,5 +356,12 @@
   "s": "ส",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "Cannot open this PDF. It may be incomplete or unsupported by the built-in reader.": "ไม่สามารถเปิด PDF นี้ได้ ไฟล์อาจไม่สมบูรณ์หรือโปรแกรมอ่านในแอปไม่รองรับ",
+  "Retry": "ลองอีกครั้ง",
+  "This PDF is empty or contains no pages.": "PDF นี้ว่างเปล่าหรือไม่มีหน้า",
+  "This PDF may be password protected. Open it in a reader that supports protected files.": "PDF นี้อาจได้รับการป้องกันด้วยรหัสผ่าน ให้เปิดด้วยโปรแกรมอ่านที่รองรับไฟล์ที่มีการป้องกัน",
+  "This file exceeds 250 MiB. Open it in another PDF reader.": "ไฟล์นี้มีขนาดเกิน 250 MiB ให้เปิดด้วยโปรแกรมอ่าน PDF อื่น",
+  "Unable to open the selected PDF. Check that it is downloaded and accessible.": "ไม่สามารถเปิด PDF ที่เลือกได้ โปรดตรวจสอบว่าดาวน์โหลดไฟล์แล้วและเข้าถึงได้",
+  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "ไม่สามารถเปิดไฟล์นี้ในแอปอื่นได้ โปรดตรวจสอบว่าติดตั้งโปรแกรมอ่าน PDF ที่รองรับแล้ว"
 }

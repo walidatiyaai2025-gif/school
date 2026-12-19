@@ -356,5 +356,12 @@
   "s": "é",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "Cannot open this PDF. It may be incomplete or unsupported by the built-in reader.": "Não foi possível abrir este PDF. Ele pode estar incompleto ou não ser compatível com o leitor integrado.",
+  "Retry": "Tentar novamente",
+  "This PDF is empty or contains no pages.": "Este PDF está vazio ou não contém páginas.",
+  "This PDF may be password protected. Open it in a reader that supports protected files.": "Este PDF pode estar protegido por senha. Abra-o em um leitor compatível com arquivos protegidos.",
+  "This file exceeds 250 MiB. Open it in another PDF reader.": "Este arquivo excede 250 MiB. Abra-o em outro leitor de PDF.",
+  "Unable to open the selected PDF. Check that it is downloaded and accessible.": "Não foi possível abrir o PDF selecionado. Verifique se ele foi baixado e está acessível.",
+  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "Não foi possível abrir este arquivo em outro aplicativo. Verifique se há um leitor de PDF compatível instalado."
 }

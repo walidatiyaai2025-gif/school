@@ -3,6 +3,12 @@ import 'dart:io';
 import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+/// Send actual UTF-8 bytes; HttpClientRequest.write otherwise uses its
+/// IOSink encoding, which can reject Arabic or other non-Latin-1 text.
+void writePracticeJson(HttpClientRequest request, Map<String,dynamic> body) {
+ request.add(utf8.encode(jsonEncode(body)));
+}
+
 class PracticeApi {
  static const _storage=FlutterSecureStorage();
  static const _base=String.fromEnvironment('SCHOOLPDF_API_BASE',defaultValue:'https://sclpdf.50sols.com/api');
@@ -30,10 +36,10 @@ class PracticeApi {
   try{
    final req=await client.openUrl(method,uri).timeout(const Duration(seconds:10));
    req.followRedirects=false;
-   req.headers.set('Accept','application/json');req.headers.set('Content-Type','application/json');
+   req.headers.set('Accept','application/json');req.headers.contentType=ContentType('application','json',charset:'utf-8');
    req.headers.set('X-Practice-Device',device);
    if(token!=null)req.headers.set('Authorization','Bearer $token');
-   if(body!=null)req.write(jsonEncode(body));
+   if(body!=null)writePracticeJson(req,body);
    final res=await req.close().timeout(const Duration(seconds:15));
    if(res.statusCode==401){await clear();throw const FormatException('Session expired');}
    if(res.statusCode<200||res.statusCode>=300)throw FormatException('Request unavailable (${res.statusCode})');
