@@ -8,6 +8,7 @@ final class PublicPracticeLandingStats
 {
     public static function read(): ?array
     {
+        try {
         if (!Schema::hasTable('public_practice_settings') ||
             !Schema::hasTable('public_practice_topics') ||
             !Schema::hasTable('public_practice_questions') ||
@@ -27,5 +28,9 @@ final class PublicPracticeLandingStats
                 ->orderByDesc('total')->orderBy('label')->limit(12)->get();
         }
         return $result;
+        } catch (\PDOException $e) {
+            // Public marketing remains accessible before installation / during DB outages.
+            return null;
+        }
     }
 }
