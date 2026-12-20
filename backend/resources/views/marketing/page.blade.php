@@ -179,6 +179,7 @@ html[dir="rtl"] .marketing-benefits .feature{text-align:right}
 @if($slug === 'home')
 @include('marketing.partials.web-pdf-promo', ['toolLocale' => $locale])
 @include('marketing.partials.homework-promo', ['homeworkLocale' => $locale])
+@include('marketing.partials.practice-stats', ['stats' => $practiceStats ?? null])
 @endif
 
 <section id="features" class="section"><div class="wrap">

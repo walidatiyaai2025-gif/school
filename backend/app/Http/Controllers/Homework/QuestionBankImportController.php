@@ -18,7 +18,7 @@ class QuestionBankImportController {
     private const TTL_SECONDS = 1800;
 
     public function template(HomeworkQuestionSpreadsheet $sheet): BinaryFileResponse {
-        $file = $sheet->templateFile(true);
+        $file = $sheet->templateFile(true, 'homework');
         return response()->download($file, 'SchoolPDF-QuestionBank-Template.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control' => 'no-store, private',
@@ -85,7 +85,7 @@ class QuestionBankImportController {
             'file' => ['required', 'file', 'max:3072'],
             'subject_id' => 'nullable|integer|min:1',
         ]);
-        $data = $sheet->parse($validated['file']);
+        $data = $sheet->parse($validated['file'], 'homework');
         $teacher = (int) Auth::id();
         $subjectId=HomeworkSubjects::resolve($teacher,$validated['subject_id']??null);
         $data['subject_id']=$subjectId;

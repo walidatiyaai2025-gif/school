@@ -30,7 +30,7 @@ final class PublicPracticeImportController
     }
     public function template(HomeworkQuestionSpreadsheet $sheet)
     {
-        return response()->download($sheet->templateFile(true),'SchoolPDF-Universal-QuestionBank-V2.xlsx',[
+        return response()->download($sheet->templateFile(true, 'practice'),'SchoolPDF-Universal-QuestionBank-V2.xlsx',[
             'Content-Type'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Cache-Control'=>'private, no-store'
         ])->deleteFileAfterSend(true);
     }
@@ -45,7 +45,7 @@ final class PublicPracticeImportController
     }
     public function preview(Request $r,HomeworkQuestionSpreadsheet $sheet)
     {
-        $data=$sheet->parse($r->validate(['file'=>'required|file|max:3072'])['file']);
+        $data=$sheet->parse($r->validate(['file'=>'required|file|max:3072'])['file'], 'practice');
         $data['errors']=array_merge($data['errors'],$this->duplicates($data['records']));
         $this->clear($r);$owner=(int)auth()->id();$token=bin2hex(random_bytes(16));
         abort_unless(Storage::disk('local')->put($this->path($owner,$token),Crypt::encryptString(json_encode($data,JSON_THROW_ON_ERROR))),503);

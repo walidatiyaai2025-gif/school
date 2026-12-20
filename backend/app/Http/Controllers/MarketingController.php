@@ -11,7 +11,8 @@ final class MarketingController
         $slug = $slug ?: 'home';
         if (!MarketingPages::valid($locale, $slug)) abort(404);
         $copy = MarketingPages::published($locale, $slug);
-        return response()->view('marketing.page', compact('locale', 'slug', 'copy'));
+        $practiceStats = $slug === 'home' ? \App\Services\PublicPracticeLandingStats::read() : null;
+        return response()->view('marketing.page', compact('locale', 'slug', 'copy', 'practiceStats'));
     }
 
     public function sitemap(): Response

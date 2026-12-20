@@ -38,7 +38,7 @@ class HomeworkQuestionSpreadsheet {
     }
 
     /** Generate a clean downloadable XLSX with a blank import sheet and separate examples. */
-    public function templateFile(bool $academic = false): string {
+    public function templateFile(bool $academic = false, ?string $bank = null): string {
         if (!class_exists(ZipArchive::class)) {
             $this->fail('PHP ZIP extension is required / إضافة PHP ZIP مطلوبة.');
         }
@@ -116,6 +116,11 @@ class HomeworkQuestionSpreadsheet {
             }
             array_unshift($sheets['Instructions'],['Fill all six curriculum fields on every Questions row. Public imports create drafts. Teachers import into their own subjects.']);
         }
+        $bankMarker = match ($bank) {
+            'homework' => '<definedNames><definedName name="SchoolPDF_HomeworkBank">"homework"</definedName></definedNames>',
+            'practice' => '<definedNames><definedName name="SchoolPDF_PracticeBank">"practice"</definedName></definedNames>',
+            default => '',
+        };
         $wbNS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
         $relNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
         $list = [];
@@ -131,7 +136,7 @@ class HomeworkQuestionSpreadsheet {
         }
         $rels[] = '<Relationship Id="rId4" Type="'.$relNS.'/styles" Target="styles.xml"/>';
         $zip->addFromString('xl/workbook.xml',
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="'.$wbNS.'" xmlns:r="'.$relNS.'"><sheets>'.implode('', $list).'</sheets></workbook>');
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="'.$wbNS.'" xmlns:r="'.$relNS.'"><sheets>'.implode('', $list).'</sheets>'.$bankMarker.'</workbook>');
         $zip->addFromString('xl/_rels/workbook.xml.rels',
             '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.implode('', $rels).'</Relationships>');
         $zip->addFromString('_rels/.rels',
@@ -198,7 +203,7 @@ class HomeworkQuestionSpreadsheet {
     }
 
     /** @return array{records:array,errors:array,total:int} */
-    public function parse(UploadedFile $file): array {
+    public function parse(UploadedFile $file, ?string $bank = null): array {
         if (!class_exists(ZipArchive::class)) $this->fail('PHP ZIP extension is required.');
         if (strtolower($file->getClientOriginalExtension()) !== 'xlsx') {
             $this->fail('Upload an .xlsx file only / ارفع ملف Excel بصيغة xlsx فقط.');
@@ -226,6 +231,12 @@ class HomeworkQuestionSpreadsheet {
             $workbook = $this->xmlDocument($this->part($zip, 'xl/workbook.xml'));
             $xp = new DOMXPath($workbook);
             $xp->registerNamespace('x', self::NS);
+            // Legacy unmarked workbooks remain compatible; scoped templates cannot cross banks.
+            $homework = $xp->query('//x:definedName[@name="SchoolPDF_HomeworkBank"]')->length > 0;
+            $practice = $xp->query('//x:definedName[@name="SchoolPDF_PracticeBank"]')->length > 0;
+            if (($homework && $practice) || ($bank === 'homework' && $practice) || ($bank === 'practice' && $homework)) {
+                $this->fail('Wrong question bank template / هذا القالب يخص بنك أسئلة آخر.');
+            }
             $sheetNodes = $xp->query('//x:sheets/x:sheet');
             $relId = null;
             foreach ($sheetNodes as $node) {
