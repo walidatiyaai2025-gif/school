@@ -311,7 +311,7 @@ html[dir=ltr] .modal{left:18px!important;right:auto!important}
   <a class="brand" href="{{ url('/') }}" aria-label="School PDF"><span class="lg" data-ico="logo"></span><span>School <b>PDF</b></span></a>
   <div class="nav-r">
     <select class="langs" aria-label="Website language" onchange="if(this.value)location.href=this.value"><option value="">🌐 14 Languages</option>@foreach(config('marketing.locales') as $code=>$entry)<option value="{{ url('/'.$code) }}">{{ $entry['name'] }}</option>@endforeach</select>
-    <a class="hw-nav-link" href="{{ route('homework.teacher.signup') }}?lang=ar" data-homework-auth="signup"><span data-i18n-ar="للمدرسين وأولياء الأمور" data-i18n-en="Teachers and parents">للمدرسين وأولياء الأمور</span></a><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ar" class="on">AR</button></div>
+    <a class="hw-nav-link" href="#homework"><span data-i18n-ar="للمدرسين وأولياء الأمور" data-i18n-en="Teachers and parents">للمدرسين وأولياء الأمور</span></a><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ar" class="on">AR</button></div>
     <a class="btn btn-blue" href="{{ config('marketing.store_url') }}" data-store target="_blank" rel="noopener noreferrer"><span data-i18n-ar="تحميل التطبيق" data-i18n-en="Get the app">تحميل التطبيق</span></a>
   </div>
 </header>
@@ -544,7 +544,7 @@ ar:{ph:'اكتب سؤالك… مثل «حوّل صور» أو «أنا مدرس
  edu:'رائع! من بنك الأسئلة إلى نشاط يصل للطالب في 4 خطوات:',
  eduF:[['sheet','حمّل القالب','ملف Excel'],['pen','املأ الأسئلة','بنفسك أو بأداة ذكاء اصطناعي من اختيارك'],['bank','بنك الأسئلة','4 أنواع'],['send','نشاط للطالب','رابط يُرسل له']],
  eduT:['اختيار من متعدد','صح / خطأ','مطابقة','ترتيب'],signup:'سجّل كمدرس / ولي أمر',login:'تسجيل الدخول',
- stats:'هذه أرقام بنك أسئلة التدريب المفتوح:',stL:['الأسئلة','المواد','الصفوف','الدول'],sample:'* أرقام تجريبية للمعاينة؛ تُستبدل بالبيانات الحقيقية.',
+ stats:'هذه أرقام بنك أسئلة التدريب المفتوح:',stL:['الأسئلة','المواد','الصفوف','الدول'],
  faq:'اختر سؤالًا من الأزرار بالأسفل، أو اكتب سؤالك.',
  privacy:'لا. أداة الويب هذه تعالج الصور داخل متصفحك، والتطبيق لا يرفع الصور أو ملفات PDF أو بيانات الطالب إلى الخادم. التفاصيل في سياسة الخصوصية.',
  iphone:'نسخة App Store قادمة قريبًا. الآن يمكنك استخدام هذه الأداة من متصفح iPhone مباشرة.',
@@ -568,7 +568,7 @@ en:{ph:'Type a question… e.g. “convert photos” or “I’m a teacher”',
  edu:'Great! From question bank to a student activity in 4 steps:',
  eduF:[['sheet','Get template','Excel file'],['pen','Fill questions','By hand or with an AI tool you choose'],['bank','Question bank','4 types'],['send','Student activity','Shared by link']],
  eduT:['Multiple choice','True / False','Matching','Ordering'],signup:'Sign up as teacher / parent',login:'Sign in',
- stats:'Here are the open practice question bank numbers:',stL:['Questions','Subjects','Grades','Countries'],sample:'* Sample numbers for the preview; replaced by live data.',
+ stats:'Here are the open practice question bank numbers:',stL:['Questions','Subjects','Grades','Countries'],
  faq:'Pick a question below, or type your own.',
  privacy:'No. This web tool processes photos inside your browser, and the app does not upload photos, PDFs or student details to our server. See the Privacy Policy.',
  iphone:'The App Store version is coming soon. For now you can use this tool directly from Safari on iPhone.',
@@ -793,7 +793,7 @@ function start(){bot({who:'bot',type:'hi'},700);setQuick(['tool','edu','app','st
   // Production: show once per session.
   if(STATS){try{if(!sessionStorage.getItem('schoolpdf-stats-shown')){sessionStorage.setItem('schoolpdf-stats-shown','1');setTimeout(open,900)}}catch(_){}}
 })();
-try{var saved=localStorage.getItem('schoolpdf-language');if(saved==='en'||saved==='ar')setLang(saved)}catch(_){};countUp(document.querySelector('.side'));start();
+var chosen=new URLSearchParams(location.search).get('lang');var saved=null;try{saved=localStorage.getItem('schoolpdf-language')}catch(_){};setLang(chosen==='en'||chosen==='ar'?chosen:saved==='en'?'en':'ar');countUp(document.querySelector('.side'));start();
 </script>
 </body>
 </html>
