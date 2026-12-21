@@ -18,7 +18,7 @@ class HomeworkLandingPromotionTest extends TestCase
         $this->assertStringContainsString('ChatGPT / AI', $html);
         $this->assertStringContainsString('data-i18n-en="From a question sheet', $html);
         $this->assertStringContainsString('data-i18n-ar="من ورقة أسئلة', $html);
-        $this->assertStringContainsString("u.searchParams.set('lang',lang)", $html);
+        $this->assertStringContainsString("u.searchParams.set('lang',l==='ar'?'ar':'en')", $html);
         $this->assertStringContainsString(route('homework.teacher.signup').'?lang=ar', $html);
         $this->assertStringContainsString(route('homework.teacher.login').'?lang=ar', $html);
     }

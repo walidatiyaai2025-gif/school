@@ -5,7 +5,7 @@ use Tests\TestCase;
 
 class WebsiteI18nTest extends TestCase
 {
-    public function test_public_landing_has_both_languages_and_persists_preference(): void
+    public function test_public_landing_has_all_languages_and_persists_preference(): void
     {
         $this->get('/')->assertOk()
             ->assertSee('data-lang="en"', false)
@@ -13,8 +13,25 @@ class WebsiteI18nTest extends TestCase
             ->assertSee("localStorage.setItem('schoolpdf-language',lang)", false);
         $html = $this->get('/?lang=en')->assertOk()->getContent();
         $this->assertStringNotContainsString('<br data-i18n-', $html);
-        // The original seven bilingual feature labels are preserved; newer sections may add more.
-        $this->assertGreaterThanOrEqual(7, substr_count($html, '<b><span data-i18n-ar='));
+        // No duplicate legacy landing is rendered after scrolling.
+        $this->assertStringNotContainsString('legacy-info', $html);
+        $this->assertStringContainsString('landing-language', $html);
+        $this->assertStringContainsString('landing-locales.js', $html);
+        $this->assertStringContainsString('SUPPORTED_LOCALES.includes(chosen)', $html);
+    }
+
+    public function test_landing_locale_pack_matches_published_languages(): void
+    {
+        $js = file_get_contents(public_path('assets/schoolpdf/js/landing-locales.js'));
+        $this->assertNotFalse($js);
+        $this->assertCount(14, config('marketing.locales'));
+        foreach (array_keys(config('marketing.locales')) as $locale) {
+            $this->assertStringContainsString('"'.$locale.'"', $js);
+            $this->get('/?lang='.$locale)->assertOk()
+                ->assertSee('value="'.$locale.'"', false)
+                ->assertSee('assets/schoolpdf/js/landing-locales.js', false);
+        }
+        $this->assertStringContainsString('html.dir=(l===', $this->get('/')->getContent());
     }
 
     public function test_legal_pages_have_separate_complete_language_sections(): void
