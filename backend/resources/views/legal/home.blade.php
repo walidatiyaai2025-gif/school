@@ -289,7 +289,7 @@ html[dir=ltr] .modal{left:18px!important;right:auto!important}
   .track{flex-basis:100%;display:flex;justify-content:space-between;padding:6px 8px;order:3}
   .tk{font-size:11.5px;gap:5px}.tk .dt{width:22px;height:22px;font-size:11px}
   .side .stores{margin:0}.side .stores .btn-soon{display:none}
-  .nav{padding:0 12px;height:52px}.langs{display:none}
+  .nav{padding:0 12px;height:52px}.langs{display:block;max-width:124px}
   .chat{border-radius:20px}.log{padding:12px 10px 6px}.row{max-width:96%}
   .c-head{padding:8px 12px}.c-head .hb span.t{display:none}
   .flow4{grid-template-columns:repeat(2,1fr)}.st4{grid-template-columns:repeat(2,1fr)}
@@ -304,13 +304,13 @@ html[dir=ltr] .modal{left:18px!important;right:auto!important}
 @endforeach
 @include('marketing.partials.adsense-verification')
 <style>.ad,.rail{display:none!important}.shell{grid-template-columns:300px minmax(0,1fr)!important}@media(max-width:960px){.shell{grid-template-columns:minmax(0,1fr)!important}}.fine,.m-fine{display:none}.sec img{max-width:100%}</style>
-<style>.legacy-info .features,.legacy-info .office-grid,.legacy-info .shots,.legacy-info .step-band{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.legacy-info section{padding:24px 0}.legacy-info .feature,.legacy-info .office-card,.legacy-info .shot{background:white;border:1px solid #dce8fa;border-radius:14px;padding:12px}.legacy-info svg{width:28px;height:28px}.legacy-info .store{display:inline-flex;gap:10px;opacity:.65}.legacy-info .shot img{max-width:100%}.hero-brand{background-image:url("{{ asset('landing/hero-ornaments.svg') }}");background-size:cover}</style><style>.legacy-info .shots{min-height:338px;height:338px;overflow:auto}.legacy-info .shots{direction:ltr}.brand{direction:ltr}.hw-nav-link{font-size:13px}</style></head>
+<style>.brand{direction:ltr}.hw-nav-link{font-size:13px}.hero-brand{background-image:url("{{ asset('landing/hero-ornaments.svg') }}");background-size:cover}</style></head>
 <body>
 @php $stats = \App\Services\PublicPracticeLandingStats::read(); @endphp
 <header class="nav">
   <a class="brand" href="{{ url('/') }}" aria-label="School PDF"><span class="lg" data-ico="logo"></span><span>School <b>PDF</b></span></a>
   <div class="nav-r">
-    <select class="langs" aria-label="Website language" onchange="if(this.value)location.href=this.value"><option value="">🌐 14 Languages</option>@foreach(config('marketing.locales') as $code=>$entry)<option value="{{ url('/'.$code) }}">{{ $entry['name'] }}</option>@endforeach</select>
+    <select class="langs" id="landing-language" aria-label="Website language">@foreach(config('marketing.locales') as $code=>$entry)<option value="{{ $code }}">{{ $entry['name'] }}</option>@endforeach</select>
     <a class="hw-nav-link" href="#homework"><span data-i18n-ar="للمدرسين وأولياء الأمور" data-i18n-en="Teachers and parents">للمدرسين وأولياء الأمور</span></a><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ar" class="on">AR</button></div>
     <a class="btn btn-blue" href="{{ config('marketing.store_url') }}" data-store target="_blank" rel="noopener noreferrer"><span data-i18n-ar="تحميل التطبيق" data-i18n-en="Get the app">تحميل التطبيق</span></a>
   </div>
@@ -433,32 +433,7 @@ html[dir=ltr] .modal{left:18px!important;right:auto!important}
   </section>
 </div>
 
-<div class="content legacy-info"><section id="features" class="section"><div class="wrap"><h2 class="section-heading" data-i18n-ar="أهم المميزات" data-i18n-en="Key Features">أهم المميزات</h2><div class="features">
-<div class="feature"><span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M7 7l2-3h6l2 3"/><circle cx="12" cy="14" r="4"/></svg></span><b><span data-i18n-ar="تصوير ذكي" data-i18n-en="Smart scanning">تصوير ذكي</span><br><span data-i18n-ar="للأوراق" data-i18n-en="for papers">للأوراق</span></b></div><div class="feature"><span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 3h12l3 3v12l-3 3H6l-3-3V6z"/><path d="M9 2v4M15 2v4M9 22v-4M15 22v-4M2 9h4M2 15h4M22 9h-4M22 15h-4"/></svg></span><b><span data-i18n-ar="تصحيح منظور" data-i18n-en="Perspective">تصحيح منظور</span><br><span data-i18n-ar="الورقة تلقائيًا" data-i18n-en="correction">الورقة تلقائيًا</span></b></div><div class="feature"><span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5M2 18l10 4 10-4"/></svg></span><b><span data-i18n-ar="دمج عدة صور" data-i18n-en="Combine photos">دمج عدة صور</span><br><span data-i18n-ar="في ملف واحد" data-i18n-en="into one PDF">في ملف واحد</span></b></div><div class="feature"><span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 3v17m0 0-4-4m4 4 4-4M16 21V4m0 0-4 4m4-4 4 4"/></svg></span><b><span data-i18n-ar="ترتيب الصفحات" data-i18n-en="Reorder pages">ترتيب الصفحات</span><br><span data-i18n-ar="بسهولة" data-i18n-en="with ease">بسهولة</span></b></div><div class="feature"><span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 2h9l4 4v16H7z"/><path d="M16 2v5h5M10 12h7M10 16h7"/></svg></span><b><span data-i18n-ar="ضغط حجم" data-i18n-en="Compress">ضغط حجم</span><br><span data-i18n-ar="ملف PDF" data-i18n-en="PDF file">ملف PDF</span></b></div><div class="feature"><span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="5" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m7.8 10.7 7.4-4.3M7.8 13.3l7.4 4.3"/></svg></span><b><span data-i18n-ar="مشاركة وحفظ" data-i18n-en="Save and share">مشاركة وحفظ</span><br><span data-i18n-ar="الملف" data-i18n-en="your file">الملف</span></b></div><div class="feature"><span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9M10 21h4"/></svg></span><b><span data-i18n-ar="إشعارات وتنبيهات" data-i18n-en="Useful alerts">إشعارات وتنبيهات</span><br><span data-i18n-ar="مفيدة" data-i18n-en="and reminders">مفيدة</span></b></div>
-</div></div></section>
-<section id="office-preview" class="office-preview" aria-labelledby="office-title"><div class="wrap">
-<h2 id="office-title" class="section-heading" data-i18n-ar="جديد في الإصدار 1.1.5 — فتح المستندات" data-i18n-en="Coming in 1.1.5 — Open documents">جديد في الإصدار 1.1.5 — فتح المستندات</h2>
-<p class="office-lead" data-i18n-ar="قريبًا: اختر School PDF من قائمة «فتح باستخدام» لعرض المستندات المدعومة مباشرة داخل التطبيق. الميزة قيد التجهيز والاختبار وليست متاحة بعد في النسخة المنشورة." data-i18n-en="Coming soon: choose School PDF from Open with to view supported documents in the app. This feature is being developed and tested and is not yet available in the published app.">قريبًا: اختر School PDF من قائمة «فتح باستخدام» لعرض المستندات المدعومة مباشرة داخل التطبيق. الميزة قيد التجهيز والاختبار وليست متاحة بعد في النسخة المنشورة.</p>
-<div class="office-grid">
-<div class="office-card"><span class="office-symbol" aria-hidden="true">📕</span><strong>PDF</strong><small>.pdf</small></div>
-<div class="office-card"><span class="office-symbol" aria-hidden="true">📘</span><strong>Word</strong><small>.doc · .docx</small></div>
-<div class="office-card"><span class="office-symbol" aria-hidden="true">📗</span><strong>Excel</strong><small>.xls · .xlsx</small></div>
-<div class="office-card"><span class="office-symbol" aria-hidden="true">📙</span><strong>PowerPoint</strong><small>.ppt · .pptx</small></div>
-</div><p class="office-note" data-i18n-ar="دعم فتح الملفات من مدير الملفات والتطبيقات الأخرى على Android وiOS حسب خيارات النظام." data-i18n-en="Open files from file managers and other apps on Android and iOS, subject to operating-system options.">دعم فتح الملفات من مدير الملفات والتطبيقات الأخرى على Android وiOS حسب خيارات النظام.</p>
-</div></section>
-<section id="screens" class="screens-section"><div class="wrap screens-layout"><div><h2 class="section-heading" data-i18n-ar="صور من التطبيق" data-i18n-en="App Screens">صور من التطبيق</h2><p class="section-sub" data-i18n-ar="تعرّف على واجهة التطبيق وتجربة الاستخدام." data-i18n-en="Explore the app interface and workflow.">تعرّف على واجهة التطبيق وتجربة الاستخدام.</p></div>
-<div class="shots" aria-label="نماذج توضيحية للشاشات وليست لقطات فعلية من التطبيق">
-<div class="shot"><div class="shot-head" data-i18n-ar="التصوير" data-i18n-en="Capture">التصوير</div><div class="shot-body" style="background:#eee6dc"><div class="paper"></div><div style="width:35px;height:35px;background:white;border:6px solid #244b7a;border-radius:50%"></div></div></div>
-<div class="shot"><div class="shot-head" data-i18n-ar="تصحيح المنظور" data-i18n-en="Perspective correction">تصحيح المنظور</div><div class="shot-body" style="background:#e6e5e3"><div class="crop-paper"></div><div class="shot-actions" data-i18n-ar="تطبيق | إعادة" data-i18n-en="Apply | Reset">تطبيق &nbsp; | &nbsp; إعادة</div></div></div>
-<div class="shot"><div class="shot-head" data-i18n-ar="معاينة الملف" data-i18n-en="PDF preview">معاينة الملف</div><div class="shot-body"><b>1 / 4</b><div class="paper"></div><div class="shot-actions">↶ &nbsp; ◀ &nbsp; ▶ &nbsp; ↷</div></div></div>
-<div class="shot"><div class="shot-head" data-i18n-ar="ترتيب الصفحات" data-i18n-en="Reorder pages">ترتيب الصفحات</div><div class="shot-body"><b data-i18n-ar="ترتيب الصفحات" data-i18n-en="Reorder pages">ترتيب الصفحات</b><div class="paper-row"><div class="paper"></div><div class="paper"></div><div class="paper"></div></div><small>1 &nbsp;&nbsp;&nbsp;&nbsp; 2 &nbsp;&nbsp;&nbsp;&nbsp; 3</small></div></div>
-<div class="shot"><div class="shot-head" data-i18n-ar="مشاركة وحفظ" data-i18n-en="Save and share">مشاركة وحفظ</div><div class="shot-body"><span class="done">✓</span><b data-i18n-ar="تم إنشاء ملف PDF بنجاح" data-i18n-en="PDF created successfully">تم إنشاء ملف PDF بنجاح</b><div class="shot-actions" data-i18n-ar="مشاركة الملف" data-i18n-en="Share PDF">مشاركة الملف</div><div class="shot-actions" data-i18n-ar="حفظ على الجهاز" data-i18n-en="Save on device">حفظ على الجهاز</div></div></div>
-</div></div></section>
-<section id="how" class="section"><div class="wrap"><h2 class="section-heading" data-i18n-ar="كيف يعمل التطبيق؟" data-i18n-en="How Does It Work?">كيف يعمل التطبيق؟</h2><p class="section-sub" data-i18n-ar="في 3 خطوات بسيطة فقط." data-i18n-en="In just three simple steps.">في 3 خطوات بسيطة فقط.</p><div class="step-band">
-<div class="step"><span class="step-num">1</span><span><strong data-i18n-ar="التقط صورة" data-i18n-en="Capture a photo">التقط صورة</strong><small data-i18n-ar="للورقة أو اخترها من المعرض" data-i18n-en="Scan a page or choose from your gallery">للورقة أو اخترها من المعرض</small></span></div>
-<div class="step"><span class="step-num">2</span><span><strong data-i18n-ar="عدّل ورتّب" data-i18n-en="Edit and arrange">عدّل ورتّب</strong><small data-i18n-ar="يمكنك تصحيح الصورة وترتيب الصفحات" data-i18n-en="Correct the image and reorder pages">يمكنك تصحيح الصورة وترتيب الصفحات</small></span></div>
-<div class="step"><span class="step-num">3</span><span><strong data-i18n-ar="احفظ وشارك" data-i18n-en="Save and share">احفظ وشارك</strong><small data-i18n-ar="احصل على ملف PDF جاهز للمذاكرة أو الإرسال" data-i18n-en="Get a PDF ready to study or share">احصل على ملف PDF جاهز للمذاكرة أو الإرسال</small></span></div>
-</div></div></section><section class="sec"><h2 data-i18n-ar="School PDF متاح للتحميل" data-i18n-en="School PDF is available now">School PDF متاح للتحميل</h2><p data-i18n-ar="متاح الآن مجانًا على Google Play" data-i18n-en="Free on Google Play">متاح الآن مجانًا على Google Play</p><div class="store" aria-disabled="true" title="App Store — قريبًا"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.8 16.2c0-3.6 3-5.3 3.1-5.4-1.7-2.5-4.3-2.8-5.2-2.8-2.2-.2-4.4 1.3-5.5 1.3-1.2 0-3-1.2-4.9-1.1-2.5 0-4.8 1.5-6 3.6-2.6 4.3-.7 10.6 1.8 14.1 1.3 1.7 2.7 3.6 4.6 3.5 1.9-.1 2.6-1.1 4.9-1.1 2.2 0 3.1 1.1 4.9 1.1 1.8 0 2.9-1.6 4.2-3.3-3.9-1.5-4.2-4.3-4.2-4.3zM19.3 5.8c1-1.3 1.7-3 1.5-4.8-1.5.1-3.2 1-4.3 2.3-1 1.2-1.8 2.9-1.6 4.5 1.7.1 3.3-.8 4.4-2z"/></svg><span><small>Download on the</small><strong>App Store</strong><small>Coming Soon</small></span></div><img src="{{ asset('landing/worksheet-scene.svg') }}" alt="School PDF" width="240"></section></div><div class="content">@include('marketing.partials.homework-promo-css')
+<div class="content">@include('marketing.partials.homework-promo-css')
 @include('marketing.partials.homework-promo',['homeworkLocale'=>'ar'])
 @include('marketing.partials.practice-stats',['locale'=>'ar','stats'=>$stats])</div><footer class="foot">
   <span>© 2026 School PDF · sclpdf.50sols.com</span>
@@ -494,6 +469,7 @@ html[dir=ltr] .modal{left:18px!important;right:auto!important}
 </div>
 
 
+<script src="{{ asset('assets/schoolpdf/js/landing-locales.js') }}"></script>
 <script>
 var ICONS={
 logo:'<svg viewBox="0 0 64 64"><defs><linearGradient id="lgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2aa6ff"/><stop offset="1" stop-color="#0646aa"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lgg)"/><path d="M19 12h19l9 9v31a2 2 0 0 1-2 2H19a2 2 0 0 1-2-2V14a2 2 0 0 1 2-2Z" fill="#fff"/><path d="M38 12v9h9" fill="#cfe6ff"/><rect x="21" y="38" width="22" height="10" rx="3" fill="#0a62d6"/><text x="32" y="46.4" font-family="Arial" font-weight="900" font-size="8.5" fill="#fff" text-anchor="middle">PDF</text><rect x="22" y="24" width="14" height="2.4" rx="1.2" fill="#9db9df"/><rect x="22" y="29" width="18" height="2.4" rx="1.2" fill="#c3d3ea"/></svg>',
@@ -524,7 +500,10 @@ ICONS.phone='<svg class="ic ic-phone" viewBox="0 0 48 48"><rect x="13" y="4" wid
 ICONS.chart='<svg class="ic ic-chart" viewBox="0 0 48 48"><path d="M6 42h36"/><rect class="b1" x="10" y="22" width="7" height="18" rx="2"/><rect class="b2" x="21" y="12" width="7" height="28" rx="2"/><rect class="b3" x="32" y="26" width="7" height="14" rx="2"/></svg>';
 ICONS.download='<svg class="ic ic-download" viewBox="0 0 48 48"><path d="M8 32v6a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-6"/><g class="dl"><path d="M24 7v24M24 31l-9-9M24 31l9-9"/></g></svg>';
 document.querySelectorAll('[data-ico]').forEach(function(el){el.innerHTML=ICONS[el.dataset.ico]||''});
-var html=document.documentElement,LANG=function(){return html.lang==='en'?'en':'ar'};
+var html=document.documentElement,LANG=function(){return html.lang||'ar'};
+var SUPPORTED_LOCALES=@json(array_keys(config('marketing.locales')));
+var HOMEWORK_COPY=@json(config('marketing_homework'));
+var PDF_COPY=@json(config('web_pdf'));
 var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 var C={
 ar:{ph:'اكتب سؤالك… مثل «حوّل صور» أو «أنا مدرس»',
@@ -577,12 +556,13 @@ en:{ph:'Type a question… e.g. “convert photos” or “I’m a teacher”',
  unk:'I didn’t quite get that 🤔 I can help with these 👇',again:'OK, new file started. Add your photos 👇'}
 };
 @php $chatStats = $stats ? array_intersect_key($stats, array_flip(['questions','subjects','grades','countries'])) : null; @endphp
+Object.assign(C,CHAT_LOCALES);
 var STATS=@json($chatStats);
 var GP='<svg class="gp" viewBox="0 0 32 32"><path d="M4 2v28l15-14L4 2zm2-1 18 10-5 4L6 1zm18 20L6 31l13-14 5 4zm2-9 5 3c1 .6 1 1.4 0 2l-5 3-5-4 5-4z"/></svg>';
 var QI={tool:'file',edu:'cap',app:'phone',stats:'chart',faq:'help',more:'reorder',make:'check',again:'upload',privacy:'lock',iphone:'phone',free:'spark',docs:'file'};
 var log=document.getElementById('log'),quick=document.getElementById('quick'),input=document.getElementById('q');
 var msgs=[],quickKeys=[],queue=Promise.resolve(),gen=0;
-function T(){return C[LANG()]}
+function T(){return C[LANG()]||C.en}
 function ic(n,cls){return '<span class="ico'+(cls?' '+cls:'')+'">'+(ICONS[n]||'')+'</span>'}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var R={
@@ -655,7 +635,7 @@ function setStage(n){stage=n;document.querySelectorAll('.tk').forEach(function(t
 var items=[],uid=0,MAX=20,opt={size:'a4',q:'mid',name:'School-PDF'},making=false,lastUrl=null,lastFile=null;
 var fileIn=document.getElementById('file');
 function renderWS(){
-  var w=document.getElementById('ws');if(!w)return;var t=T(),rtl=LANG()==='ar',sc=w.querySelector('.thumbs'),st=sc?sc.scrollTop:0;
+  var w=document.getElementById('ws');if(!w)return;var t=T(),rtl=html.dir==='rtl',sc=w.querySelector('.thumbs'),st=sc?sc.scrollTop:0;
   var h='<div class="ws-top">'+ic('file')+'<div><b>'+t.ws+'</b><small>'+t.wsSub+'</small></div>'+(items.length?'<span class="cnt">'+items.length+'</span>':'')+'</div>';
   h+='<div class="drop'+(items.length?' sm':'')+'" role="button" tabindex="0" data-pick>'+ic('upload','up')+'<span><b>'+(items.length?t.dropSm:t.drop)+'</b><small>'+t.types+'</small></span></div>';
   if(items.length){
@@ -766,15 +746,20 @@ function burst(){if(reduce)return;var b=document.querySelector('[data-make]')||l
     s.style.setProperty('--dx',((Math.random()-.5)*300)+'px');s.style.setProperty('--dy',(-40-Math.random()*200)+'px');s.style.setProperty('--r',(Math.random()*720-360)+'deg');document.body.appendChild(s);setTimeout(function(x){x.remove()}.bind(null,s),1200)}}
 function countUp(root){(root||document).querySelectorAll('[data-count]').forEach(function(el){var end=+el.dataset.count;if(reduce){el.textContent=end.toLocaleString('en-US');return}
   var t0=null;(function step(t){if(!t0)t0=t;var p=Math.min((t-t0)/900,1),e=1-Math.pow(1-p,3);el.textContent=Math.round(end*e).toLocaleString('en-US');if(p<1)requestAnimationFrame(step)})(performance.now())})}
-function setLang(lang){var l=lang;
-  var en=l==='en';try{localStorage.setItem('schoolpdf-language',lang)}catch(_){};html.lang=l;html.dir=en?'ltr':'rtl';document.querySelectorAll('[data-homework-auth]').forEach(a=>{const u=new URL(a.href,window.location.href);u.searchParams.set('lang',lang);a.href=u.toString()});document.querySelectorAll('[data-web-pdf-link]').forEach(a=>{a.href='/'+lang+'/images-to-pdf'});
-  document.title=en?'School PDF | Turn photos into a PDF by chat':'School PDF | حوّل صورك إلى PDF بمحادثة';
-  document.querySelectorAll('[data-i18n-ar]').forEach(function(n){n.textContent=n.getAttribute(en?'data-i18n-en':'data-i18n-ar')});
+function setLang(lang){var l=SUPPORTED_LOCALES.includes(lang)?lang:'en';
+  var en=l==='en';try{localStorage.setItem('schoolpdf-language',lang)}catch(_){};html.lang=l;html.dir=(l==='ar'||l==='ur')?'rtl':'ltr';document.querySelectorAll('[data-homework-auth]').forEach(a=>{const u=new URL(a.href,window.location.href);u.searchParams.set('lang',l==='ar'?'ar':'en');a.href=u.toString()});document.querySelectorAll('[data-web-pdf-link]').forEach(a=>{a.href='/'+encodeURIComponent(l)+'/images-to-pdf'});
+  document.title='School PDF | '+((MARKETING_LOCALES[l]||MARKETING_LOCALES.en).tagline);
+  document.querySelectorAll('[data-i18n-ar]').forEach(function(n){var k=n.getAttribute('data-i18n-en');n.textContent=(LANDING_COPY[l]&&LANDING_COPY[l][k])||n.getAttribute(en?'data-i18n-en':'data-i18n-ar')});
+  document.querySelectorAll('[data-homework-locale]').forEach(function(n){var k=n.getAttribute('data-homework-locale');n.textContent=(HOMEWORK_COPY[l]||HOMEWORK_COPY.en)[k]||n.textContent});
+  document.querySelectorAll('[data-pdf-locale]').forEach(function(n){var k=n.getAttribute('data-pdf-locale');n.textContent=(PDF_COPY[l]||PDF_COPY.en)[k]||n.textContent});
+  document.querySelectorAll('[data-practice-locale]').forEach(function(n){var k=n.getAttribute('data-practice-locale');n.textContent=(PRACTICE_COPY[l]||PRACTICE_COPY.en)[k]||n.textContent});
+  var picker=document.getElementById('landing-language');if(picker)picker.value=l;
   document.querySelectorAll('[data-lang]').forEach(function(b){var on=b.dataset.lang===l;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   input.placeholder=T().ph;document.getElementById('m-close').setAttribute('aria-label',en?'Close':'إغلاق');
   rerender();
 }
 document.querySelectorAll('[data-lang]').forEach(function(b){b.addEventListener('click',function(){setLang(b.dataset.lang)})});
+document.getElementById('landing-language').addEventListener('change',function(){setLang(this.value)});
 document.addEventListener('pointerdown',function(e){var b=e.target.closest('.btn');if(!b)return;var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement('span');
   s.className='rip';s.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(e.clientX-r.left-d/2)+'px;top:'+(e.clientY-r.top-d/2)+'px';b.appendChild(s);setTimeout(function(){s.remove()},650)});
 document.addEventListener('click',function(e){var a=e.target.closest('a[href="#"]');if(a)e.preventDefault()});
@@ -793,7 +778,7 @@ function start(){bot({who:'bot',type:'hi'},700);setQuick(['tool','edu','app','st
   // Production: show once per session.
   if(STATS){try{if(!sessionStorage.getItem('schoolpdf-stats-shown')){sessionStorage.setItem('schoolpdf-stats-shown','1');setTimeout(open,900)}}catch(_){}}
 })();
-var chosen=new URLSearchParams(location.search).get('lang');var saved=null;try{saved=localStorage.getItem('schoolpdf-language')}catch(_){};setLang(chosen==='en'||chosen==='ar'?chosen:saved==='en'?'en':'ar');countUp(document.querySelector('.side'));start();
+var chosen=new URLSearchParams(location.search).get('lang');var saved=null;try{saved=localStorage.getItem('schoolpdf-language')}catch(_){};setLang(SUPPORTED_LOCALES.includes(chosen)?chosen:(SUPPORTED_LOCALES.includes(saved)?saved:'ar'));countUp(document.querySelector('.side'));start();
 </script>
 </body>
 </html>

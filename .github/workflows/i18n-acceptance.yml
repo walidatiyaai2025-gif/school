@@ -75,7 +75,8 @@ jobs:
           assert 'class="card en" lang="en" hidden' in ar, 'English privacy text not hidden'
           assert 'School PDF privacy practices' in en
           assert '<html lang="en" dir="ltr"' in home
-          assert 'Key Features' in home, 'Landing English copy missing'
+          assert 'School PDF app features' in home, 'New landing English copy missing'
+          assert 'legacy-info' not in home, 'Old landing must not render below the new design'
           print('English and Arabic DOM/RTL/LTR acceptance passed')
           PY
       - name: Verify authenticated fixed-root admin in Chrome
