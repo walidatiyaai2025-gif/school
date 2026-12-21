@@ -549,7 +549,8 @@ en:{ph:'Type a question… e.g. “convert photos” or “I’m a teacher”',
  docs:'Opening PDF, Word, Excel and PowerPoint files in the app is planned for v1.1.5 and is not available yet.',
  unk:'I didn’t quite get that 🤔 I can help with these 👇',again:'OK, new file started. Add your photos 👇'}
 };
-var STATS=@json($stats ? array_intersect_key($stats,array_flip(['questions','subjects','grades','countries'])) : null);
+@php $chatStats = $stats ? array_intersect_key($stats, array_flip(['questions','subjects','grades','countries'])) : null; @endphp
+var STATS=@json($chatStats);
 var GP='<svg class="gp" viewBox="0 0 32 32"><path d="M4 2v28l15-14L4 2zm2-1 18 10-5 4L6 1zm18 20L6 31l13-14 5 4zm2-9 5 3c1 .6 1 1.4 0 2l-5 3-5-4 5-4z"/></svg>';
 var QI={tool:'file',edu:'cap',app:'phone',stats:'chart',faq:'help',more:'reorder',make:'check',again:'upload',privacy:'lock',iphone:'phone',free:'spark',docs:'file'};
 var log=document.getElementById('log'),quick=document.getElementById('quick'),input=document.getElementById('q');
