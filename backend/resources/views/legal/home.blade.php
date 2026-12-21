@@ -304,14 +304,14 @@ html[dir=ltr] .modal{left:18px!important;right:auto!important}
 @endforeach
 @include('marketing.partials.adsense-verification')
 <style>.ad,.rail{display:none!important}.shell{grid-template-columns:300px minmax(0,1fr)!important}@media(max-width:960px){.shell{grid-template-columns:minmax(0,1fr)!important}}.fine,.m-fine{display:none}.sec img{max-width:100%}</style>
-<style>.legacy-info .features,.legacy-info .office-grid,.legacy-info .shots,.legacy-info .step-band{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.legacy-info section{padding:24px 0}.legacy-info .feature,.legacy-info .office-card,.legacy-info .shot{background:white;border:1px solid #dce8fa;border-radius:14px;padding:12px}.legacy-info svg{width:28px;height:28px}.legacy-info .store{display:inline-flex;gap:10px;opacity:.65}.legacy-info .shot img{max-width:100%}.hero-brand{background-image:url("{{ asset('landing/hero-ornaments.svg') }}");background-size:cover}</style></head>
+<style>.legacy-info .features,.legacy-info .office-grid,.legacy-info .shots,.legacy-info .step-band{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.legacy-info section{padding:24px 0}.legacy-info .feature,.legacy-info .office-card,.legacy-info .shot{background:white;border:1px solid #dce8fa;border-radius:14px;padding:12px}.legacy-info svg{width:28px;height:28px}.legacy-info .store{display:inline-flex;gap:10px;opacity:.65}.legacy-info .shot img{max-width:100%}.hero-brand{background-image:url("{{ asset('landing/hero-ornaments.svg') }}");background-size:cover}</style><style>.legacy-info .shots{min-height:338px;height:338px;overflow:auto}.legacy-info .shots{direction:ltr}.brand{direction:ltr}.hw-nav-link{font-size:13px}</style></head>
 <body>
 @php $stats = \App\Services\PublicPracticeLandingStats::read(); @endphp
 <header class="nav">
   <a class="brand" href="{{ url('/') }}" aria-label="School PDF"><span class="lg" data-ico="logo"></span><span>School <b>PDF</b></span></a>
   <div class="nav-r">
     <select class="langs" aria-label="Website language" onchange="if(this.value)location.href=this.value"><option value="">🌐 14 Languages</option>@foreach(config('marketing.locales') as $code=>$entry)<option value="{{ url('/'.$code) }}">{{ $entry['name'] }}</option>@endforeach</select>
-    <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ar" class="on">AR</button></div>
+    <a class="hw-nav-link" href="{{ route('homework.teacher.signup') }}?lang=ar" data-homework-auth="signup"><span data-i18n-ar="للمدرسين وأولياء الأمور" data-i18n-en="Teachers and parents">للمدرسين وأولياء الأمور</span></a><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ar" class="on">AR</button></div>
     <a class="btn btn-blue" href="{{ config('marketing.store_url') }}" data-store target="_blank" rel="noopener noreferrer"><span data-i18n-ar="تحميل التطبيق" data-i18n-en="Get the app">تحميل التطبيق</span></a>
   </div>
 </header>
@@ -401,7 +401,7 @@ html[dir=ltr] .modal{left:18px!important;right:auto!important}
     </div>
   </section>
 
-  <section class="sec" id="homework">
+  <section class="sec" id="teacher-summary">
     <div class="edu2">
       <div>
         <h2><span data-i18n-ar="للمدرسين وأولياء الأمور: من بنك الأسئلة إلى نشاط للطالب" data-i18n-en="For teachers & parents: from question bank to student activity">للمدرسين وأولياء الأمور: من بنك الأسئلة إلى نشاط للطالب</span></h2>
@@ -458,7 +458,9 @@ html[dir=ltr] .modal{left:18px!important;right:auto!important}
 <div class="step"><span class="step-num">1</span><span><strong data-i18n-ar="التقط صورة" data-i18n-en="Capture a photo">التقط صورة</strong><small data-i18n-ar="للورقة أو اخترها من المعرض" data-i18n-en="Scan a page or choose from your gallery">للورقة أو اخترها من المعرض</small></span></div>
 <div class="step"><span class="step-num">2</span><span><strong data-i18n-ar="عدّل ورتّب" data-i18n-en="Edit and arrange">عدّل ورتّب</strong><small data-i18n-ar="يمكنك تصحيح الصورة وترتيب الصفحات" data-i18n-en="Correct the image and reorder pages">يمكنك تصحيح الصورة وترتيب الصفحات</small></span></div>
 <div class="step"><span class="step-num">3</span><span><strong data-i18n-ar="احفظ وشارك" data-i18n-en="Save and share">احفظ وشارك</strong><small data-i18n-ar="احصل على ملف PDF جاهز للمذاكرة أو الإرسال" data-i18n-en="Get a PDF ready to study or share">احصل على ملف PDF جاهز للمذاكرة أو الإرسال</small></span></div>
-</div></div></section><section class="sec"><h2 data-i18n-ar="School PDF متاح للتحميل" data-i18n-en="School PDF is available now">School PDF متاح للتحميل</h2><p data-i18n-ar="متاح الآن مجانًا على Google Play" data-i18n-en="Free on Google Play">متاح الآن مجانًا على Google Play</p><div class="store" aria-disabled="true" title="App Store — قريبًا"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.8 16.2c0-3.6 3-5.3 3.1-5.4-1.7-2.5-4.3-2.8-5.2-2.8-2.2-.2-4.4 1.3-5.5 1.3-1.2 0-3-1.2-4.9-1.1-2.5 0-4.8 1.5-6 3.6-2.6 4.3-.7 10.6 1.8 14.1 1.3 1.7 2.7 3.6 4.6 3.5 1.9-.1 2.6-1.1 4.9-1.1 2.2 0 3.1 1.1 4.9 1.1 1.8 0 2.9-1.6 4.2-3.3-3.9-1.5-4.2-4.3-4.2-4.3zM19.3 5.8c1-1.3 1.7-3 1.5-4.8-1.5.1-3.2 1-4.3 2.3-1 1.2-1.8 2.9-1.6 4.5 1.7.1 3.3-.8 4.4-2z"/></svg><span><small>Download on the</small><strong>App Store</strong><small>Coming Soon</small></span></div><img src="{{ asset('landing/worksheet-scene.svg') }}" alt="School PDF" width="240"></section></div><footer class="foot">
+</div></div></section><section class="sec"><h2 data-i18n-ar="School PDF متاح للتحميل" data-i18n-en="School PDF is available now">School PDF متاح للتحميل</h2><p data-i18n-ar="متاح الآن مجانًا على Google Play" data-i18n-en="Free on Google Play">متاح الآن مجانًا على Google Play</p><div class="store" aria-disabled="true" title="App Store — قريبًا"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.8 16.2c0-3.6 3-5.3 3.1-5.4-1.7-2.5-4.3-2.8-5.2-2.8-2.2-.2-4.4 1.3-5.5 1.3-1.2 0-3-1.2-4.9-1.1-2.5 0-4.8 1.5-6 3.6-2.6 4.3-.7 10.6 1.8 14.1 1.3 1.7 2.7 3.6 4.6 3.5 1.9-.1 2.6-1.1 4.9-1.1 2.2 0 3.1 1.1 4.9 1.1 1.8 0 2.9-1.6 4.2-3.3-3.9-1.5-4.2-4.3-4.2-4.3zM19.3 5.8c1-1.3 1.7-3 1.5-4.8-1.5.1-3.2 1-4.3 2.3-1 1.2-1.8 2.9-1.6 4.5 1.7.1 3.3-.8 4.4-2z"/></svg><span><small>Download on the</small><strong>App Store</strong><small>Coming Soon</small></span></div><img src="{{ asset('landing/worksheet-scene.svg') }}" alt="School PDF" width="240"></section></div><div class="content">@include('marketing.partials.homework-promo-css')
+@include('marketing.partials.homework-promo',['homeworkLocale'=>'ar'])
+@include('marketing.partials.practice-stats',['locale'=>'ar','stats'=>$stats])</div><footer class="foot">
   <span>© 2026 School PDF · sclpdf.50sols.com</span>
   <nav aria-label="Legal"><a href="/about"><span data-i18n-ar="من نحن" data-i18n-en="About">من نحن</span></a><a href="/privacy"><span data-i18n-ar="سياسة الخصوصية" data-i18n-en="Privacy Policy">سياسة الخصوصية</span></a><a href="/terms"><span data-i18n-ar="الشروط والأحكام" data-i18n-en="Terms">الشروط والأحكام</span></a><a href="/support"><span data-i18n-ar="الدعم" data-i18n-en="Support">الدعم</span></a><a href="/data-deletion"><span data-i18n-ar="حذف البيانات" data-i18n-en="Delete data">حذف البيانات</span></a><a href="/support"><span data-i18n-ar="تواصل معنا" data-i18n-en="Contact us">تواصل معنا</span></a></nav>
   <span><span data-i18n-ar="Google Play علامة تجارية لشركة Google LLC." data-i18n-en="Google Play is a trademark of Google LLC.">Google Play علامة تجارية لشركة Google LLC.</span></span>
@@ -765,7 +767,7 @@ function burst(){if(reduce)return;var b=document.querySelector('[data-make]')||l
 function countUp(root){(root||document).querySelectorAll('[data-count]').forEach(function(el){var end=+el.dataset.count;if(reduce){el.textContent=end.toLocaleString('en-US');return}
   var t0=null;(function step(t){if(!t0)t0=t;var p=Math.min((t-t0)/900,1),e=1-Math.pow(1-p,3);el.textContent=Math.round(end*e).toLocaleString('en-US');if(p<1)requestAnimationFrame(step)})(performance.now())})}
 function setLang(lang){var l=lang;
-  var en=l==='en';try{localStorage.setItem('schoolpdf-language',lang)}catch(_){};html.lang=l;html.dir=en?'ltr':'rtl';
+  var en=l==='en';try{localStorage.setItem('schoolpdf-language',lang)}catch(_){};html.lang=l;html.dir=en?'ltr':'rtl';document.querySelectorAll('[data-homework-auth]').forEach(a=>{const u=new URL(a.href,window.location.href);u.searchParams.set('lang',lang);a.href=u.toString()});document.querySelectorAll('[data-web-pdf-link]').forEach(a=>{a.href='/'+lang+'/images-to-pdf'});
   document.title=en?'School PDF | Turn photos into a PDF by chat':'School PDF | حوّل صورك إلى PDF بمحادثة';
   document.querySelectorAll('[data-i18n-ar]').forEach(function(n){n.textContent=n.getAttribute(en?'data-i18n-en':'data-i18n-ar')});
   document.querySelectorAll('[data-lang]').forEach(function(b){var on=b.dataset.lang===l;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
