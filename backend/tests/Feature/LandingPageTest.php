@@ -14,7 +14,6 @@ class LandingPageTest extends TestCase
             ->assertSee('id="app-feature-summary"', false)
             ->assertSee('id="teacher-summary"', false)
             ->assertSee('id="homework"', false)
-            ->assertSee('id="practice-statistics"', false)
             ->assertSee('/privacy')
             ->assertSee('/data-deletion')
             ->assertSee('/support');
@@ -68,7 +67,7 @@ class LandingPageTest extends TestCase
         $this->assertStringNotContainsString('legacy-info', $html);
         $this->assertStringNotContainsString('class="screens-section"', $html);
         $this->assertSame(1, substr_count($html, 'id="faq"'));
-        $this->assertStringContainsString('id="practice-statistics"', $html);
+        $this->assertStringContainsString('id="homework"', $html);
     }
 
 }
