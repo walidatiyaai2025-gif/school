@@ -363,5 +363,10 @@
   "This PDF may be password protected. Open it in a reader that supports protected files.": "Este PDF podría estar protegido con contraseña. Ábrelo en un lector compatible con archivos protegidos.",
   "This file exceeds 250 MiB. Open it in another PDF reader.": "Este archivo supera los 250 MiB. Ábrelo en otro lector de PDF.",
   "Unable to open the selected PDF. Check that it is downloaded and accessible.": "No se pudo abrir el PDF seleccionado. Comprueba que esté descargado y que puedas acceder a él.",
-  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "No se pudo abrir este archivo en otra aplicación. Comprueba que tengas instalado un lector de PDF compatible."
+  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "No se pudo abrir este archivo en otra aplicación. Comprueba que tengas instalado un lector de PDF compatible.",
+  "Age confirmation": "Confirmación de edad",
+  "This app is intended for mothers and parents. I confirm that I am 16 or older.": "Esta aplicación está destinada a madres y padres. Confirmo que tengo 16 años o más.",
+  "Confirm and continue": "Confirmar y continuar",
+  "Close app": "Cerrar aplicación",
+  "Confirmed 16 or older. We do not use your name or PDFs for ad targeting.": "Edad de 16 años o más confirmada. No usamos tu nombre ni tus PDF para segmentar anuncios."
 }

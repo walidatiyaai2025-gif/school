@@ -7,8 +7,6 @@ import '../services/notifications_service.dart';
 import '../widgets/brand_widgets.dart';
 import '../widgets/language_toggle.dart';
 import '../services/telemetry_service.dart';
-import '../services/meta_attribution_service.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key,required this.store,required this.notifications});
@@ -19,23 +17,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late final TextEditingController name=TextEditingController(text:widget.store.settings.name);
   late final TextEditingController group=TextEditingController(text:widget.store.settings.schoolClass);
   late String level=widget.store.settings.level;
-  late String age=widget.store.settings.ageGroup;
   int step=0;bool busy=false;
-  bool analyticsAllowed=false;
   bool updatesOptIn=false;
-  bool metaAllowed=false;
   @override void dispose(){name.dispose();group.dispose();super.dispose();}
-  Future<void> _continue()async{
-    if(name.text.trim().isEmpty || group.text.trim().isEmpty){
-      feedback(context,S(widget.store.settings.english).t('أدخل الاسم والفصل','Complete your name and class'));return;
-    }
-    widget.store.settings
-      ..name=name.text.trim()..schoolClass=group.text.trim()
-      ..level=level..ageGroup=age..ageScreenCompleted=true..analyticsConsent=(age=='adult' && analyticsAllowed)
-      ..metaAdsConsent=(age=='adult' && MetaAttributionService.available && metaAllowed);
-    await widget.store.saveSettings();
-    if(mounted)setState(()=>step=2);
-  }
   Future<void> _finish({required bool request})async{
     if(busy)return;setState(()=>busy=true);
     if(request){
@@ -44,6 +28,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
     }
     try{
+      widget.store.settings
+        ..name=name.text.trim()..schoolClass=group.text.trim()..level=level;
       widget.store.settings.serviceUpdatesConsent=updatesOptIn;
       widget.store.settings.introDone=true;
       await widget.store.saveSettings();
@@ -76,13 +62,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       border:Border.all(color:const Color(0xFFE3EAF4))),
     child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:children));
 
-  Widget _consent({required bool value,required ValueChanged<bool?> onChanged,
-    required String title,required String subtitle}) => CheckboxListTile(
-      contentPadding:EdgeInsets.zero,controlAffinity:ListTileControlAffinity.leading,
-      dense:true,visualDensity:VisualDensity.compact,value:value,onChanged:onChanged,
-      title:Text(title,style:const TextStyle(color:Brand.navy,fontSize:13,fontWeight:FontWeight.w700)),
-      subtitle:Text(subtitle,style:const TextStyle(fontSize:11,height:1.3,color:Brand.muted)));
-
   Widget _feature(IconData icon,String label) => Expanded(
     child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
       Icon(icon,color:const Color(0xFFBDEEFF),size:19),
@@ -92,7 +71,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ]));
 
   Widget _heroArtwork({required bool detailed}) {
-    final symbol=step==1?Icons.shield_outlined:Icons.notifications_active_outlined;
+    final symbol=Icons.notifications_active_outlined;
     return ExcludeSemantics(child:Container(
       decoration:BoxDecoration(
         color:const Color(0x12FFFFFF),borderRadius:BorderRadius.circular(18),
@@ -118,7 +97,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final scale=MediaQuery.textScalerOf(context).scale(14)/14;
     final detailed=height>=250&&scale<=1.25;
     final medium=height>=148&&scale<=1.25;
-    final symbol=step==1?Icons.shield_outlined:Icons.notifications_active_outlined;
+    final symbol=Icons.notifications_active_outlined;
     final header=Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
       const Logo(size:36),
       const SizedBox(width:10),
@@ -157,13 +136,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 Container(width:1,height:32,color:const Color(0x26FFFFFF)),
                 _feature(Icons.picture_as_pdf_outlined,s.share),
               ]))
-            else if(step==1)
-              Row(children:[
-                const Icon(Icons.lock_outline_rounded,color:Color(0xFFBDEEFF),size:17),
-                const SizedBox(width:7),
-                Expanded(child:Text(s.t('سياسة الخصوصية','Privacy policy'),maxLines:2,
-                  overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:12))),
-              ])
             else
               SizedBox(height:60,child:Row(children:[
                 _feature(Icons.picture_as_pdf_outlined,s.pdfReadyBody),
@@ -187,7 +159,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override Widget build(BuildContext context){
     final s=S(widget.store.settings.english);
     final headline=step==0?s.t('بياناتك مرة واحدة فقط','Your details, just once'):
-      step==1?s.t('الفئة العمرية لحماية الخصوصية','Age group for privacy'):
       s.t('خليك على اطلاع 🔔','Stay in the loop 🔔');
     return LoadingPopup(active:busy,child:Scaffold(
       backgroundColor:Brand.bg,
@@ -201,14 +172,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child:Padding(padding:const EdgeInsets.fromLTRB(16,6,16,10),
           child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             Row(children:[
-              for(var i=0;i<3;i++)...[
+              for(var i=0;i<2;i++)...[
                 if(i>0)const SizedBox(width:6),
                 Expanded(child:AnimatedContainer(duration:const Duration(milliseconds:200),height:4,
                   decoration:BoxDecoration(color:i<=step?Brand.blue:const Color(0xFFDCE5F3),
                     borderRadius:BorderRadius.circular(4)))),
               ],
               const SizedBox(width:8),
-              Text('${step+1}/3',style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w700)),
+              Text('${step+1}/2',style:const TextStyle(color:Brand.muted,fontSize:12,fontWeight:FontWeight.w700)),
             ]),
             const SizedBox(height:8),
             // Natural height on standard screens: no scroll extent. Keep a
@@ -217,9 +188,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               final compact=bounds.maxHeight<500;
               final textScale=MediaQuery.textScalerOf(context).scale(14)/14;
               // Reserve space for actual form content. The illustration uses
-              // remaining height; the age screen is neutral, with no rewards.
-              final reserve=step==0?290.0:step==1?
-                (age=='adult'?(MetaAttributionService.available?340.0:245.0):148.0):220.0;
+              // remaining height.
+              final reserve=step==0?290.0:220.0;
               final heroHeight=(bounds.maxHeight-reserve*textScale)
                 .clamp(86.0,380.0).toDouble();
               return SingleChildScrollView(
@@ -252,38 +222,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       const SizedBox(height:10),
                       InfoBanner(text:s.t('صورك وملفات PDF تظل على جهازك. لا يلزم إنشاء حساب.',
                         'Photos and PDFs stay on your device. No account is required.'),icon:Icons.verified_user_outlined),
-                    ]else if(step==1)...[
-                      _panel([
-                        DropdownButtonFormField<String>(
-                          key:const Key('onboarding-age-group'),
-                          initialValue:const ['child','teen','adult'].contains(age)?age:null,
-                          isExpanded:true,
-                          decoration:_fieldDecoration(Icons.shield_outlined,s.t('الفئة العمرية لحماية الخصوصية','Age group for privacy')),
-                          items:[
-                            DropdownMenuItem(value:'child',child:Text(s.t('أقل من 13 سنة','Under 13'))),
-                            DropdownMenuItem(value:'teen',child:Text(s.t('من 13 إلى 17 سنة','13 to 17'))),
-                            DropdownMenuItem(value:'adult',child:Text(s.t('18 سنة فأكثر','18 or older'))),
-                          ],
-                          onChanged:(x){if(x!=null)setState((){age=x;if(x!='adult'){metaAllowed=false;analyticsAllowed=false;}});}),
-                        if(age=='adult')...[
-                          const SizedBox(height:8),
-                          _consent(value:analyticsAllowed,onChanged:(v)=>setState(()=>analyticsAllowed=v??false),
-                            title:s.t('أوافق على إحصاءات أجهزة مجهولة','Allow anonymous device analytics'),
-                            subtitle:s.t('اختياري: نوع الجهاز وإصدار التطبيق والدولة التقريبية، بدون اسمك أو صورك.',
-                              'Optional: device platform, version and approximate country; never your name or files.')),
-                          if(MetaAttributionService.available)...[
-                            const Divider(height:8),
-                            _consent(value:metaAllowed,onChanged:(v)=>setState(()=>metaAllowed=v??false),
-                              title:s.t('أوافق على قياس تثبيت التطبيق عبر Meta','Allow Meta app install measurement'),
-                              subtitle:s.t('اختياري: قد ترسل Meta بيانات تقنية للتثبيت والإسناد الإعلاني. لا نرسل اسمك أو واجباتك أو ملفاتك.',
-                                'Optional: Meta may receive technical installation and ad attribution data. No names, homework or PDFs are sent by School PDF.')),
-                          ],
-                        ],
-                      ]),
-                      const SizedBox(height:8),
-                      TextButton.icon(onPressed:()=>launchUrl(Uri.https('sclpdf.50sols.com','/privacy',
-                        {'lang':widget.store.settings.english?'en':'ar'}),mode:LaunchMode.externalApplication),
-                        icon:const Icon(Icons.privacy_tip_outlined,size:18),label:Text(s.t('سياسة الخصوصية','Privacy policy'))),
                     ]else...[
                       _panel([
                         InfoBanner(text:s.t('فعّل إشعارات الجهاز لتصلك تنبيهات اكتمال PDF وتذكيرات الدراسة. يمكنك استخدام أدوات PDF حتى إذا رفضت الإذن.',
@@ -299,9 +237,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               );
             })),
             const SizedBox(height:8),
-            if(step<2)FilledButton(
+            if(step<1)FilledButton(
               key:const Key('onboarding-next'),
-              onPressed:step==0?_nextProfile:_continue,
+              onPressed:_nextProfile,
               style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(50),
                 shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16))),
               child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
@@ -363,13 +301,13 @@ class _OnboardingDiagram extends CustomPainter {
       canvas.drawLine(const Offset(63,39),const Offset(91,39),aqua);
       canvas.drawLine(const Offset(91,39),const Offset(85,33),aqua);
       canvas.drawLine(const Offset(91,39),const Offset(85,45),aqua);
-      for(var i=0;i<3;i++){
+      for(var i=0;i<2;i++){
         canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(23.0+i*23,83.0-i*5,15,10.0+i*5),const Radius.circular(3)),
           Paint()..color=[const Color(0xFF75BBFF),const Color(0xFF7CE5F6),Colors.white][i]);
       }
       stroke(23,73,66);
     }else{
-      for(var i=0;i<3;i++){
+      for(var i=0;i<2;i++){
         final top=8.0+i*33;
         panel(Rect.fromLTWH(8,top,104,27));
         canvas.drawCircle(Offset(22,top+13),6,white);
