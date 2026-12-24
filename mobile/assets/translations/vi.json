@@ -363,5 +363,10 @@
   "This PDF may be password protected. Open it in a reader that supports protected files.": "PDF này có thể được bảo vệ bằng mật khẩu. Hãy mở bằng trình đọc hỗ trợ tệp được bảo vệ.",
   "This file exceeds 250 MiB. Open it in another PDF reader.": "Tệp này vượt quá 250 MiB. Hãy mở bằng trình đọc PDF khác.",
   "Unable to open the selected PDF. Check that it is downloaded and accessible.": "Không thể mở PDF đã chọn. Hãy kiểm tra xem tệp đã được tải xuống và có thể truy cập chưa.",
-  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "Không thể mở tệp này trong ứng dụng khác. Hãy kiểm tra xem đã cài trình đọc PDF tương thích chưa."
+  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "Không thể mở tệp này trong ứng dụng khác. Hãy kiểm tra xem đã cài trình đọc PDF tương thích chưa.",
+  "Age confirmation": "Xác nhận độ tuổi",
+  "This app is intended for mothers and parents. I confirm that I am 16 or older.": "Ứng dụng này dành cho các bà mẹ và phụ huynh. Tôi xác nhận mình từ 16 tuổi trở lên.",
+  "Confirm and continue": "Xác nhận và tiếp tục",
+  "Close app": "Đóng ứng dụng",
+  "Confirmed 16 or older. We do not use your name or PDFs for ad targeting.": "Đã xác nhận từ 16 tuổi trở lên. Chúng tôi không sử dụng tên hoặc tệp PDF của bạn để nhắm mục tiêu quảng cáo."
 }

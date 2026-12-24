@@ -363,5 +363,10 @@
   "This PDF may be password protected. Open it in a reader that supports protected files.": "Bu PDF parola korumalı olabilir. Korumalı dosyaları destekleyen bir okuyucuda açın.",
   "This file exceeds 250 MiB. Open it in another PDF reader.": "Bu dosya 250 MiB sınırını aşıyor. Başka bir PDF okuyucuda açın.",
   "Unable to open the selected PDF. Check that it is downloaded and accessible.": "Seçilen PDF açılamadı. Dosyanın indirildiğinden ve erişilebilir olduğundan emin olun.",
-  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "Bu dosya başka bir uygulamada açılamadı. Uyumlu bir PDF okuyucunun yüklü olduğunu kontrol edin."
+  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "Bu dosya başka bir uygulamada açılamadı. Uyumlu bir PDF okuyucunun yüklü olduğunu kontrol edin.",
+  "Age confirmation": "Yaş onayı",
+  "This app is intended for mothers and parents. I confirm that I am 16 or older.": "Bu uygulama anneler ve ebeveynler için tasarlanmıştır. 16 yaşında veya daha büyük olduğumu onaylıyorum.",
+  "Confirm and continue": "Onayla ve devam et",
+  "Close app": "Uygulamayı kapat",
+  "Confirmed 16 or older. We do not use your name or PDFs for ad targeting.": "16 yaşında veya daha büyük olduğunuz onaylandı. Adınızı veya PDF'lerinizi reklam hedeflemesi için kullanmıyoruz."
 }

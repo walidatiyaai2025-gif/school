@@ -397,7 +397,7 @@ class AgeConfirmationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ar = S.activeLanguageCode == 'ar';
+    final s = S(store.settings.english);
     return Scaffold(
       backgroundColor: Brand.bg,
       body: SafeArea(
@@ -413,16 +413,15 @@ class AgeConfirmationScreen extends StatelessWidget {
                   const Center(child: Logo(size: 64)),
                   const SizedBox(height: 20),
                   Text(
-                    ar ? 'تأكيد العمر' : 'Age confirmation',
+                    s.t('تأكيد العمر', 'Age confirmation'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                         fontSize: 24, fontWeight: FontWeight.w800, color: Brand.navy),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    ar
-                        ? 'هذا التطبيق موجه للأمهات وأولياء الأمور. أؤكد أن عمري 16 سنة أو أكثر.'
-                        : 'This app is intended for mothers and parents. I confirm that I am 16 or older.',
+                    s.t('هذا التطبيق موجه للأمهات وأولياء الأمور. أؤكد أن عمري 16 سنة أو أكثر.',
+                        'This app is intended for mothers and parents. I confirm that I am 16 or older.'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 16, height: 1.5, color: Brand.muted),
                   ),
@@ -434,13 +433,13 @@ class AgeConfirmationScreen extends StatelessWidget {
                         minimumSize: const Size.fromHeight(52),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16))),
-                    child: Text(ar ? 'تأكيد ومتابعة' : 'Confirm and continue'),
+                    child: Text(s.t('تأكيد ومتابعة', 'Confirm and continue')),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
                     key: const Key('age16-close'),
                     onPressed: () => SystemNavigator.pop(),
-                    child: Text(ar ? 'إغلاق التطبيق' : 'Close app'),
+                    child: Text(s.t('إغلاق التطبيق', 'Close app')),
                   ),
                 ],
               ),
