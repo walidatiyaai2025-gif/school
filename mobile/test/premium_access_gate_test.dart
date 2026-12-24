@@ -25,7 +25,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async { await LanguageCatalog.load(); });
 
-  Future<AppStore> profile(String age) async {
+  Future<AppStore> profile(String age, {bool confirmed = true}) async {
     SharedPreferences.setMockInitialValues({});
     final store = await AppStore.load();
     store.settings
@@ -34,6 +34,7 @@ void main() {
       ..level = 'primary'
       ..ageGroup = age
       ..ageScreenCompleted = true
+      ..age16Confirmed = confirmed
       ..introDone = true
       ..languageCode = 'en';
     return store;
@@ -45,19 +46,27 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('declared minors retain PDF access without ad or adult retry prompt', (tester) async {
-    final store = await profile('teen');
+  testWidgets('legacy profiles confirm 16+ once, then all tabs unlock', (tester) async {
+    final store = await profile('teen', confirmed: false);
     await tester.pumpWidget(SchoolPdfApp(store:store,notifications:TestNotifications()));
     await animate(tester);
-    expect(find.byType(SchoolBanner), findsNothing);
-    await tester.tap(find.byType(NavigationDestination).at(2));
+    expect(find.text('Age confirmation'), findsOneWidget);
+    expect(find.textContaining('mothers and parents'), findsOneWidget);
+    expect(find.byKey(const Key('age16-confirm')), findsOneWidget);
+    expect(find.byKey(const Key('age16-close')), findsOneWidget);
+    expect(find.textContaining('Under 16'), findsNothing);
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.tap(find.byKey(const Key('age16-confirm')));
     await animate(tester);
-    expect(find.text('Student privacy protection'), findsOneWidget);
-    expect(find.text('18 or older'), findsNothing);
-    await tester.tap(find.text('Continue'));
+    expect(store.settings.age16Confirmed, isTrue);
+    expect(store.settings.ageGroup, 'confirmed16');
+    expect(store.settings.analyticsConsent, isFalse);
+    expect(store.settings.metaAdsConsent, isFalse);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    // PDF tab is no longer age-locked.
+    await tester.tap(find.byType(NavigationDestination).at(1));
     await animate(tester);
-    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
-    expect(find.byKey(const Key('home-camera-action')), findsOneWidget);
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

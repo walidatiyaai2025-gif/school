@@ -1,3 +1,8 @@
+# Android 1.1.21 (build 30)
+
+- First launch after update asks mothers/parents to confirm they are 16 or older, or close the app. Confirmation is saved once and unlocks all tabs/features; ads remain subject to existing approval/config and privacy gates. Separate analytics/Meta opt-ins are not auto-consented.
+- Removed age-category selection and age-based tab locking. Grade 6/7 practice content remains for mothers/parents.
+
 # Android 1.1.20 (build 29)
 
 - Practice: send JSON bodies as explicit UTF-8 bytes, including Arabic curriculum names, searches and answers.

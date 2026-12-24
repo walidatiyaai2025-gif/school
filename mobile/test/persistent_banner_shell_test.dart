@@ -22,6 +22,7 @@ void main() {
       ..schoolClass = 'Year 6'
       ..level = 'primary'
       ..ageGroup = 'adult'
+      ..age16Confirmed = true
       ..introDone = true
       ..languageCode = 'en';
 

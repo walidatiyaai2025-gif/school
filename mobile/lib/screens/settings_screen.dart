@@ -358,19 +358,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           trailing: LanguageToggle(store:widget.store,notifications:widget.notifications),
         ),
         const Divider(),
-        ListTile(title:Text(s.t('الفئة العمرية','Age group')),
-          subtitle:Text(s.t('لا نستخدم اسمك أو ملفاتك لاستهداف الإعلانات.',
-            'We do not use your name or PDFs for ad targeting.')),
-          trailing:DropdownButton<String>(value:u.ageGroup,items:[
-            DropdownMenuItem(value:'unknown',child:Text(s.t('غير محددة','Unknown'))),
-            DropdownMenuItem(value:'child',child:Text(s.t('أقل من 13','Under 13'))),
-            DropdownMenuItem(value:'teen',child:Text(s.t('13-17','13-17'))),
-            DropdownMenuItem(value:'adult',child:Text(s.t('18+','18+'))),
-          ],onChanged:(v)async{if(v!=null){u.ageGroup=v;u.ageScreenCompleted=true;
-            if(v!='adult') {u.analyticsConsent=false;u.metaAdsConsent=false;}
-            await widget.store.saveSettings();
-            await TelemetryService.sync(widget.store,widget.notifications);
-            if(mounted)setState((){});}})),
+        ListTile(title:Text(s.t('تأكيد العمر','Age confirmation')),
+          subtitle:Text(s.t('تم تأكيد أن عمرك 16 سنة أو أكثر. لا نستخدم اسمك أو ملفاتك لاستهداف الإعلانات.',
+            'Confirmed 16 or older. We do not use your name or PDFs for ad targeting.'))),
         if(u.ageGroup=='adult') SwitchListTile.adaptive(
           value:u.analyticsConsent,
           title:Text(s.t('إحصاءات أجهزة مجهولة','Anonymous install analytics')),
@@ -405,7 +395,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Permanent in-app deletion; gallery originals and exports remain')),
           onTap: _deleteLocalProfileAndPdfs,
         ),
-        if (u.ageGroup == 'adult') ListTile(
+        if (u.age16Confirmed) ListTile(
           leading: const Icon(Icons.shield_outlined),
           title: Text(s.t('خيارات خصوصية الإعلانات', 'Advertising privacy options')),
           subtitle: Text(s.t('مراجعة أو تعديل موافقات الإعلانات',

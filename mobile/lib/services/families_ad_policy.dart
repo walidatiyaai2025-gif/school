@@ -8,13 +8,15 @@ enum FamiliesAgeTreatment { child, adult }
 
 class FamiliesAdPolicy {
   static FamiliesAgeTreatment forAgeGroup(String? ageGroup) =>
-      ageGroup == 'adult' ? FamiliesAgeTreatment.adult : FamiliesAgeTreatment.child;
+      (ageGroup == 'adult' || ageGroup == 'confirmed16')
+          ? FamiliesAgeTreatment.adult
+          : FamiliesAgeTreatment.child;
 
   static bool requiresUnderAgeConsentTreatment(String? ageGroup) =>
       forAgeGroup(ageGroup) == FamiliesAgeTreatment.child;
 
-  /// Only a declared adult may receive an ad request. Learning is not a reward
-  /// for declaring an adult age. Unknown and underage users remain ad-free.
+  /// Only a user who confirmed 16+ (or a legacy declared adult who also
+  /// completed that confirmation in the app shell) may receive an ad request.
   static bool canRequestAds(String? ageGroup) =>
       forAgeGroup(ageGroup) == FamiliesAgeTreatment.adult;
 

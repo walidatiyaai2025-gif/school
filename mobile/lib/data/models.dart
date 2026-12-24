@@ -62,6 +62,9 @@ class StudentSettings {
   String level = 'primary';
   String ageGroup = 'unknown'; // unknown, child, teen, adult
   bool ageScreenCompleted=false;
+  // New 16+ confirmation for mothers/parents. Legacy profiles do not
+  // inherit it from child/teen/adult/unknown, so everyone confirms once.
+  bool age16Confirmed=false;
   // Existing saved Arabic/English profiles keep their language. New profiles
   // follow the phone language until the user explicitly chooses one.
   String languageCode = 'auto';
@@ -87,7 +90,8 @@ class StudentSettings {
   bool get ready => introDone && name.trim().isNotEmpty && schoolClass.trim().isNotEmpty;
   Map<String,dynamic> toJson() => {
     'name':name,'schoolClass':schoolClass,'level':level,
-    'ageGroup':ageGroup,'ageScreenCompleted':ageScreenCompleted,'languageCode':languageCode,
+    'ageGroup':ageGroup,'ageScreenCompleted':ageScreenCompleted,
+    'age16Confirmed':age16Confirmed,'languageCode':languageCode,
     'english':english,'autoExportToDownloads':autoExportToDownloads,
     'pdfHeader':pdfHeader,
     'pdfQuality':pdfQuality,'notifyReady':notifyReady,
@@ -104,6 +108,7 @@ class StudentSettings {
     x.level = (j['level'] as String?)??'primary';
     x.ageGroup = (j['ageGroup'] as String?)??'unknown';
     x.ageScreenCompleted=(j['ageScreenCompleted'] as bool?)??(x.ageGroup!='unknown');
+    x.age16Confirmed=j['age16Confirmed']==true;
     final chosen = j['languageCode'] as String?;
     x.languageCode = chosen != null &&
         (chosen == 'auto' || LanguageCatalog.codes.contains(chosen))

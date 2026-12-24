@@ -58,48 +58,14 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   bool _overlayFlowOpen = false;
   bool _practiceFocus=false,_homeworkFocus=false,_permissionDialogOpen=false;
   bool _openedHomework=false,_openedPractice=false,_openedGames=false;
-  bool _ageDialogOpen=false;
   bool get _focus => (tab==2&&_homeworkFocus)||(tab==3&&_practiceFocus);
   bool _requiresNotifications(int index)=>index==2||index==3;
-  bool _ageLocked(int index)=>index!=0&&widget.store.settings.ageGroup!='adult';
-  bool _tabLocked(int index)=>_ageLocked(index)||(_requiresNotifications(index)&&!widget.notifications.permissionGranted);
+  bool _tabLocked(int index)=>_requiresNotifications(index)&&!widget.notifications.permissionGranted;
   void _activateTab(int index){
     setState((){tab=index;if(index==2)_openedHomework=true;if(index==3)_openedPractice=true;if(index==4)_openedGames=true;});
   }
-  Future<void> _showAgeRestriction() async {
-    if(_ageDialogOpen||_permissionDialogOpen||!mounted)return;
-    final c=navKey.currentContext;if(c==null)return;
-    final ar=S.activeLanguageCode=='ar';
-    _ageDialogOpen=true;
-    try{
-      // An unknown age may complete a neutral screen once; do not mention
-      // which choice unlocks content, and never ask a declared minor to retry.
-      if(widget.store.settings.ageGroup=='unknown'&&!widget.store.settings.ageScreenCompleted){
-        final choice=await showDialog<String>(context:c,builder:(d)=>SimpleDialog(
-          title:Text(ar?'اختر فئتك العمرية':'Select your age group'),
-          children:[for(final item in [('child',ar?'أقل من 13 سنة':'Under 13'),('teen',ar?'من 13 إلى 17 سنة':'13–17'),('adult',ar?'18 سنة فأكثر':'18 or older'),('unknown',ar?'أفضل عدم التحديد':'Prefer not to say')])
-            SimpleDialogOption(onPressed:()=>Navigator.pop(d,item.$1),child:Text(item.$2))],
-        ));
-        if(!mounted||choice==null)return;
-        widget.store.settings.ageGroup=choice;
-        widget.store.settings.ageScreenCompleted=true;
-        if(choice!='adult'){widget.store.settings.analyticsConsent=false;widget.store.settings.metaAdsConsent=false;}
-        await widget.store.saveSettings();
-        if(choice=='adult')return;
-      }
-      final d=navKey.currentContext;
-      if(mounted&&d!=null)await showDialog<void>(context:d,builder:(ctx)=>AlertDialog(
-        icon:const Icon(Icons.verified_user_outlined,color:Brand.blue,size:32),
-        title:Text(ar?'حماية خصوصية الطالب':'Student privacy protection'),
-        content:Text(ar?'هذا الملف الشخصي يستخدم وضع PDF فقط لحماية الخصوصية. يمكنك تصوير الواجبات وتحويلها إلى PDF وحفظها ومشاركتها.':'This profile uses PDF-only mode for privacy. You can capture homework, create PDFs, save them and share them.'),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(ar?'متابعة':'Continue'))],
-      ));
-    }finally{_ageDialogOpen=false;}
-  }
-
   Future<void> _selectTab(int index) async {
     if(!mounted)return;
-    if(_ageLocked(index)){await _showAgeRestriction();if(!mounted||_ageLocked(index))return;}
     if(!_tabLocked(index)){_activateTab(index);return;}
     if(_permissionDialogOpen)return;
     final context=navKey.currentContext;
@@ -118,7 +84,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       var granted=false;
       try {granted=await widget.notifications.requestPermission();}catch(_){/* Keep PDF tools available. */}
       if(!mounted)return;
-      if(granted&&!_ageLocked(index)){_activateTab(index);unawaited(TelemetryService.sync(widget.store,widget.notifications));}
+      if(granted){_activateTab(index);unawaited(TelemetryService.sync(widget.store,widget.notifications));}
       else {
         final c=navKey.currentContext;
         if(c!=null)await showDialog<void>(context:c,builder:(d)=>AlertDialog(
@@ -258,7 +224,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
           final blocked=_tabLocked(tab);
           final revoked=hadPermission&&!widget.notifications.permissionGranted;
           setState((){if(blocked)tab=0;});
-          if(revoked&&widget.store.settings.ageGroup=='adult'&&!_permissionDialogOpen){
+          if(revoked&&!_permissionDialogOpen){
             final context=navKey.currentContext;
             if(context!=null){
               _permissionDialogOpen=true;
@@ -298,7 +264,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       // Single native banner outside Navigator survives tabs and game routes.
       builder: (context, navigator) => Column(children: [
         Expanded(child: navigator ?? const SizedBox.shrink()),
-        if (store.settings.ready && FamiliesAdPolicy.canRequestAds(store.settings.ageGroup))
+        if (store.settings.age16Confirmed && store.settings.ready && FamiliesAdPolicy.canRequestAds(store.settings.ageGroup))
           Offstage(
             offstage: _overlayFlowOpen || _focus,
             child: SchoolBanner(
@@ -306,8 +272,10 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
           ),
       ]),
       home:Directionality(textDirection:LanguageCatalog.isRtl(code)?TextDirection.rtl:TextDirection.ltr,
-        child:store.settings.ready?_main(s):OnboardingScreen(
-          store:store,notifications:widget.notifications)),
+        child:!store.settings.age16Confirmed
+          ? AgeConfirmationScreen(store:store)
+          : store.settings.ready?_main(s):OnboardingScreen(
+              store:store,notifications:widget.notifications)),
     );
   }
   Widget _main(S s){
@@ -318,8 +286,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         onNewsDestination:(destination) {
           if (destination=='device_pdf') unawaited(_selectTab(1));
           if (destination=='games') unawaited(_selectTab(4));
-          if (destination=='teacher_signup' && _ageLocked(2)) unawaited(_showAgeRestriction());
-          if (destination=='teacher_signup' && !_ageLocked(2)) {
+          if (destination=='teacher_signup') {
             launchUrl(Uri.parse('https://sclpdf.50sols.com/teacher/signup'),
               mode:LaunchMode.externalApplication).catchError((Object _) => false);
           }
@@ -329,8 +296,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         onCaptureFlowChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
         }),
-      if(!_ageLocked(1))DevicePdfBrowserScreen(english: widget.store.settings.english,active:tab==1) else const SizedBox.shrink(),
-      if(_openedHomework&&!_ageLocked(2))HomeworkScreen(english: S.activeLanguageCode != 'ar',
+      DevicePdfBrowserScreen(english: widget.store.settings.english,active:tab==1),
+      if(_openedHomework)HomeworkScreen(english: S.activeLanguageCode != 'ar',
         notifications: widget.notifications, active: tab == 2 && !_tabLocked(2),
         onFocusChanged:(active){if(mounted&&_homeworkFocus!=active)setState(()=>_homeworkFocus=active);},
         accessToken: tab==2&&!_tabLocked(2)?pendingStudentAccess:null,
@@ -340,9 +307,9 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
             if (mounted) setState(() => pendingStudentAccess=null);
           });
         }) else const SizedBox.shrink(),
-      if(_openedPractice&&!_ageLocked(3))PublicPracticeScreen(locale:S.activeLanguageCode,active:tab==3&&!_tabLocked(3),
+      if(_openedPractice)PublicPracticeScreen(locale:S.activeLanguageCode,active:tab==3&&!_tabLocked(3),
         onFocusChanged:(active){if(mounted&&_practiceFocus!=active)setState(()=>_practiceFocus=active);}) else const SizedBox.shrink(),
-      if(_openedGames&&!_ageLocked(4))PlayScreen(store:widget.store,
+      if(_openedGames)PlayScreen(store:widget.store,
         onInterstitialVisibilityChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
         }) else const SizedBox.shrink(),
@@ -394,7 +361,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
           destinations:[
             NavigationDestination(icon:Icon(Icons.home_outlined,color:Brand.muted),
               selectedIcon:Icon(Icons.home_rounded,color:Brand.blue),label:s.home),
-            NavigationDestination(icon:Icon(_ageLocked(1)?Icons.lock_outline:Icons.picture_as_pdf_outlined,color:_ageLocked(1)?Brand.muted.withValues(alpha:.45):Brand.muted),
+            NavigationDestination(icon:Icon(Icons.picture_as_pdf_outlined,color:Brand.muted),
               selectedIcon:Icon(Icons.picture_as_pdf_rounded,color:Brand.blue),
               label:'PDF'),
             NavigationDestination(icon:Icon(_tabLocked(2)?Icons.lock_outline:Icons.assignment_outlined,color:_tabLocked(2)?Brand.muted.withValues(alpha:.45):Brand.muted),
@@ -402,10 +369,85 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
               label:S.activeLanguageCode == 'ar' ? 'الواجبات' : 'Homework'),
             NavigationDestination(icon:Icon(_tabLocked(3)?Icons.lock_outline:Icons.school_outlined,color:_tabLocked(3)?Brand.muted.withValues(alpha:.45):Brand.muted),
               selectedIcon:Icon(Icons.school_rounded,color:Brand.blue),label:PracticeCopy.label(S.activeLanguageCode)),
-            NavigationDestination(icon:Icon(_ageLocked(4)?Icons.lock_outline:Icons.sports_esports_outlined,color:_ageLocked(4)?Brand.muted.withValues(alpha:.45):Brand.muted),
+            NavigationDestination(icon:Icon(Icons.sports_esports_outlined,color:Brand.muted),
               selectedIcon:Icon(Icons.sports_esports_rounded,color:Brand.blue),label:s.play),
           ]),
       ]),
+    );
+  }
+}
+
+/// First-launch gate for the app's intended audience: mothers/parents.
+/// There is deliberately no under-16 path; declining closes the app.
+class AgeConfirmationScreen extends StatelessWidget {
+  const AgeConfirmationScreen({super.key, required this.store});
+  final AppStore store;
+
+  Future<void> _confirm() async {
+    final settings = store.settings;
+    settings.age16Confirmed = true;
+    settings.ageScreenCompleted = true;
+    // Preserve a legacy adult declaration so its separate analytics/Meta
+    // opt-ins keep their existing meaning. Everyone else is recorded only
+    // as confirmed 16+, which enables features/ads but not adult-only
+    // analytics or Meta measurement consent.
+    if (settings.ageGroup != 'adult') settings.ageGroup = 'confirmed16';
+    await store.saveSettings();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = S.activeLanguageCode == 'ar';
+    return Scaffold(
+      backgroundColor: Brand.bg,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: Logo(size: 64)),
+                  const SizedBox(height: 20),
+                  Text(
+                    ar ? 'تأكيد العمر' : 'Age confirmation',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 24, fontWeight: FontWeight.w800, color: Brand.navy),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    ar
+                        ? 'هذا التطبيق موجه للأمهات وأولياء الأمور. أؤكد أن عمري 16 سنة أو أكثر.'
+                        : 'This app is intended for mothers and parents. I confirm that I am 16 or older.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 16, height: 1.5, color: Brand.muted),
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    key: const Key('age16-confirm'),
+                    onPressed: _confirm,
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16))),
+                    child: Text(ar ? 'تأكيد ومتابعة' : 'Confirm and continue'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    key: const Key('age16-close'),
+                    onPressed: () => SystemNavigator.pop(),
+                    child: Text(ar ? 'إغلاق التطبيق' : 'Close app'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
