@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:school_pdf/core/language_catalog.dart';
 import 'package:school_pdf/data/app_store.dart';
 import 'package:school_pdf/main.dart';
-import 'package:school_pdf/services/ads_service.dart';
 import 'package:school_pdf/services/notifications_service.dart';
 
 class TestNotifications extends NotificationService {
