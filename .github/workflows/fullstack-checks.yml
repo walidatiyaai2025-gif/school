@@ -135,6 +135,12 @@ jobs:
         run: |
           flutter create --project-name school_pdf --platforms ios --org com.fiftysols .
           python3 tool/patch_platforms.py
+          python3 tool/verify_ios_plist.py
           flutter pub get
           dart run flutter_launcher_icons -f tool/flutter_launcher_icons_ios.yaml
           python3 tool/verify_branding.py --ios
+          flutter build ios --debug --no-codesign --no-pub \
+            --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
+            --dart-define=SCHOOLPDF_TEST_ADS=false \
+            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED=true \
+            --dart-define=ADMOB_IOS_BANNER_ID=ca-app-pub-3218037275900725/6144983664
