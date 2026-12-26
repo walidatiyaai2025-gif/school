@@ -23,6 +23,13 @@ void main() {
     expect(RemoteAdsConfig.approvedBannerId(payload(), 'ios'), isNull);
   });
 
+  test('rejects Google test publisher units', () {
+    final data = payload();
+    ((data['ads'] as Map)['providers'] as List).first['banner_unit_id'] =
+        'ca-app-pub-3940256099942544/2934735716';
+    expect(RemoteAdsConfig.approvedBannerId(data, 'android'), isNull);
+  });
+
   test('game interstitial requires explicit approval and a distinct AdMob unit', () {
     const interstitial = 'ca-app-pub-3218037275900725/1234567890';
     final data = payload();

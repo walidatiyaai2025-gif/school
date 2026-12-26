@@ -20,13 +20,26 @@ void main() {
 
   test('adult consent persists separately and revocation is respected', () {
     final settings = StudentSettings.fromJson({
-      'ageGroup': 'adult', 'name': 'Test', 'schoolClass': 'A',
-      'introDone': true, 'metaAdsConsent': true,
+      'ageGroup': 'adult', 'age16Confirmed': true, 'name': 'Test',
+      'schoolClass': 'A', 'introDone': true, 'metaAdsConsent': true,
     });
     expect(settings.metaAdsConsent, isTrue);
     expect(settings.analyticsConsent, isFalse);
     expect(MetaAttributionService.eligible(settings), settings.ready);
     settings.metaAdsConsent = false;
     expect(MetaAttributionService.eligible(settings), isFalse);
+  });
+  test('confirmed16 Meta consent is explicit and requires confirmation', () {
+    final settings = StudentSettings.fromJson({
+      'ageGroup': 'confirmed16', 'name': 'Test', 'schoolClass': 'A',
+      'introDone': true, 'metaAdsConsent': true,
+    });
+    expect(settings.metaAdsConsent, isFalse);
+    expect(MetaAttributionService.eligible(settings), isFalse);
+    settings.age16Confirmed = true;
+    settings.metaAdsConsent = true;
+    expect(settings.toJson()['metaAdsConsent'], isTrue);
+    expect(MetaAttributionService.eligible(settings), settings.ready);
+    expect(settings.analyticsConsent, isFalse);
   });
 }

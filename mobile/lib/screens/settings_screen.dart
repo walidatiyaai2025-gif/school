@@ -368,10 +368,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onChanged:(v)async{u.analyticsConsent=v;await widget.store.saveSettings();
             await TelemetryService.sync(widget.store,widget.notifications);
             if(mounted)setState((){});}),
-        if(u.ageGroup=='adult' && MetaAttributionService.available) SwitchListTile.adaptive(
+        if(u.age16Confirmed && (u.ageGroup=='adult' || u.ageGroup=='confirmed16') && MetaAttributionService.available) SwitchListTile.adaptive(
           value:u.metaAdsConsent,
           title:Text(s.t('قياس تثبيت التطبيق عبر Meta','Meta app install measurement')),
-          subtitle:Text(s.t('اختياري للبالغين؛ بيانات تقنية للإسناد فقط، بدون ملفات أو واجبات.','Optional adult consent; technical attribution data, no files or homework.')),
+          subtitle:Text(s.t('اختياري بعد تأكيد 16+؛ بيانات تقنية للإسناد فقط، بدون ملفات أو واجبات.','Optional after 16+ confirmation; technical attribution data, no files or homework.')),
           onChanged:(v)async{u.metaAdsConsent=v;await widget.store.saveSettings();if(mounted)setState((){});}),
         ListTile(leading:const Icon(Icons.privacy_tip_outlined),
           title:Text(s.t('سياسة الخصوصية','Privacy policy')),

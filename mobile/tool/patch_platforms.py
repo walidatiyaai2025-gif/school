@@ -7,6 +7,16 @@ import os
 import shutil
 
 root=Path(__file__).resolve().parent.parent
+REAL_ADMOB_ANDROID_APP_ID='ca-app-pub-3218037275900725~8048418854'
+REAL_ADMOB_IOS_APP_ID='ca-app-pub-3218037275900725~3605936884'
+GOOGLE_TEST_PUBLISHER='ca-app-pub-3940256099942544'
+def admob_app_id(env_name, real_id):
+    value=os.environ.get(env_name,'').strip() or real_id
+    if os.environ.get('SCHOOLPDF_RELEASE_BUILD')=='1' and value != real_id:
+        raise SystemExit(f'{env_name} must be the real School PDF AdMob App ID in release builds')
+    if value.startswith(GOOGLE_TEST_PUBLISHER) and os.environ.get('SCHOOLPDF_RELEASE_BUILD')=='1':
+        raise SystemExit(f'{env_name} must not use a Google test App ID in release builds')
+    return value
 native_configs=root/'config/firebase'
 android_config=native_configs/'google-services.json'
 ios_config=native_configs/'GoogleService-Info.plist'
@@ -59,7 +69,7 @@ if manifest.exists():
         if tag not in x: x=x.replace(before,f'{tag}\n    {before}',1)
     # Real public Android App ID can be set in CI. Ads remain OFF unless
     # the age/CMP gates in Dart are explicitly approved in a later release.
-    android_app_id=os.environ.get('ADMOB_ANDROID_APP_ID','ca-app-pub-3940256099942544~3347511713')
+    android_app_id=admob_app_id('ADMOB_ANDROID_APP_ID',REAL_ADMOB_ANDROID_APP_ID)
     app_meta=f'''<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="{android_app_id}" />'''
     firebase_meta='''<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
@@ -222,8 +232,25 @@ if info.exists():
         'NSCameraUsageDescription':'Capture homework pages and convert them to PDF.',
         'NSPhotoLibraryUsageDescription':'Select homework photos for PDF conversion.',
         'NSPhotoLibraryAddUsageDescription':'Save exported homework PDFs.',
-        'GADApplicationIdentifier':os.environ.get('ADMOB_IOS_APP_ID','ca-app-pub-3940256099942544~1458002511'),
+        'GADApplicationIdentifier':admob_app_id('ADMOB_IOS_APP_ID',REAL_ADMOB_IOS_APP_ID),
+        'FacebookAppID':'1891359038946523',
+        'FacebookClientToken':os.environ.get('SCHOOLPDF_META_CLIENT_TOKEN','').strip(),
+        'FacebookDisplayName':'School PDF',
+        'FacebookAutoInitEnabled':False,
+        'FacebookAutoLogAppEventsEnabled':False,
+        'FacebookAdvertiserIDCollectionEnabled':False,
+        'FBSDKAutoLogMetaDataEnabled':False,
+        'FBSDKAutoLogProductImprovementEnabled':False,
+        'NSUserTrackingUsageDescription':'Allow tracking so we can measure whether our ads reach mothers and parents and improve School PDF. You can decline and still use all features.',
     })
+    if os.environ.get('SCHOOLPDF_RELEASE_BUILD')=='1' and not plist['FacebookClientToken']:
+        raise SystemExit('SCHOOLPDF_META_CLIENT_TOKEN is required for iOS release builds')
+    # Google AdMob + participating buyers (includes both Meta identifiers).
+    skad_ids=['cstr6suwn9','4fzdc2evr5','2fnua5tdw4','ydx93a7ass','p78axxw29g','v72qych5uu','ludvb6z3bs','cp8zw746q7','3sh42y64q3','c6k4g5qg8m','s39g8k73mm','wg4vff78zm','3qy4746246','f38h382jlk','hs6bdukanm','mlmmfzh3r3','v4nxqhlyqp','wzmmz9fp6w','su67r6k2v3','yclnxrl5pm','t38b2kh725','7ug5zh24hu','gta9lk7p23','vutu7akeur','y5ghdn5j9k','v9wttpbfk9','n38lu8286q','47vhws6wlr','kbd757ywx3','9t245vhmpl','a2p9lx4jpn','22mmun2rn5','44jx6755aq','k674qkevps','4468km3ulz','2u9pt9hc89','8s468mfl3y','klf5c3l5u5','ppxm28t8ap','kbmxgpxpgc','uw77j35x4d','578prtvx9j','4dzt52r2t5','tl55sbb4fm','c3frkrj4fj','e5fvkxwrpn','8c4e2ghe7u','3rd42ekr43','97r2b46745','3qcr597p9d']
+    existing={item.get('SKAdNetworkIdentifier') for item in plist.get('SKAdNetworkItems',[]) if isinstance(item,dict)}
+    plist['SKAdNetworkItems']=list(plist.get('SKAdNetworkItems',[]))+[
+        {'SKAdNetworkIdentifier':ident+'.skadnetwork'}
+        for ident in skad_ids if ident+'.skadnetwork' not in existing]
     # Push capability and APNs key still need signing configuration in Xcode/Firebase.
     with info.open('wb') as f: plistlib.dump(plist,f,sort_keys=False)
 
@@ -258,6 +285,11 @@ if podfile.exists():
     s=podfile.read_text()
     s=s.replace("# platform :ios, '13.0'","platform :ios, '15.0'")
     s=s.replace("platform :ios, '13.0'","platform :ios, '15.0'")
+    if 'FBSDKCoreKit' not in s:
+        if "target 'Runner' do" not in s:
+            raise SystemExit("Podfile Runner target missing: cannot add FBSDKCoreKit")
+        s=s.replace("target 'Runner' do",
+            "target 'Runner' do\n  pod 'FBSDKCoreKit', '19.0.0'",1)
     podfile.write_text(s)
 
 print('Native Firebase config, Gradle plugin, Xcode resource and notification channels patched.')
@@ -701,6 +733,9 @@ if info.exists():
     if not any('schoolpdf' in item.get('CFBundleURLSchemes',[]) for item in url_types):
         url_types.append({'CFBundleURLName':'com.fiftysols.schoolpdf.homework',
                           'CFBundleURLSchemes':['schoolpdf']})
+    if not any('fb1891359038946523' in item.get('CFBundleURLSchemes',[]) for item in url_types):
+        url_types.append({'CFBundleURLName':'com.fiftysols.schoolpdf.facebook',
+                          'CFBundleURLSchemes':['fb1891359038946523']})
     plist['CFBundleURLTypes']=url_types
     plist['CFBundleDocumentTypes']=[{
         'CFBundleTypeName':'School PDF supported documents',
@@ -719,6 +754,7 @@ app_delegate=root/'ios/Runner/AppDelegate.swift'
 if app_delegate.exists():
     app_delegate.write_text('''import Flutter
 import UIKit
+import FBSDKCoreKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -726,6 +762,8 @@ import UIKit
   private var pendingDocument: String?
   private var accessChannel: FlutterMethodChannel?
   private var pendingAccess: String?
+  private var metaChannel: FlutterMethodChannel?
+  private var metaInitialized = false
 
   override func application(
     _ application: UIApplication,
@@ -754,12 +792,43 @@ import UIKit
         result(FlutterMethodNotImplemented)
       }
     }
+    metaChannel = FlutterMethodChannel(
+      name: "com.fiftysols.schoolpdf/meta_attribution",
+      binaryMessenger: controller.binaryMessenger)
+    metaChannel?.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "activate" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let args = call.arguments as? [String: Any]
+      let token = Bundle.main.object(forInfoDictionaryKey: "FacebookClientToken") as? String
+      guard args?["adultConsent"] as? Bool == true,
+            let token, !token.isEmpty else {
+        result(false)
+        return
+      }
+      // Reached only after 16+ confirmation and explicit Meta opt-in in Dart.
+      // ATT is driven by the UMP IDFA message, not requested again here.
+      if self?.metaInitialized != true {
+        ApplicationDelegate.shared.initializeSDK()
+        self?.metaInitialized = true
+      }
+      Settings.shared.isAutoLogAppEventsEnabled = false
+      Settings.shared.isAdvertiserIDCollectionEnabled = false
+      Settings.shared.isMetaDataCollectionEnabled = false
+      Settings.shared.isAutoLogProductImprovementEnabled = false
+      AppEvents.shared.activateApp()
+      result(true)
+    }
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   override func application(_ app: UIApplication, open url: URL,
                             options: [UIApplication.OpenURLOptionsKey : Any] = [:]) -> Bool {
+    if metaInitialized, url.scheme == "fb1891359038946523" {
+      return ApplicationDelegate.shared.application(app, open: url, options: options)
+    }
     if url.scheme == "schoolpdf" && url.host == "homework" {
       let parts = url.pathComponents.filter { $0 != "/" }
       guard parts.count == 2, parts[0] == "access",

@@ -84,7 +84,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       var granted=false;
       try {granted=await widget.notifications.requestPermission();}catch(_){/* Keep PDF tools available. */}
       if(!mounted)return;
-      if(granted){_activateTab(index);unawaited(TelemetryService.sync(widget.store,widget.notifications));}
+      if(granted){_activateTab(index);if(widget.store.settings.age16Confirmed)unawaited(TelemetryService.sync(widget.store,widget.notifications));}
       else {
         final c=navKey.currentContext;
         if(c!=null)await showDialog<void>(context:c,builder:(d)=>AlertDialog(
@@ -181,9 +181,9 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     }).catchError((Object _) {
       _resumePdfReaderIfNeeded();
     });
-    widget.notifications.onTokenRefresh=(_) {TelemetryService.sync(widget.store,widget.notifications);};
+    widget.notifications.onTokenRefresh=(_) {if(widget.store.settings.age16Confirmed)TelemetryService.sync(widget.store,widget.notifications);};
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      TelemetryService.sync(widget.store, widget.notifications);
+      if(widget.store.settings.age16Confirmed)TelemetryService.sync(widget.store, widget.notifications);
       unawaited(MetaAttributionService.sync(widget.store.settings));
       StoreUpdateService.check(navKey,english:widget.store.settings.english);
       if (!widget.store.settings.ready) return;
@@ -264,7 +264,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       // Single native banner outside Navigator survives tabs and game routes.
       builder: (context, navigator) => Column(children: [
         Expanded(child: navigator ?? const SizedBox.shrink()),
-        if (store.settings.age16Confirmed && store.settings.ready && FamiliesAdPolicy.canRequestAds(store.settings.ageGroup))
+        if (store.settings.age16Confirmed && FamiliesAdPolicy.canRequestAds(store.settings.ageGroup))
           Offstage(
             offstage: _overlayFlowOpen || _focus,
             child: SchoolBanner(
@@ -387,10 +387,9 @@ class AgeConfirmationScreen extends StatelessWidget {
     final settings = store.settings;
     settings.age16Confirmed = true;
     settings.ageScreenCompleted = true;
-    // Preserve a legacy adult declaration so its separate analytics/Meta
-    // opt-ins keep their existing meaning. Everyone else is recorded only
-    // as confirmed 16+, which enables features/ads but not adult-only
-    // analytics or Meta measurement consent.
+    // Preserve a legacy adult declaration so its separate analytics opt-in
+    // keeps its existing meaning. Everyone else is recorded as confirmed
+    // 16+; Meta measurement still requires its own explicit opt-in.
     if (settings.ageGroup != 'adult') settings.ageGroup = 'confirmed16';
     await store.saveSettings();
   }
