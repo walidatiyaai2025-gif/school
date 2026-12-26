@@ -13,8 +13,14 @@ on:
       - 'VERSION'
       - '.github/workflows/google-play-aab.yml'
   workflow_dispatch:
+    inputs:
+      publish_internal:
+        description: Publish signed build 30 to Google Play Internal only
+        type: boolean
+        default: false
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   release-appbundle:
@@ -308,3 +314,62 @@ jobs:
         run: |
           echo "::error::Explicit Play delivery cannot proceed without all four SCHOOLPDF_ANDROID_UPLOAD_* secrets. No signed AAB exists."
           exit 1
+
+      - name: Authenticate to Google Cloud without keys
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_internal == true && env.SCHOOLPDF_RELEASE_SIGNED == 'true'
+        id: play_auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/144778586634/locations/global/workloadIdentityPools/school-pdf-github/providers/github
+          service_account: school-pdf-play-publisher@school-pdf-play-publishing.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Publish and verify Google Play Internal track
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_internal == true && env.SCHOOLPDF_RELEASE_SIGNED == 'true'
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.play_auth.outputs.access_token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          from pathlib import Path
+          base = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.fiftysols.schoolpdf'
+          upload = 'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/com.fiftysols.schoolpdf'
+          def api(method, url, body=None, content_type='application/json'):
+              data = json.dumps(body).encode() if isinstance(body, dict) else body
+              req = urllib.request.Request(url, data=data, method=method, headers={
+                  'Authorization': 'Bearer ' + os.environ['PLAY_ACCESS_TOKEN'],
+                  'Content-Type': content_type})
+              try:
+                  with urllib.request.urlopen(req, timeout=600) as response:
+                      return json.loads(response.read() or b'{}')
+              except urllib.error.HTTPError as e:
+                  print(f'Play API {method} HTTP {e.code}')
+                  raise SystemExit(1)
+          edit = api('POST', base + '/edits', {})['id']
+          endpoint = base + '/edits/' + edit
+          committed = False
+          try:
+              bundle = api('POST', upload + '/edits/' + edit + '/bundles?uploadType=media',
+                           Path('mobile/dist/SchoolPDF-v1.1.21-build30-release-SIGNED.aab').read_bytes(),
+                           'application/octet-stream')
+              assert int(bundle['versionCode']) == 30
+              api('PUT', endpoint + '/tracks/internal', {'track':'internal','releases':[{'versionCodes':['30'],'status':'completed'}]})
+              api('POST', endpoint + ':validate', {})
+              api('POST', endpoint + ':commit', {})
+              committed = True
+          finally:
+              if not committed:
+                  api('DELETE', endpoint)
+          verification = api('POST', base + '/edits', {})['id']
+          try:
+              track = api('GET', base + '/edits/' + verification + '/tracks/internal')
+              assert track['track'] == 'internal'
+              assert any('30' in r.get('versionCodes', []) and r.get('status') == 'completed' for r in track['releases'])
+              evidence = 'Play API verified: track=internal status=completed versionCode=30'
+              print(evidence)
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+                  summary.write(evidence + '\n')
+          finally:
+              api('DELETE', base + '/edits/' + verification)
+          PY
