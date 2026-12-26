@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 65
     env:
+      SCHOOLPDF_RELEASE_BUILD: '1'
       SCHOOLPDF_META_CLIENT_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_META_CLIENT_TOKEN || '' }}
       ADMOB_ANDROID_APP_ID: 'ca-app-pub-3218037275900725~8048418854'
       SCHOOLPDF_UPLOAD_KEYSTORE_B64: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_KEYSTORE_B64 || ''}}
