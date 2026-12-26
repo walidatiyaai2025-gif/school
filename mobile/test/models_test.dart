@@ -17,6 +17,14 @@ void main(){
     expect(restored.pdfHeader,isTrue);
     expect(restored.ready,isTrue);
   });
+  test('legacy age groups do not inherit 16+ confirmation',(){
+    for(final age in ['child','teen','adult','unknown']){
+      final s=StudentSettings.fromJson({'ageGroup':age,'ageScreenCompleted':true});
+      expect(s.age16Confirmed,isFalse);
+    }
+    final confirmed=StudentSettings()..ageGroup='confirmed16'..age16Confirmed=true;
+    expect(StudentSettings.fromJson(confirmed.toJson()).age16Confirmed,isTrue);
+  });
   test('PDF metadata preserves historical snapshot and share attempts',(){
     final r=PdfRecord(id:'1',filename:'Math_A.pdf',path:'/private/file.pdf',
       student:'A',schoolClass:'6-A',subject:'Math',level:'primary',

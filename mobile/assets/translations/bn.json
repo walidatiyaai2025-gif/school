@@ -363,5 +363,10 @@
   "This PDF may be password protected. Open it in a reader that supports protected files.": "PDFটি পাসওয়ার্ড দিয়ে সুরক্ষিত থাকতে পারে। সুরক্ষিত ফাইল সমর্থন করে এমন রিডারে খুলুন।",
   "This file exceeds 250 MiB. Open it in another PDF reader.": "ফাইলটি ২৫০ MiB-এর বেশি। অন্য PDF রিডারে খুলুন।",
   "Unable to open the selected PDF. Check that it is downloaded and accessible.": "নির্বাচিত PDF খোলা যাচ্ছে না। ফাইলটি ডাউনলোড করা হয়েছে এবং অ্যাক্সেসযোগ্য কি না দেখুন।",
-  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "অন্য অ্যাপে ফাইলটি খোলা যাচ্ছে না। সামঞ্জস্যপূর্ণ PDF রিডার ইনস্টল করা আছে কি না দেখুন।"
+  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "অন্য অ্যাপে ফাইলটি খোলা যাচ্ছে না। সামঞ্জস্যপূর্ণ PDF রিডার ইনস্টল করা আছে কি না দেখুন।",
+  "Age confirmation": "বয়স নিশ্চিতকরণ",
+  "This app is intended for mothers and parents. I confirm that I am 16 or older.": "এই অ্যাপটি মা ও অভিভাবকদের জন্য। আমি নিশ্চিত করছি যে আমার বয়স ১৬ বছর বা তার বেশি।",
+  "Confirm and continue": "নিশ্চিত করুন এবং চালিয়ে যান",
+  "Close app": "অ্যাপ বন্ধ করুন",
+  "Confirmed 16 or older. We do not use your name or PDFs for ad targeting.": "১৬ বছর বা তার বেশি বয়স নিশ্চিত করা হয়েছে। বিজ্ঞাপন লক্ষ্য নির্ধারণে আমরা আপনার নাম বা PDF ব্যবহার করি না।"
 }

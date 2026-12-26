@@ -76,16 +76,22 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
 
   static const remoteApi = String.fromEnvironment('SCHOOLPDF_API_BASE',
       defaultValue: 'https://sclpdf.50sols.com/api');
-  static const testAds =
+  static const _testAdsFlag =
       bool.fromEnvironment('SCHOOLPDF_TEST_ADS', defaultValue: false);
+  // Test units can never be selected by a release/profile build.
+  static bool get testAds => kDebugMode && _testAdsFlag;
   static const productionAds =
       bool.fromEnvironment('SCHOOLPDF_PRODUCTION_ADS', defaultValue: true);
-  static const androidId = String.fromEnvironment('ADMOB_ANDROID_BANNER_ID');
-  static const iosId = String.fromEnvironment('ADMOB_IOS_BANNER_ID');
+  static const androidId = String.fromEnvironment('ADMOB_ANDROID_BANNER_ID',
+      defaultValue: 'ca-app-pub-3218037275900725/8379591348');
+  static const iosId = String.fromEnvironment('ADMOB_IOS_BANNER_ID',
+      defaultValue: 'ca-app-pub-3218037275900725/6144983664');
 
   String get _configuredId => _approval.bannerId ??
       (Platform.isAndroid ? androidId : iosId);
-  bool get _eligible => FamiliesAdPolicy.canRequestAds(_age) && (testAds ||
+  bool get _eligible => widget.store.settings.age16Confirmed &&
+      FamiliesAdPolicy.canRequestAds(_age) &&
+      !_configuredId.startsWith('ca-app-pub-3940256099942544/') && (testAds ||
       (productionAds && _approval.enabled && _configuredId.isNotEmpty));
   String get _age => widget.store.settings.ageGroup;
 

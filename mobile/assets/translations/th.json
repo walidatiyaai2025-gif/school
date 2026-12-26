@@ -363,5 +363,10 @@
   "This PDF may be password protected. Open it in a reader that supports protected files.": "PDF นี้อาจได้รับการป้องกันด้วยรหัสผ่าน ให้เปิดด้วยโปรแกรมอ่านที่รองรับไฟล์ที่มีการป้องกัน",
   "This file exceeds 250 MiB. Open it in another PDF reader.": "ไฟล์นี้มีขนาดเกิน 250 MiB ให้เปิดด้วยโปรแกรมอ่าน PDF อื่น",
   "Unable to open the selected PDF. Check that it is downloaded and accessible.": "ไม่สามารถเปิด PDF ที่เลือกได้ โปรดตรวจสอบว่าดาวน์โหลดไฟล์แล้วและเข้าถึงได้",
-  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "ไม่สามารถเปิดไฟล์นี้ในแอปอื่นได้ โปรดตรวจสอบว่าติดตั้งโปรแกรมอ่าน PDF ที่รองรับแล้ว"
+  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "ไม่สามารถเปิดไฟล์นี้ในแอปอื่นได้ โปรดตรวจสอบว่าติดตั้งโปรแกรมอ่าน PDF ที่รองรับแล้ว",
+  "Age confirmation": "การยืนยันอายุ",
+  "This app is intended for mothers and parents. I confirm that I am 16 or older.": "แอปนี้จัดทำขึ้นสำหรับคุณแม่และผู้ปกครอง ฉันยืนยันว่าฉันมีอายุ 16 ปีขึ้นไป",
+  "Confirm and continue": "ยืนยันและดำเนินการต่อ",
+  "Close app": "ปิดแอป",
+  "Confirmed 16 or older. We do not use your name or PDFs for ad targeting.": "ยืนยันอายุ 16 ปีขึ้นไปแล้ว เราไม่ใช้ชื่อหรือไฟล์ PDF ของคุณในการกำหนดเป้าหมายโฆษณา"
 }

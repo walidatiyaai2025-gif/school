@@ -62,6 +62,9 @@ class StudentSettings {
   String level = 'primary';
   String ageGroup = 'unknown'; // unknown, child, teen, adult
   bool ageScreenCompleted=false;
+  // New 16+ confirmation for mothers/parents. Legacy profiles do not
+  // inherit it from child/teen/adult/unknown, so everyone confirms once.
+  bool age16Confirmed=false;
   // Existing saved Arabic/English profiles keep their language. New profiles
   // follow the phone language until the user explicitly chooses one.
   String languageCode = 'auto';
@@ -80,21 +83,22 @@ class StudentSettings {
   bool serviceUpdatesConsent = false;
   String reminderTime = '18:00';
   bool introDone = false;
-  bool metaAdsConsent = false; // Separate, adult-only, defaults off.
+  bool metaAdsConsent = false; // Separate 16+ opt-in, defaults off.
   bool analyticsConsent = false; // Adult opt-in only; off by default
   List<String> customSubjects = [];
 
   bool get ready => introDone && name.trim().isNotEmpty && schoolClass.trim().isNotEmpty;
   Map<String,dynamic> toJson() => {
     'name':name,'schoolClass':schoolClass,'level':level,
-    'ageGroup':ageGroup,'ageScreenCompleted':ageScreenCompleted,'languageCode':languageCode,
+    'ageGroup':ageGroup,'ageScreenCompleted':ageScreenCompleted,
+    'age16Confirmed':age16Confirmed,'languageCode':languageCode,
     'english':english,'autoExportToDownloads':autoExportToDownloads,
     'pdfHeader':pdfHeader,
     'pdfQuality':pdfQuality,'notifyReady':notifyReady,
     'notifyReminders':notifyReminders,'notifyUpdates':notifyUpdates,
     'reminderTime':reminderTime,'introDone':introDone,'analyticsConsent':analyticsConsent,
     'serviceUpdatesConsent':serviceUpdatesConsent,
-    'metaAdsConsent':ageGroup=='adult' && metaAdsConsent,
+    'metaAdsConsent':age16Confirmed && (ageGroup=='adult' || ageGroup=='confirmed16') && metaAdsConsent,
     'customSubjects':customSubjects,
   };
   factory StudentSettings.fromJson(Map<String,dynamic> j) {
@@ -104,6 +108,7 @@ class StudentSettings {
     x.level = (j['level'] as String?)??'primary';
     x.ageGroup = (j['ageGroup'] as String?)??'unknown';
     x.ageScreenCompleted=(j['ageScreenCompleted'] as bool?)??(x.ageGroup!='unknown');
+    x.age16Confirmed=j['age16Confirmed']==true;
     final chosen = j['languageCode'] as String?;
     x.languageCode = chosen != null &&
         (chosen == 'auto' || LanguageCatalog.codes.contains(chosen))
@@ -118,7 +123,7 @@ class StudentSettings {
     x.reminderTime = (j['reminderTime'] as String?)??'18:00';
     x.introDone = (j['introDone'] as bool?)??false;
     x.analyticsConsent = (j['analyticsConsent'] as bool?)??false;
-    x.metaAdsConsent = x.ageGroup=='adult' && j['metaAdsConsent']==true;
+    x.metaAdsConsent = x.age16Confirmed && (x.ageGroup=='adult' || x.ageGroup=='confirmed16') && j['metaAdsConsent']==true;
     x.customSubjects = ((j['customSubjects'] as List?)??[]).cast<String>();
     return x;
   }

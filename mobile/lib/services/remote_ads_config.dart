@@ -1,5 +1,10 @@
 /// Validate the backend's Families-approved ad response before using any ID.
 class RemoteAdsConfig {
+  static bool _isRealUnit(Object? id) =>
+      id is String &&
+      RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]+$').hasMatch(id) &&
+      !id.startsWith('ca-app-pub-3940256099942544/');
+
   static bool _approvedPolicy(Object? payload) {
     if (payload is! Map || payload['ads'] is! Map) return false;
     final ads = payload['ads'] as Map;
@@ -18,8 +23,7 @@ class RemoteAdsConfig {
           item['provider'] != 'admob' ||
           item['platform'] != platform) continue;
       final id = item['banner_unit_id'];
-      if (id is String &&
-          RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]+$').hasMatch(id)) {
+      if (_isRealUnit(id)) {
         return id;
       }
     }
@@ -38,9 +42,7 @@ class RemoteAdsConfig {
       final rewarded = item['rewarded_unit_id'];
       final banner = item['banner_unit_id'];
       final interstitial = item['interstitial_unit_id'];
-      if (rewarded is String && banner is String &&
-          RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]+$').hasMatch(rewarded) &&
-          RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]+$').hasMatch(banner) &&
+      if (_isRealUnit(rewarded) && _isRealUnit(banner) &&
           rewarded != banner &&
           rewarded.split('/').first == banner.split('/').first &&
           (interstitial == null || interstitial != rewarded)) {
@@ -61,9 +63,7 @@ class RemoteAdsConfig {
           item['interstitial_enabled'] != true) continue;
       final unit = item['interstitial_unit_id'];
       final banner = item['banner_unit_id'];
-      if (unit is String && banner is String &&
-          RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]+$').hasMatch(unit) &&
-          RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]+$').hasMatch(banner) &&
+      if (_isRealUnit(unit) && _isRealUnit(banner) &&
           unit != banner &&
           unit.split('/').first == banner.split('/').first) {
         return unit;

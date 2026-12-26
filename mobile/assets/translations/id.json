@@ -363,5 +363,10 @@
   "This PDF may be password protected. Open it in a reader that supports protected files.": "PDF ini mungkin dilindungi kata sandi. Buka dengan pembaca yang mendukung file terlindungi.",
   "This file exceeds 250 MiB. Open it in another PDF reader.": "File ini melebihi 250 MiB. Buka dengan pembaca PDF lain.",
   "Unable to open the selected PDF. Check that it is downloaded and accessible.": "Tidak dapat membuka PDF yang dipilih. Pastikan file sudah diunduh dan dapat diakses.",
-  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "Tidak dapat membuka file ini di aplikasi lain. Pastikan pembaca PDF yang kompatibel telah terpasang."
+  "Unable to open this file in another app. Check that a compatible PDF reader is installed.": "Tidak dapat membuka file ini di aplikasi lain. Pastikan pembaca PDF yang kompatibel telah terpasang.",
+  "Age confirmation": "Konfirmasi usia",
+  "This app is intended for mothers and parents. I confirm that I am 16 or older.": "Aplikasi ini ditujukan untuk ibu dan orang tua. Saya mengonfirmasi bahwa usia saya 16 tahun atau lebih.",
+  "Confirm and continue": "Konfirmasi dan lanjutkan",
+  "Close app": "Tutup aplikasi",
+  "Confirmed 16 or older. We do not use your name or PDFs for ad targeting.": "Terkonfirmasi berusia 16 tahun atau lebih. Kami tidak menggunakan nama atau PDF Anda untuk penargetan iklan."
 }
