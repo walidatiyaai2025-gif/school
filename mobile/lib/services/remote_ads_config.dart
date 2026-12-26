@@ -24,7 +24,7 @@ class RemoteAdsConfig {
           item['platform'] != platform) continue;
       final id = item['banner_unit_id'];
       if (_isRealUnit(id)) {
-        return id as String;
+        return id;
       }
     }
     return null;
@@ -44,9 +44,9 @@ class RemoteAdsConfig {
       final interstitial = item['interstitial_unit_id'];
       if (_isRealUnit(rewarded) && _isRealUnit(banner) &&
           rewarded != banner &&
-          (rewarded as String).split('/').first == (banner as String).split('/').first &&
+          rewarded.split('/').first == banner.split('/').first &&
           (interstitial == null || interstitial != rewarded)) {
-        return rewarded as String;
+        return rewarded;
       }
     }
     return null;
@@ -65,8 +65,8 @@ class RemoteAdsConfig {
       final banner = item['banner_unit_id'];
       if (_isRealUnit(unit) && _isRealUnit(banner) &&
           unit != banner &&
-          (unit as String).split('/').first == (banner as String).split('/').first) {
-        return unit as String;
+          unit.split('/').first == banner.split('/').first) {
+        return unit;
       }
     }
     return null;
