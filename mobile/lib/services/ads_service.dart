@@ -48,7 +48,8 @@ class SchoolBannerSlot extends StatelessWidget {
 ///
 /// Unknown/child/teen users do not request ads; retain restrictive treatment as defense in depth.
 /// All requests are non-personalized, G-rated. No AD_ID manifest permission,
-/// custom mediation adapters or rewarded ads are used. Interstitials are
+/// Meta Audience Network bidding through AdMob mediation is the only
+/// approved mediation partner. Interstitials are
 /// separately approved and shown only between completed game rounds.
 /// Ads need a positive Admin-approved remote config and UMP eligibility. When
 /// the server, UMP, or SDK is unavailable, scanning works without ads.

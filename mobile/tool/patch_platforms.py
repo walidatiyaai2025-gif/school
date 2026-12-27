@@ -119,6 +119,21 @@ if manifest.exists():
             </intent-filter>
             <!-- schoolpdf.student.access -->'''
         x=x.replace('</activity>',entry+'\n        </activity>',1)
+    # Meta Audience Network (via AdMob mediation) caches media through a
+    # loopback proxy; Android 9+ blocks cleartext by default. Allow cleartext
+    # for 127.0.0.1 ONLY, per Meta's network-security-config guidance.
+    nsc=root/'android/app/src/main/res/xml/network_security_config.xml'
+    nsc.parent.mkdir(parents=True,exist_ok=True)
+    nsc.write_text('<?xml version="1.0" encoding="utf-8"?>\n'
+        '<network-security-config>\n'
+        '    <domain-config cleartextTrafficPermitted="true">\n'
+        '        <domain includeSubdomains="true">127.0.0.1</domain>\n'
+        '    </domain-config>\n'
+        '</network-security-config>\n')
+    if 'android:networkSecurityConfig' not in x:
+        x,n=re.subn(r'(<application\b)',r'\1 android:networkSecurityConfig="@xml/network_security_config"',x,count=1)
+        if not n:
+            raise SystemExit('Could not set networkSecurityConfig on <application>')
     manifest.write_text(x)
 
 # Add the Google Services Gradle plugin to both Kotlin DSL blocks.
@@ -239,6 +254,7 @@ if info.exists():
         'FacebookAutoInitEnabled':False,
         'FacebookAutoLogAppEventsEnabled':False,
         'FacebookAdvertiserIDCollectionEnabled':False,
+        'FacebookAdvertiserTrackingEnabled':False,
         'FBSDKAutoLogMetaDataEnabled':False,
         'FBSDKAutoLogProductImprovementEnabled':False,
         'NSUserTrackingUsageDescription':'Allow tracking so we can measure whether our ads reach mothers and parents and improve School PDF. You can decline and still use all features.',

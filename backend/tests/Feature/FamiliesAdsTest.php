@@ -51,6 +51,7 @@ class FamiliesAdsTest extends TestCase {
         $this->getJson('/api/v1/config')->assertOk()->assertJsonPath('ads.enabled',true)
             ->assertJsonPath('ads.max_content_rating','G')
             ->assertJsonPath('ads.third_party_mediation',false)
+            ->assertJsonPath('ads.mediation_partners',[])
             ->assertJsonCount(1,'ads.providers')
             ->assertJsonPath('ads.providers.0.provider','admob');
         $other=$this->admobData();

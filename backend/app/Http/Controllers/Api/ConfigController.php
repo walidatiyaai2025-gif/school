@@ -52,7 +52,11 @@ class ConfigController {
                 'enabled'=>$enabled && count($providers)>0,
                 'families_safe'=>true,
                 'max_content_rating'=>'G',
-                'third_party_mediation'=>false,
+                // Only Meta Audience Network bidding through AdMob is approved.
+                // No placement IDs or tokens are ever sent to the client.
+                'third_party_mediation'=>(bool)config('schoolpdf.meta_mediation_enabled'),
+                'mediation_partners'=>config('schoolpdf.meta_mediation_enabled')
+                    ? ['meta_audience_network'] : [],
                 'providers'=>$providers,
             ],
         ])->header('Cache-Control','private, no-store');

@@ -8,10 +8,20 @@ class RemoteAdsConfig {
   static bool _approvedPolicy(Object? payload) {
     if (payload is! Map || payload['ads'] is! Map) return false;
     final ads = payload['ads'] as Map;
+    // Mediation is allowed only for the exact approved partner list.
+    // Legacy payloads (third_party_mediation=false, no partner list) stay
+    // valid so AdMob-only serving keeps working before console setup ends.
+    final mediation = ads['third_party_mediation'];
+    final partners = ads['mediation_partners'];
+    final mediationApproved = mediation == false ||
+        (mediation == true &&
+            partners is List &&
+            partners.length == 1 &&
+            partners.single == 'meta_audience_network');
     return ads['enabled'] == true &&
         ads['families_safe'] == true &&
         ads['max_content_rating'] == 'G' &&
-        ads['third_party_mediation'] == false &&
+        mediationApproved &&
         ads['providers'] is List;
   }
 
