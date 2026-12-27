@@ -48,6 +48,20 @@ void main() {
     expect(RemoteAdsConfig.approvedInterstitialId(data, 'android'), isNull);
   });
 
+  test('accepts Meta-only mediation, rejects other partners', () {
+    final data = payload();
+    (data['ads'] as Map)['third_party_mediation'] = true;
+    (data['ads'] as Map)['mediation_partners'] = ['meta_audience_network'];
+    expect(RemoteAdsConfig.approvedBannerId(data, 'android'), id);
+    (data['ads'] as Map)['mediation_partners'] = ['unknown_network'];
+    expect(RemoteAdsConfig.approvedBannerId(data, 'android'), isNull);
+    (data['ads'] as Map)['mediation_partners'] = [
+      'meta_audience_network', 'unknown_network'];
+    expect(RemoteAdsConfig.approvedBannerId(data, 'android'), isNull);
+    (data['ads'] as Map).remove('mediation_partners');
+    expect(RemoteAdsConfig.approvedBannerId(data, 'android'), isNull);
+  });
+
   test('transient config failure preserves recent approved banner', () {
     final now = DateTime.utc(2026, 12, 2);
     final lease = BannerApprovalLease();

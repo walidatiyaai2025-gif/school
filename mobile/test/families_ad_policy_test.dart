@@ -25,6 +25,8 @@ void main() {
     expect(FamiliesAdPolicy.personalizedAds, false);
     expect(FamiliesAdPolicy.maximumRating, 'G');
     expect(FamiliesAdPolicy.usesAdvertisingIdPermission, false);
-    expect(FamiliesAdPolicy.usesOtherMediationAdapters, false);
+    expect(FamiliesAdPolicy.usesOtherMediationAdapters, true);
+    expect(FamiliesAdPolicy.approvedMediationPartners,
+        ['meta_audience_network']);
   });
 }

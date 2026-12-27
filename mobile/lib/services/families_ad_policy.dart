@@ -2,8 +2,9 @@
 ///
 /// Never infer adult status from a school level or missing profile. Underage
 /// and unknown ages use child-directed treatment, G-rated inventory and no
-/// interest-based ads. AdMob's Families self-certified Android SDK is the only
-/// ad SDK enabled for these placements.
+/// interest-based ads. Ads are served only through AdMob; the sole approved
+/// mediation partner is Meta Audience Network (bidding), and only after the
+/// 16+ confirmation plus UMP eligibility in the ad services.
 enum FamiliesAgeTreatment { child, adult }
 
 class FamiliesAdPolicy {
@@ -23,5 +24,8 @@ class FamiliesAdPolicy {
   static const bool personalizedAds = false;
   static const String maximumRating = 'G';
   static const bool usesAdvertisingIdPermission = false;
-  static const bool usesOtherMediationAdapters = false;
+  static const bool usesOtherMediationAdapters = true;
+  static const List<String> approvedMediationPartners = [
+    'meta_audience_network',
+  ];
 }
