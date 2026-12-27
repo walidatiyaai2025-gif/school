@@ -1,4 +1,4 @@
-name: School PDF 1.1.21 build30 Google Play AAB
+name: School PDF Google Play AAB
 on:
   pull_request:
     branches: [main]
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_internal:
-        description: Publish signed build 30 to Google Play Internal only
+        description: Publish signed AAB to Google Play Internal only
         type: boolean
         default: false
 permissions:
@@ -28,7 +28,6 @@ jobs:
     timeout-minutes: 65
     env:
       SCHOOLPDF_RELEASE_BUILD: '1'
-      SCHOOLPDF_META_CLIENT_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_META_CLIENT_TOKEN || '' }}
       ADMOB_ANDROID_APP_ID: 'ca-app-pub-3218037275900725~8048418854'
       SCHOOLPDF_UPLOAD_KEYSTORE_B64: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_KEYSTORE_B64 || ''}}
       SCHOOLPDF_UPLOAD_STORE_PASSWORD: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD || ''}}
@@ -36,6 +35,23 @@ jobs:
       SCHOOLPDF_UPLOAD_KEY_PASSWORD: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_KEY_PASSWORD || ''}}
     steps:
       - uses: actions/checkout@v4
+      - name: Read and validate Android version
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          version = Path('VERSION').read_text().strip()
+          matches = re.findall(r'^version:\s*(\S+)\s*$', Path('mobile/pubspec.yaml').read_text(), re.M)
+          assert re.fullmatch(r'\d+\.\d+\.\d+', version), 'Invalid VERSION'
+          assert len(matches) == 1, 'Expected exactly one pubspec version'
+          match = re.fullmatch(r'(\d+\.\d+\.\d+)\+([1-9]\d*)', matches[0])
+          assert match and match.group(1) == version, 'VERSION and mobile/pubspec.yaml disagree'
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write(f'SCHOOLPDF_VERSION={version}\nSCHOOLPDF_BUILD_NUMBER={match.group(2)}\n')
+          print(f'Android release {version}+{match.group(2)}')
+          PY
       - name: Verify all 12 bundled offline language catalogs
         run: python3 mobile/tool/verify_translations.py
       - uses: actions/setup-java@v4
@@ -50,21 +66,12 @@ jobs:
       - name: Source and native setup for Android release
         working-directory: mobile
         run: |
-          test "$(cat ../VERSION)" = '1.1.21'
-          grep -Fxq 'version: 1.1.21+30' pubspec.yaml
           python3 tool/verify_firebase_config.py
           mkdir -p "$HOME/.gradle/init.d"
           cp tool/gradle_repositories_init.gradle "$HOME/.gradle/init.d/schoolpdf-repos.gradle"
           flutter create --project-name school_pdf --platforms android --org com.fiftysols .
           python3 tool/patch_platforms.py
-          meta_enabled=false
-          if [ -n "${SCHOOLPDF_META_CLIENT_TOKEN:-}" ]; then meta_enabled=true; fi
-          echo "SCHOOLPDF_META_ENABLED=$meta_enabled" >> "$GITHUB_ENV"
-          echo "Meta build enabled: $meta_enabled (adult opt-in only)"
-          if [ "${GITHUB_REF}" = 'refs/heads/main' ] && [ "$meta_enabled" != true ]; then
-            echo '::error::Missing SCHOOLPDF_META_CLIENT_TOKEN for requested Meta release'
-            exit 1
-          fi
+          echo 'SCHOOLPDF_META_ENABLED=false' >> "$GITHUB_ENV"
           # Flutter 3.47 supports Android API 24+; guard Android 7 and ARM32
           # against accidentally raising the minimum while shipping new builds.
           grep -Eq 'minSdk[[:space:]]*=[[:space:]]*24' android/app/build.gradle.kts
@@ -130,10 +137,10 @@ jobs:
         working-directory: mobile
         run: |
           flutter build appbundle --release --no-pub \
-            --build-name=1.1.21 --build-number=30 \
+            --build-name="$SCHOOLPDF_VERSION" --build-number="$SCHOOLPDF_BUILD_NUMBER" \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
             --dart-define=SCHOOLPDF_TEST_ADS=false \
-            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED="$SCHOOLPDF_META_ENABLED" \
+            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED=false \
             --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-3218037275900725/8379591348
       - name: Audit Families-safe Flutter source and resolved Google SDK
         working-directory: mobile
@@ -212,10 +219,10 @@ jobs:
           # Same release source/real AdMob IDs as the signed Play AAB.
           # Never expose the protected keystore in an Actions artifact.
           flutter build apk --release --no-pub \
-            --build-name=1.1.21 --build-number=30 \
+            --build-name="$SCHOOLPDF_VERSION" --build-number="$SCHOOLPDF_BUILD_NUMBER" \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
             --dart-define=SCHOOLPDF_TEST_ADS=false \
-            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED="$SCHOOLPDF_META_ENABLED" \
+            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED=false \
             --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-3218037275900725/8379591348
           apk=build/app/outputs/flutter-apk/app-release.apk
           test -s "$apk"
@@ -232,7 +239,7 @@ jobs:
             -alias "$SCHOOLPDF_UPLOAD_KEY_ALIAS" | awk '/SHA256:/{print $2; exit}' | tr '[:upper:]' '[:lower:]' | tr -d ':')"
           test -n "$actual" && test -n "$expected" && test "$actual" = "$expected"
           mkdir -p dist
-          name=SchoolPDF-v1.1.21-build30-Production-AdMob-SIGNED.apk
+          name=SchoolPDF-v${SCHOOLPDF_VERSION}-build${SCHOOLPDF_BUILD_NUMBER}-Production-AdMob-SIGNED.apk
           cp "$apk" "dist/$name"
           (cd dist && sha256sum "$name" > "$name.sha256")
           python3 - <<'PY'
@@ -241,7 +248,7 @@ jobs:
           Path('dist/APK_BUILD_INFO.json').write_text(json.dumps({
               'git_sha': os.environ.get('GITHUB_SHA'),
               'application_id': 'com.fiftysols.schoolpdf',
-              'version_name': '1.1.21', 'version_code': 30,
+              'version_name': os.environ['SCHOOLPDF_VERSION'], 'version_code': int(os.environ['SCHOOLPDF_BUILD_NUMBER']),
               'build_type': 'release', 'debuggable': False,
               'ad_network': 'Google AdMob direct',
               'production_ads': True, 'test_ads': False,
@@ -252,10 +259,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main' && env.SCHOOLPDF_RELEASE_SIGNED == 'true'
         with:
-          name: SchoolPDF-v1.1.21-build30-Production-AdMob-SIGNED-APK
+          name: SchoolPDF-v${{ env.SCHOOLPDF_VERSION }}-build${{ env.SCHOOLPDF_BUILD_NUMBER }}-Production-AdMob-SIGNED-APK
           path: |
-            mobile/dist/SchoolPDF-v1.1.21-build30-Production-AdMob-SIGNED.apk
-            mobile/dist/SchoolPDF-v1.1.21-build30-Production-AdMob-SIGNED.apk.sha256
+            mobile/dist/SchoolPDF-v${{ env.SCHOOLPDF_VERSION }}-build${{ env.SCHOOLPDF_BUILD_NUMBER }}-Production-AdMob-SIGNED.apk
+            mobile/dist/SchoolPDF-v${{ env.SCHOOLPDF_VERSION }}-build${{ env.SCHOOLPDF_BUILD_NUMBER }}-Production-AdMob-SIGNED.apk.sha256
             mobile/dist/APK_BUILD_INFO.json
           if-no-files-found: error
           retention-days: 30
@@ -264,9 +271,9 @@ jobs:
         run: |
           mkdir -p dist
           if [ "$SCHOOLPDF_RELEASE_SIGNED" = true ]; then
-            name=SchoolPDF-v1.1.21-build30-release-SIGNED.aab
+            name=SchoolPDF-v${SCHOOLPDF_VERSION}-build${SCHOOLPDF_BUILD_NUMBER}-release-SIGNED.aab
           else
-            name=SchoolPDF-v1.1.21-build30-UNSIGNED-NOT-FOR-PLAY.aab
+            name=SchoolPDF-v${SCHOOLPDF_VERSION}-build${SCHOOLPDF_BUILD_NUMBER}-UNSIGNED-NOT-FOR-PLAY.aab
           fi
           cp build/app/outputs/bundle/release/app-release.aab "dist/$name"
           (cd dist && sha256sum "$name" > "$name.sha256")
@@ -275,7 +282,7 @@ jobs:
           from pathlib import Path
           signed=os.getenv('SCHOOLPDF_RELEASE_SIGNED')=='true'
           Path('dist/BUILD_INFO.json').write_text(json.dumps({
-            'git_sha':os.getenv('GITHUB_SHA'),'version_name':'1.1.21','version_code':30,
+            'git_sha':os.getenv('GITHUB_SHA'),'version_name':os.environ['SCHOOLPDF_VERSION'],'version_code':int(os.environ['SCHOOLPDF_BUILD_NUMBER']),
             'application_id':'com.fiftysols.schoolpdf','target_sdk':36,
             'type':'SIGNED_PLAY_UPLOAD_CANDIDATE' if signed else 'UNSIGNED_NOT_FOR_GOOGLE_PLAY',
             'production_ads':True,'families_safe_age_treatment':True,'ad_id_permission':False,
@@ -288,14 +295,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: env.SCHOOLPDF_RELEASE_SIGNED == 'true'
         with:
-          name: SchoolPDF-v1.1.21-build30-GooglePlay-AAB-SIGNED
+          name: SchoolPDF-v${{ env.SCHOOLPDF_VERSION }}-build${{ env.SCHOOLPDF_BUILD_NUMBER }}-GooglePlay-AAB-SIGNED
           path: mobile/dist
           retention-days: 30
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: env.SCHOOLPDF_RELEASE_SIGNED != 'true'
         with:
-          name: SchoolPDF-v1.1.21-build30-AAB-UNSIGNED-NOT-FOR-PLAY
+          name: SchoolPDF-v${{ env.SCHOOLPDF_VERSION }}-build${{ env.SCHOOLPDF_BUILD_NUMBER }}-AAB-UNSIGNED-NOT-FOR-PLAY
           path: mobile/dist
           retention-days: 14
           if-no-files-found: error
@@ -351,10 +358,10 @@ jobs:
           committed = False
           try:
               bundle = api('POST', upload + '/edits/' + edit + '/bundles?uploadType=media',
-                           Path('mobile/dist/SchoolPDF-v1.1.21-build30-release-SIGNED.aab').read_bytes(),
+                           Path(f"mobile/dist/SchoolPDF-v{os.environ['SCHOOLPDF_VERSION']}-build{os.environ['SCHOOLPDF_BUILD_NUMBER']}-release-SIGNED.aab").read_bytes(),
                            'application/octet-stream')
-              assert int(bundle['versionCode']) == 30
-              api('PUT', endpoint + '/tracks/internal', {'track':'internal','releases':[{'versionCodes':['30'],'status':'completed'}]})
+              assert int(bundle['versionCode']) == int(os.environ['SCHOOLPDF_BUILD_NUMBER'])
+              api('PUT', endpoint + '/tracks/internal', {'track':'internal','releases':[{'versionCodes':[os.environ['SCHOOLPDF_BUILD_NUMBER']],'status':'completed'}]})
               api('POST', endpoint + ':validate', {})
               api('POST', endpoint + ':commit', {})
               committed = True
@@ -365,8 +372,8 @@ jobs:
           try:
               track = api('GET', base + '/edits/' + verification + '/tracks/internal')
               assert track['track'] == 'internal'
-              assert any('30' in r.get('versionCodes', []) and r.get('status') == 'completed' for r in track['releases'])
-              evidence = 'Play API verified: track=internal status=completed versionCode=30'
+              assert any(os.environ['SCHOOLPDF_BUILD_NUMBER'] in r.get('versionCodes', []) and r.get('status') == 'completed' for r in track['releases'])
+              evidence = f"Play API verified: track=internal status=completed versionCode={os.environ['SCHOOLPDF_BUILD_NUMBER']}"
               print(evidence)
               with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
                   summary.write(evidence + '\n')

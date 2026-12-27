@@ -34,13 +34,17 @@ jobs:
           channel: stable
           flutter-version: '3.47.9'
           cache: true
-      - name: Build the exact 1.1.21 release variant with a disposable CI-only key
+      - name: Build the current release variant with a disposable CI-only key
         working-directory: mobile
         shell: bash
         run: |
           set -euo pipefail
-          test "$(cat ../VERSION)" = "1.1.21"
-          grep -Fxq 'version: 1.1.21+30' pubspec.yaml
+          version="$(cat ../VERSION)"
+          pubspec_version="$(sed -n 's/^version: //p' pubspec.yaml)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$pubspec_version" =~ ^${version}\+([1-9][0-9]*)$ ]]
+          echo "SCHOOLPDF_VERSION=$version" >> "$GITHUB_ENV"
+          echo "SCHOOLPDF_BUILD_NUMBER=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
           python3 tool/verify_firebase_config.py
           mkdir -p "$HOME/.gradle/init.d"
           cp tool/gradle_repositories_init.gradle "$HOME/.gradle/init.d/schoolpdf-repos.gradle"
@@ -83,7 +87,7 @@ jobs:
           # marker even though it is published. Fail after bounded attempts.
           for attempt in 1 2 3; do
             if flutter build apk --release --no-pub \
-            --build-name=1.1.21 --build-number=30 \
+            --build-name="$SCHOOLPDF_VERSION" --build-number="$SCHOOLPDF_BUILD_NUMBER" \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
             --dart-define=SCHOOLPDF_TEST_ADS=false \
             --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-3218037275900725/8379591348; then
@@ -104,14 +108,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk dist/SchoolPDF-v1.1.21-build30-PlayLike-QA-Release.apk
-          (cd dist && sha256sum SchoolPDF-v1.1.21-build30-PlayLike-QA-Release.apk > SchoolPDF-v1.1.21-build30-PlayLike-QA-Release.apk.sha256)
+          cp build/app/outputs/flutter-apk/app-release.apk dist/SchoolPDF-v${SCHOOLPDF_VERSION}-build${SCHOOLPDF_BUILD_NUMBER}-PlayLike-QA-Release.apk
+          (cd dist && sha256sum SchoolPDF-v${SCHOOLPDF_VERSION}-build${SCHOOLPDF_BUILD_NUMBER}-PlayLike-QA-Release.apk > SchoolPDF-v${SCHOOLPDF_VERSION}-build${SCHOOLPDF_BUILD_NUMBER}-PlayLike-QA-Release.apk.sha256)
           python3 - <<'PY'
           import json, os
           from pathlib import Path
           data = {
-              "version_name": "1.1.21",
-              "version_code": 30,
+              "version_name": os.environ['SCHOOLPDF_VERSION'],
+              "version_code": int(os.environ['SCHOOLPDF_BUILD_NUMBER']),
               "git_sha": os.environ.get("GITHUB_SHA"),
               "android_application_id": "com.fiftysols.schoolpdf",
               "build_type": "release",
@@ -133,7 +137,7 @@ jobs:
           # marker even though it is published. Fail after bounded attempts.
           for attempt in 1 2 3; do
             if flutter build apk --release --no-pub \
-            --build-name=1.1.21 --build-number=30 \
+            --build-name="$SCHOOLPDF_VERSION" --build-number="$SCHOOLPDF_BUILD_NUMBER" \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=false \
             --dart-define=SCHOOLPDF_TEST_ADS=false; then
               break
@@ -145,13 +149,13 @@ jobs:
             echo "::warning::Transient Gradle dependency failure; retrying attempt $((attempt + 1))"
             sleep "$((attempt * 12))"
           done
-          cp build/app/outputs/flutter-apk/app-release.apk dist/SchoolPDF-v1.1.21-build30-NoAds-QA-Release.apk
-          (cd dist && sha256sum SchoolPDF-v1.1.21-build30-NoAds-QA-Release.apk > SchoolPDF-v1.1.21-build30-NoAds-QA-Release.apk.sha256)
+          cp build/app/outputs/flutter-apk/app-release.apk dist/SchoolPDF-v${SCHOOLPDF_VERSION}-build${SCHOOLPDF_BUILD_NUMBER}-NoAds-QA-Release.apk
+          (cd dist && sha256sum SchoolPDF-v${SCHOOLPDF_VERSION}-build${SCHOOLPDF_BUILD_NUMBER}-NoAds-QA-Release.apk > SchoolPDF-v${SCHOOLPDF_VERSION}-build${SCHOOLPDF_BUILD_NUMBER}-NoAds-QA-Release.apk.sha256)
           python3 - <<'PY'
-          import json
+          import json, os
           from pathlib import Path
           Path('dist/NO_ADS_QA_BUILD_INFO.json').write_text(json.dumps({
-              'version_name':'1.1.21','version_code':30,
+              'version_name':os.environ['SCHOOLPDF_VERSION'],'version_code':int(os.environ['SCHOOLPDF_BUILD_NUMBER']),
               'signing':'DISPOSABLE_CI_QA_KEY_NOT_GOOGLE_PLAY',
               'production_ads':False,
               'purpose':'DIFFERENTIAL_CRASH_TEST_ONLY_NOT_PLAY'
@@ -160,13 +164,13 @@ jobs:
       - name: Upload both branded QA Release APK variants
         uses: actions/upload-artifact@v4
         with:
-          name: SchoolPDF-v1.1.21-build30-Release-APK-QA-AD-DIAGNOSTIC
+          name: SchoolPDF-v${{ env.SCHOOLPDF_VERSION }}-build${{ env.SCHOOLPDF_BUILD_NUMBER }}-Release-APK-QA-AD-DIAGNOSTIC
           path: mobile/dist/
           if-no-files-found: error
           retention-days: 21
       - name: Restore Play-like APK as the emulator test subject
         working-directory: mobile
-        run: cp dist/SchoolPDF-v1.1.21-build30-PlayLike-QA-Release.apk build/app/outputs/flutter-apk/app-release.apk
+        run: cp dist/SchoolPDF-v${SCHOOLPDF_VERSION}-build${SCHOOLPDF_BUILD_NUMBER}-PlayLike-QA-Release.apk build/app/outputs/flutter-apk/app-release.apk
       - name: Verify external smoke script syntax
         run: bash -n mobile/tool/ci_release_startup.sh
       - name: Enable hardware virtualization on GitHub-hosted Linux
@@ -219,7 +223,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SchoolPDF-v1.1.21-Android-Release-Startup-Logs
+          name: SchoolPDF-v${{ env.SCHOOLPDF_VERSION }}-Android-Release-Startup-Logs
           path: schoolpdf-release-*.log
           if-no-files-found: ignore
           retention-days: 7
