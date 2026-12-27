@@ -9,6 +9,9 @@ return [
  // Meta Audience Network bidding via AdMob mediation. Default OFF: flip
  // only after Meta/AdMob console setup AND the mediation-enabled app
  // release is live, because older app versions reject mediation payloads.
+ // Until Meta payout identity verification/linking is resolved, the
+ // existing AdMob Network mediation remains the priority and Meta
+ // Audience Network must not be activated.
  'meta_mediation_enabled'=>(bool)env('SCHOOLPDF_META_MEDIATION_ENABLED',false),
  // Compatibility with older .env files. Ad activation is now DB-policy
  // approved by Super Admin; these legacy flags are not activation switches.
