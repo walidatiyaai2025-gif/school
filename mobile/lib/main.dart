@@ -117,7 +117,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
           records.isNotEmpty
             ? PdfDetailScreen(store: widget.store, recordId: records.first.id)
             : IncomingDocumentScreen(
-                path: saved.path, english: widget.store.settings.english)));
+                path: saved.path, english: widget.store.settings.english, store: widget.store)));
       });
     }).catchError((Object _) {
       // A corrupted or inaccessible prior file must not block the app.
@@ -296,7 +296,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         onCaptureFlowChanged:(active) {
           if (mounted) setState(() => _overlayFlowOpen = active);
         }),
-      DevicePdfBrowserScreen(english: widget.store.settings.english,active:tab==1),
+      DevicePdfBrowserScreen(english: widget.store.settings.english,active:tab==1,store:widget.store),
       if(_openedHomework)HomeworkScreen(english: S.activeLanguageCode != 'ar',
         notifications: widget.notifications, active: tab == 2 && !_tabLocked(2),
         onFocusChanged:(active){if(mounted&&_homeworkFocus!=active)setState(()=>_homeworkFocus=active);},

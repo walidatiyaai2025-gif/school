@@ -7,13 +7,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/strings.dart';
 import '../services/device_pdf_browser.dart';
+import '../data/app_store.dart';
+import '../services/ads_service.dart';
 import 'incoming_document_screen.dart';
 
 /// Private PDF library. Uses SAF persisted folder grants rather than broad
 /// storage access, and renders selected PDFs inside School PDF.
 class DevicePdfBrowserScreen extends StatefulWidget {
-  const DevicePdfBrowserScreen({super.key, required this.english, this.active=true});
+  const DevicePdfBrowserScreen({super.key, required this.english, this.active=true, this.store});
   final bool english,active;
+  final AppStore? store;
 
   @override
   State<DevicePdfBrowserScreen> createState() => _DevicePdfBrowserScreenState();
@@ -24,7 +27,7 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
   List<DevicePdfNode> _roots = [];
   List<DevicePdfNode> _items = [];
   final List<DevicePdfNode> _path = [];
-  bool _busy = true;
+  bool _busy = Platform.isAndroid;
   String? _error;
   String? _recentRoot;
 
@@ -150,21 +153,41 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
   Future<void> _preview(String path) =>
       Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => IncomingDocumentScreen(
-          path: path, english: widget.english)));
+          path: path, english: widget.english, store: widget.store)));
 
   @override
   Widget build(BuildContext context) {
-    if (!Platform.isAndroid) {
-      return Center(child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(_t('متصفح مجلدات الجهاز متاح حاليًا على أندرويد فقط. استخدم مدير الملفات لفتح PDF داخل School PDF.',
-            'Device folder browsing is currently Android-only. Use the system Files app to open PDFs in School PDF.'),
-          textAlign: TextAlign.center),
-      ));
+    if (Platform.isIOS) {
+      return SafeArea(child: Column(children: [
+        if (widget.store != null) SchoolBanner(key:const Key('pdf-tab-top-banner'),store:widget.store!),
+        Expanded(child: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.picture_as_pdf_rounded, size: 56, color: Color(0xFFE34B52)),
+            const SizedBox(height: 14),
+            Text(_t('ملفات PDF على الآيفون', 'PDFs on this iPhone'),
+              style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(_t('اختر أي ملف PDF من تطبيق الملفات أو iCloud وسيفتح داخل School PDF.',
+                'Choose any PDF from Files or iCloud and it will open inside School PDF.'),
+              textAlign: TextAlign.center),
+            if (_error != null) Padding(padding: const EdgeInsets.only(top: 12),
+              child: Text(_error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center)),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              key: const Key('ios-pdf-pick-file'),
+              onPressed: _busy ? null : _pickPdf,
+              icon: const Icon(Icons.folder_open_rounded),
+              label: Text(_t('اختيار PDF من الملفات', 'Choose PDF from Files')),
+            ),
+          ]),
+        ))),
+      ]));
     }
     final viewing = _path.isNotEmpty;
     final entries = viewing ? _items : _roots;
     return LoadingPopup(active:widget.active&&_busy,child:SafeArea(child: Column(children: [
+      if (widget.store != null) SchoolBanner(key:const Key('pdf-tab-top-banner'),store:widget.store!),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 5),
         child: Row(children: [

@@ -767,6 +767,7 @@ app_delegate=root/'ios/Runner/AppDelegate.swift'
 if app_delegate.exists():
     app_delegate.write_text('''import Flutter
 import UIKit
+import UniformTypeIdentifiers
 import FBSDKCoreKit
 
 @main
@@ -777,6 +778,8 @@ import FBSDKCoreKit
   private var pendingAccess: String?
   private var metaChannel: FlutterMethodChannel?
   private var metaInitialized = false
+  private var pdfBrowserChannel: FlutterMethodChannel?
+  private var pdfPickerResult: FlutterResult?
 
   override func application(
     _ application: UIApplication,
@@ -833,6 +836,24 @@ import FBSDKCoreKit
       AppEvents.shared.activateApp()
       result(true)
     }
+    pdfBrowserChannel = FlutterMethodChannel(
+      name: "com.fiftysols.schoolpdf/pdf_browser",
+      binaryMessenger: controller.binaryMessenger)
+    pdfBrowserChannel?.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "pickPdf" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard self?.pdfPickerResult == nil else {
+        result(FlutterError(code: "BUSY", message: "A system picker is already open", details: nil))
+        return
+      }
+      self?.pdfPickerResult = result
+      let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.pdf], asCopy: true)
+      picker.delegate = self
+      picker.allowsMultipleSelection = false
+      controller.present(picker, animated: true)
+    }
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
@@ -865,6 +886,36 @@ import FBSDKCoreKit
       incomingChannel?.invokeMethod("onOpenDocument", arguments: target.path)
       return true
     } catch { return false }
+  }
+}
+
+extension AppDelegate: UIDocumentPickerDelegate {
+  func documentPicker(_ controller: UIDocumentPickerViewController,
+                      didPickDocumentsAt urls: [URL]) {
+    let result = pdfPickerResult
+    pdfPickerResult = nil
+    guard let url = urls.first else { result?(nil); return }
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    do {
+      let values = try url.resourceValues(forKeys: [.fileSizeKey])
+      if let size = values.fileSize, size > 250 * 1024 * 1024 {
+        result?(FlutterError(code: "PDF_TOO_LARGE", message: "PDF exceeds 250 MiB", details: nil))
+        return
+      }
+      let target = FileManager.default.temporaryDirectory
+        .appendingPathComponent("pdf_browser_" + UUID().uuidString)
+        .appendingPathExtension("pdf")
+      try FileManager.default.copyItem(at: url, to: target)
+      result?(target.path)
+    } catch {
+      result?(FlutterError(code: "PDF_OPEN_FAILED", message: "Cannot open the chosen PDF", details: nil))
+    }
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    pdfPickerResult?(nil)
+    pdfPickerResult = nil
   }
 }
 ''')

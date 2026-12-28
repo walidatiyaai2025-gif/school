@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../services/pdf_service.dart';
 import '../services/notifications_service.dart';
 import '../services/sharing_service.dart';
+import '../services/ads_service.dart';
 import '../widgets/brand_widgets.dart';
 import '../widgets/clean_3d_dialog.dart';
 import '../widgets/motion_fx.dart';
@@ -193,10 +194,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return LoadingPopup(active:widget.newsActive&&picking,child:LayoutBuilder(builder:(context,bounds){
       final compact=bounds.maxHeight<650;
       final textScale=MediaQuery.textScalerOf(context).scale(14)/14;
-      final needsAccessibilityScroll=bounds.maxHeight<340||textScale>1.2;
+      final needsAccessibilityScroll=bounds.maxHeight<720||textScale>1.2;
       final inset=compact?10.0:16.0;
       final ready=selected&&!picking;
       final top=<Widget>[
+            SchoolBanner(key:const Key('home-top-banner'),store:widget.store),
             Container(
               key:const Key('home-premium-hero'),
               clipBehavior:Clip.antiAlias,

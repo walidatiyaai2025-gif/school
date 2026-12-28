@@ -8,6 +8,7 @@ import '../widgets/resumable_pdf_reader.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:printing/printing.dart';
 import '../services/incoming_documents.dart';
+import '../data/app_store.dart';
 import '../services/office_text_reader.dart';
 import '../services/office_conversion_service.dart';
 
@@ -64,7 +65,7 @@ class OfficePreviewChoice extends StatelessWidget {
 }
 
 class IncomingDocumentScreen extends StatefulWidget {
-  const IncomingDocumentScreen({super.key, required this.path, required this.english});
+  const IncomingDocumentScreen({super.key, required this.path, required this.english, this.store});
   final String path;
   final bool english;
 
@@ -107,9 +108,9 @@ class _IncomingDocumentScreenState extends State<IncomingDocumentScreen> {
     final title = S(english).t('فتح المستند', 'Open document');
     Widget content;
     if (convertedPath != null) {
-      content = ResumablePdfReader(path: convertedPath!, english: english);
+      content = ResumablePdfReader(path: convertedPath!, english: english, store: widget.store);
     } else if (ext == 'pdf') {
-      content = ResumablePdfReader(path: path, english: english);
+      content = ResumablePdfReader(path: path, english: english, store: widget.store);
     } else if (const {'jpg','jpeg','png','webp'}.contains(ext)) {
       content = InteractiveViewer(child: Center(child: Image.file(file)));
     } else {

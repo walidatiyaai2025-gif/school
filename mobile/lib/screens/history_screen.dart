@@ -7,6 +7,7 @@ import '../widgets/resumable_pdf_reader.dart';
 import '../core/brand.dart';
 import '../core/strings.dart';
 import '../data/app_store.dart';
+import '../services/ads_service.dart';
 import '../data/models.dart';
 import '../services/sharing_service.dart';
 import '../widgets/brand_widgets.dart';
@@ -163,7 +164,7 @@ class PdfDetailScreen extends StatelessWidget {
         actions:[LanguageToggle(store:store)]),
         body:Column(children:[
           Expanded(child:ResumablePdfReader(
-            path:r.path,english:store.settings.english,recordId:r.id)),
+            path:r.path,english:store.settings.english,recordId:r.id,store:store)),
           PdfLocationCard(store:store,record:r),
           WhitePanel(child:Column(children:[
             Text(r.filename,style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w800)),
