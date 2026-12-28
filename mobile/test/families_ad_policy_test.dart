@@ -24,7 +24,7 @@ void main() {
   test('confirmed 16+ allows personalization with T rating', () {
     expect(FamiliesAdPolicy.personalizedAds, true);
     expect(FamiliesAdPolicy.maximumRating, 'T');
-    expect(FamiliesAdPolicy.usesAdvertisingIdPermission, false);
+    expect(FamiliesAdPolicy.usesAdvertisingIdPermission, true);
     expect(FamiliesAdPolicy.usesOtherMediationAdapters, true);
     expect(FamiliesAdPolicy.approvedMediationPartners,
         ['meta_audience_network']);
