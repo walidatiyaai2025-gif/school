@@ -255,6 +255,7 @@ if info.exists():
         'FBSDKAutoLogMetaDataEnabled':False,
         'FBSDKAutoLogProductImprovementEnabled':False,
         'NSUserTrackingUsageDescription':'Allow tracking so we can measure whether our ads reach mothers and parents and improve School PDF. You can decline and still use all features.',
+        'ITSAppUsesNonExemptEncryption':False,
     })
     if os.environ.get('SCHOOLPDF_RELEASE_BUILD')=='1' and not plist['FacebookClientToken']:
         raise SystemExit('SCHOOLPDF_META_CLIENT_TOKEN is required for iOS release builds')
