@@ -31,6 +31,8 @@ for key in ('FacebookAutoInitEnabled', 'FacebookAutoLogAppEventsEnabled',
         errors.append(f'{key} must be false')
 if not plist.get('NSUserTrackingUsageDescription'):
     errors.append('NSUserTrackingUsageDescription missing')
+if plist.get('ITSAppUsesNonExemptEncryption') is not False:
+    errors.append('ITSAppUsesNonExemptEncryption must be false')
 skan = {item.get('SKAdNetworkIdentifier') for item in plist.get('SKAdNetworkItems', [])
         if isinstance(item, dict)}
 for required in ('cstr6suwn9.skadnetwork', 'v9wttpbfk9.skadnetwork',
