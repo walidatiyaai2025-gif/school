@@ -51,7 +51,7 @@ jobs:
           python3 tool/patch_platforms.py
           dart run flutter_launcher_icons -f tool/flutter_launcher_icons_ios.yaml
           flutter build ios --release --config-only --no-codesign --no-pub \
-            --build-name=1.1.25 --build-number=35 \
+            --build-name=1.1.26 --build-number=36 \
             --dart-define=SCHOOLPDF_API_BASE=https://sclpdf.50sols.com/api \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
             --dart-define=SCHOOLPDF_TEST_ADS=false \
@@ -88,7 +88,7 @@ jobs:
             b['CODE_SIGN_IDENTITY']='Apple Distribution'
             b['PROVISIONING_PROFILE_SPECIFIER']=ARGV[1]
             b['CODE_SIGN_ENTITLEMENTS']='Runner/Runner.entitlements'
-            b['MARKETING_VERSION']='1.1.25'
+            b['MARKETING_VERSION']='1.1.26'
             b['CURRENT_PROJECT_VERSION']='34'
           end
           p.save
@@ -118,4 +118,4 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/SchoolPDF.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/Export" \
             -allowProvisioningUpdates "${AUTH[@]}"
-          echo "UPLOADED School PDF 1.1.25 build 35 to App Store Connect (not submitted for review)"
+          echo "UPLOADED School PDF 1.1.26 build 36 to App Store Connect (not submitted for review)"
