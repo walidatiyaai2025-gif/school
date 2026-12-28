@@ -357,27 +357,22 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
     // Keep a stable footer slot so navigation controls cannot jump under a
     // child's finger; AdMob's own creative provides its ad attribution.
     final ad = _loaded ? _ad : null;
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    // Bleed to the full screen width regardless of parent padding.
-    return OverflowBox(
-      maxWidth: screenWidth,
-      alignment: Alignment.center,
-      child: SizedBox(
-        width: screenWidth,
-        child: SchoolBannerSlot(
-          height: ad?.size.height.toDouble() ?? 50,
-          loaded: ad != null,
-          child: ad == null
-              ? const SizedBox.shrink()
-              : Center(
-                  child: SizedBox(
-                    width: screenWidth,
-                    height: ad.size.height.toDouble(),
-                    child: AdWidget(ad: ad),
-                  ),
-                ),
-        ),
-      ),
+    // The ad is requested at full screen width (see didChangeDependencies),
+    // and the slot spans the full available width. AdWidget itself must be
+    // sized exactly to the loaded ad size: stretching the platform view to
+    // screen width inside an OverflowBox crashes the native ad view on load.
+    return SchoolBannerSlot(
+      height: ad?.size.height.toDouble() ?? 50,
+      loaded: ad != null,
+      child: ad == null
+          ? const SizedBox.shrink()
+          : Center(
+              child: SizedBox(
+                width: ad.size.width.toDouble(),
+                height: ad.size.height.toDouble(),
+                child: AdWidget(ad: ad),
+              ),
+            ),
     );
   }
 }
