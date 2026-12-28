@@ -47,7 +47,7 @@ class SchoolBannerSlot extends StatelessWidget {
 /// School PDF's persistent banner placement, separate from game interstitials.
 ///
 /// Unknown/child/teen users do not request ads; retain restrictive treatment as defense in depth.
-/// Confirmed 16+ only: UMP consent governs personalization, T-rated max. No AD_ID yet (workflow guard),
+/// Confirmed 16+ only: UMP consent governs personalization, T-rated max, and standard AD_ID permission,
 /// Meta Audience Network bidding through AdMob mediation is the only
 /// approved mediation partner. Interstitials are
 /// separately approved and shown only between completed game rounds.
