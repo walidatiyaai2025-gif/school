@@ -307,7 +307,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
             if (mounted) setState(() => pendingStudentAccess=null);
           });
         }) else const SizedBox.shrink(),
-      if(_openedPractice)PublicPracticeScreen(locale:S.activeLanguageCode,active:tab==3&&!_tabLocked(3),
+      if(_openedPractice)PublicPracticeScreen(locale:S.activeLanguageCode,active:tab==3&&!_tabLocked(3),store:widget.store,
         onFocusChanged:(active){if(mounted&&_practiceFocus!=active)setState(()=>_practiceFocus=active);}) else const SizedBox.shrink(),
       if(_openedGames)PlayScreen(store:widget.store,
         onInterstitialVisibilityChanged:(active) {
