@@ -18,6 +18,6 @@ assert metadata.get('com.facebook.sdk.ClientToken'), 'Meta client token metadata
 assert any(a.get(ns+'name', '').endswith('MainActivity') and
            a.get(ns+'screenOrientation') == 'portrait'
            for a in app.findall('activity')), 'Portrait lock missing'
-assert not any(p.get(ns+'name') == 'com.google.android.gms.permission.AD_ID'
-               for p in root.findall('uses-permission')), 'AD_ID merged'
+assert any(p.get(ns+'name') == 'com.google.android.gms.permission.AD_ID'
+           for p in root.findall('uses-permission')), 'AD_ID permission missing'
 print('Meta native defaults and portrait manifest verified.')
