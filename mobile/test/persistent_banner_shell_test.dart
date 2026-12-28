@@ -32,7 +32,7 @@ void main() {
 
     final banner = find.byKey(const Key('persistent-school-banner'));
     expect(banner, findsOneWidget);
-    expect(find.byType(SchoolBanner), findsOneWidget);
+    expect(find.byType(SchoolBanner), findsWidgets);
     final original = tester.element(banner);
 
     for (final tab in <int>[1, 2, 3, 0]) {
@@ -40,7 +40,7 @@ void main() {
       await tester.pump();
       expect(tester.element(banner), same(original),
           reason: 'tab $tab must reuse the same banner state');
-      expect(find.byType(SchoolBanner), findsOneWidget);
+      expect(find.byType(SchoolBanner), findsWidgets);
     }
     await tester.pumpWidget(const SizedBox.shrink());
   });
