@@ -40,6 +40,8 @@ if manifest.exists():
             raise SystemExit('MainActivity portrait lock missing')
     if 'android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY' not in x:
         x=x.replace('</application>', '    <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />\n    </application>',1)
+    if 'xmlns:tools=' not in x:
+        x=x.replace('xmlns:android=', 'xmlns:tools="http://schemas.android.com/tools" xmlns:android=',1)
     # AdMob uses the standard Advertising ID permission for eligible 16+ users.
     if 'com.google.android.gms.permission.AD_ID' not in x:
         x=x.replace('<application',
