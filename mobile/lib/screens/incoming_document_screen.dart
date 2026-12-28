@@ -68,6 +68,7 @@ class IncomingDocumentScreen extends StatefulWidget {
   const IncomingDocumentScreen({super.key, required this.path, required this.english, this.store});
   final String path;
   final bool english;
+  final AppStore? store;
 
   @override
   State<IncomingDocumentScreen> createState() => _IncomingDocumentScreenState();
