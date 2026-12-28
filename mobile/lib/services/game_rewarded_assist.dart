@@ -173,7 +173,7 @@ class GameRewardedAssist {
     final testMode = kDebugMode;
     try {
       await MobileAds.instance.updateRequestConfiguration(RequestConfiguration(
-        maxAdContentRating: MaxAdContentRating.g,
+        maxAdContentRating: MaxAdContentRating.t,
         ageRestrictedTreatment: AgeRestrictedTreatment.unspecified,
       ));
       if (!await SchoolAdPrivacy.privacyEligible(ageGroup) || !canApply()) {
@@ -189,7 +189,7 @@ class GameRewardedAssist {
                 ? 'ca-app-pub-3940256099942544/5224354917'
                 : 'ca-app-pub-3940256099942544/1712485313')
             : unit!,
-        request: const AdRequest(nonPersonalizedAds: true),
+        request: const AdRequest(),
         rewardedAdLoadCallback: RewardedAdLoadCallback(
           onAdLoaded: (ad) {
             if (abandoned || ready.isCompleted) {

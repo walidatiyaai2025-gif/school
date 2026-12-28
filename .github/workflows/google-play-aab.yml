@@ -146,14 +146,13 @@ jobs:
         working-directory: mobile
         run: |
           grep -q 'AgeRestrictedTreatment.child' lib/services/ads_service.dart
-          grep -q 'MaxAdContentRating.g' lib/services/ads_service.dart
-          grep -q 'nonPersonalizedAds: true' lib/services/ads_service.dart
+          grep -q 'MaxAdContentRating.t' lib/services/ads_service.dart
           grep -q 'tagForUnderAgeOfConsent:' lib/services/ads_service.dart
           grep -q 'FamiliesAdPolicy.forAgeGroup' lib/services/ads_service.dart
           (cd android && ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --console=plain) > /tmp/schoolpdf-deps.txt
           grep -E 'com.google.android.gms:play-services-ads:2[0-9]' /tmp/schoolpdf-deps.txt
           ! grep -Ei 'com.(applovin|unity3d.ads|ironsource|mbridge)' /tmp/schoolpdf-deps.txt
-      - name: Validate bundle contents, 16KB native ELF, manifest & no Advertising ID
+      - name: Validate bundle contents, 16KB native ELF, manifest & Advertising ID
         working-directory: mobile
         run: |
           test -s build/app/outputs/bundle/release/app-release.aab
@@ -168,7 +167,7 @@ jobs:
             # This is NOT compatibility with Android 4.x Galaxy Note II.
             assert 'base/lib/armeabi-v7a/libflutter.so' in z.namelist(), 'Missing 32-bit ARM Flutter engine'
             assert 'base/lib/armeabi-v7a/libapp.so' in z.namelist(), 'Missing 32-bit ARM application code'
-            assert b'com.google.android.gms.permission.AD_ID' not in z.read('base/manifest/AndroidManifest.xml'), 'Advertising ID permission present in Play AAB'
+            assert b'com.google.android.gms.permission.AD_ID' in z.read('base/manifest/AndroidManifest.xml'), 'Advertising ID permission missing from Play AAB'
             for permission in (
                 b'android.permission.READ_MEDIA_IMAGES',
                 b'android.permission.READ_MEDIA_VIDEO',
@@ -180,7 +179,7 @@ jobs:
           PY
           manifest="$(find build/app/intermediates/merged_manifests -type f -name AndroidManifest.xml | head -n 1)"
           test -n "$manifest" && test -s "$manifest"
-          ! grep -q 'com.google.android.gms.permission.AD_ID' "$manifest"
+          grep -q 'com.google.android.gms.permission.AD_ID' "$manifest"
           python3 tool/verify_meta_manifest.py "$manifest"
           ! grep -Eq 'android.permission.(READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_MEDIA_VISUAL_USER_SELECTED|READ_EXTERNAL_STORAGE)' "$manifest"
       - name: Verify protected upload signature when configured

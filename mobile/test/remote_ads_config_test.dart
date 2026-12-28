@@ -101,7 +101,7 @@ void main() {
       expect(RemoteAdsConfig.approvedBannerId(data, 'android'), isNull);
     }
     final data = payload();
-    (data['ads'] as Map)['max_content_rating'] = 'T';
+    (data['ads'] as Map)['max_content_rating'] = 'MA';
     expect(RemoteAdsConfig.approvedBannerId(data, 'android'), isNull);
     (data['ads'] as Map)['max_content_rating'] = 'G';
     ((data['ads'] as Map)['providers'] as List).first['banner_unit_id'] = 'fake';
