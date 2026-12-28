@@ -47,7 +47,7 @@ class SchoolBannerSlot extends StatelessWidget {
 /// School PDF's persistent banner placement, separate from game interstitials.
 ///
 /// Unknown/child/teen users do not request ads; retain restrictive treatment as defense in depth.
-/// All requests are non-personalized, G-rated. No AD_ID manifest permission,
+/// Confirmed 16+ only: UMP consent governs personalization, T-rated max. No AD_ID yet (workflow guard),
 /// Meta Audience Network bidding through AdMob mediation is the only
 /// approved mediation partner. Interstitials are
 /// separately approved and shown only between completed game rounds.
@@ -247,12 +247,12 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
       final children = FamiliesAdPolicy.forAgeGroup(age) ==
           FamiliesAgeTreatment.child;
       // Before ANY Mobile Ads SDK initialization or ad request, constrain
-      // global treatment. All banners are nonpersonalized and rated G.
+      // global treatment. Confirmed 16+ banners: UMP-governed, T-rated max.
       await MobileAds.instance.updateRequestConfiguration(RequestConfiguration(
         ageRestrictedTreatment: children
             ? AgeRestrictedTreatment.child
             : AgeRestrictedTreatment.unspecified,
-        maxAdContentRating: MaxAdContentRating.g,
+        maxAdContentRating: MaxAdContentRating.t,
       ));
       final privacyReady = await _privacyEligible();
       if (!mounted || generation != _generation ||
@@ -283,7 +283,7 @@ class _SchoolBannerState extends State<SchoolBanner> with WidgetsBindingObserver
                 ? 'ca-app-pub-3940256099942544/6300978111'
                 : 'ca-app-pub-3940256099942544/2934735716')
             : id,
-        request: const AdRequest(nonPersonalizedAds: true),
+        request: const AdRequest(),
         listener: BannerAdListener(
           onAdImpression: (ad) {
             debugPrint('[SchoolPDF/Banner] Native impression recorded');

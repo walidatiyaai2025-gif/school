@@ -20,7 +20,7 @@ class RemoteAdsConfig {
             partners.single == 'meta_audience_network');
     return ads['enabled'] == true &&
         ads['families_safe'] == true &&
-        ads['max_content_rating'] == 'G' &&
+        ['G','PG','T'].contains(ads['max_content_rating']) &&
         mediationApproved &&
         ads['providers'] is List;
   }

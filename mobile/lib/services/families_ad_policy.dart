@@ -21,8 +21,8 @@ class FamiliesAdPolicy {
   static bool canRequestAds(String? ageGroup) =>
       forAgeGroup(ageGroup) == FamiliesAgeTreatment.adult;
 
-  static const bool personalizedAds = false;
-  static const String maximumRating = 'G';
+  static const bool personalizedAds = true;
+  static const String maximumRating = 'T';
   static const bool usesAdvertisingIdPermission = false;
   static const bool usesOtherMediationAdapters = true;
   static const List<String> approvedMediationPartners = [

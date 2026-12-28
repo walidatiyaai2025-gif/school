@@ -71,7 +71,7 @@ class GameInterstitialAds {
         ageRestrictedTreatment: child
             ? AgeRestrictedTreatment.child
             : AgeRestrictedTreatment.unspecified,
-        maxAdContentRating: MaxAdContentRating.g,
+        maxAdContentRating: MaxAdContentRating.t,
       ));
       if (!await SchoolAdPrivacy.privacyEligible(ageGroup) || _disposed) {
         _loading = false;
@@ -88,7 +88,7 @@ class GameInterstitialAds {
                 ? 'ca-app-pub-3940256099942544/1033173712'
                 : 'ca-app-pub-3940256099942544/4411468910')
             : unit,
-        request: const AdRequest(nonPersonalizedAds: true),
+        request: const AdRequest(),
         adLoadCallback: InterstitialAdLoadCallback(
           onAdLoaded: (ad) {
             _loading = false;

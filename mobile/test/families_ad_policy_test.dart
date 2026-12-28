@@ -21,9 +21,9 @@ void main() {
     expect(FamiliesAdPolicy.forAgeGroup('confirmed16'), FamiliesAgeTreatment.adult);
     expect(FamiliesAdPolicy.requiresUnderAgeConsentTreatment('confirmed16'), false);
   });
-  test('all audiences prohibit personalization and apply G rating', () {
-    expect(FamiliesAdPolicy.personalizedAds, false);
-    expect(FamiliesAdPolicy.maximumRating, 'G');
+  test('confirmed 16+ allows personalization with T rating', () {
+    expect(FamiliesAdPolicy.personalizedAds, true);
+    expect(FamiliesAdPolicy.maximumRating, 'T');
     expect(FamiliesAdPolicy.usesAdvertisingIdPermission, false);
     expect(FamiliesAdPolicy.usesOtherMediationAdapters, true);
     expect(FamiliesAdPolicy.approvedMediationPartners,
