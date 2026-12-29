@@ -205,6 +205,8 @@ if build.exists():
     # Fail closed if a Flutter template changed: no accidental debug-signed AAB.
     if 'getByName("schoolPdfUpload")' not in s:
         raise SystemExit('Release must not use the generated debug signing key')
+    if 'libmlkit_google_ocr_pipeline.so' not in s:
+        s+='\n\nandroid { packaging { jniLibs { excludes += "lib/armeabi-v7a/libmlkit_google_ocr_pipeline.so" } } }\n'
     if 'com.facebook.android:facebook-core:' not in s:
         s+='\n\ndependencies { implementation("com.facebook.android:facebook-core:19.0.1") }\n'
     build.write_text(s)
@@ -294,11 +296,15 @@ if pbx.exists():
         if count != 1: raise SystemExit('Could not find PBXResourcesBuildPhase')
         pbx.write_text(x)
 
+pbx=root/'ios/Runner.xcodeproj/project.pbxproj'
+if pbx.exists():
+    x=pbx.read_text(); x=re.sub(r'IPHONEOS_DEPLOYMENT_TARGET = [\d.]+;', 'IPHONEOS_DEPLOYMENT_TARGET = 15.5;', x); pbx.write_text(x)
 podfile=root/'ios/Podfile'
 if podfile.exists():
     s=podfile.read_text()
-    s=s.replace("# platform :ios, '13.0'","platform :ios, '15.0'")
-    s=s.replace("platform :ios, '13.0'","platform :ios, '15.0'")
+    s=re.sub(r"(?m)^\s*#?\s*platform\s+:ios,\s*'[\d.]+'", "platform :ios, '15.5'", s, count=1)
+    if not re.search(r"(?m)^platform\s+:ios,", s):
+        s="platform :ios, '15.5'\n"+s
     if 'FBSDKCoreKit' not in s:
         if "target 'Runner' do" not in s:
             raise SystemExit("Podfile Runner target missing: cannot add FBSDKCoreKit")

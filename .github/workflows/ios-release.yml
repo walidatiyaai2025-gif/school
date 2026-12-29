@@ -51,7 +51,7 @@ jobs:
           python3 tool/patch_platforms.py
           dart run flutter_launcher_icons -f tool/flutter_launcher_icons_ios.yaml
           flutter build ios --release --config-only --no-codesign --no-pub \
-            --build-name=1.1.26 --build-number=36 \
+            --build-name=1.1.27 --build-number=37 \
             --dart-define=SCHOOLPDF_API_BASE=https://sclpdf.50sols.com/api \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
             --dart-define=SCHOOLPDF_TEST_ADS=false \
@@ -63,8 +63,8 @@ jobs:
           from pathlib import Path
           import plistlib,re
           pod=Path('ios/Podfile'); s=pod.read_text()
-          s=re.sub(r"(?m)^\s*#?\s*platform\s+:ios,\s*'[\d.]+'", "platform :ios, '15.0'", s, count=1)
-          if not re.search(r"(?m)^platform\s+:ios,",s): s="platform :ios, '15.0'\n"+s
+          s=re.sub(r"(?m)^\s*#?\s*platform\s+:ios,\s*'[\d.]+'", "platform :ios, '15.5'", s, count=1)
+          if not re.search(r"(?m)^platform\s+:ios,",s): s="platform :ios, '15.5'\n"+s
           pod.write_text(s)
           info=Path('ios/Runner/Info.plist'); data=plistlib.loads(info.read_bytes())
           delegate=Path('ios/Runner/AppDelegate.swift').read_text()
@@ -88,7 +88,7 @@ jobs:
             b['CODE_SIGN_IDENTITY']='Apple Distribution'
             b['PROVISIONING_PROFILE_SPECIFIER']=ARGV[1]
             b['CODE_SIGN_ENTITLEMENTS']='Runner/Runner.entitlements'
-            b['MARKETING_VERSION']='1.1.26'
+            b['MARKETING_VERSION']='1.1.27'
             b['CURRENT_PROJECT_VERSION']='34'
           end
           p.save
@@ -118,4 +118,4 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/SchoolPDF.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/Export" \
             -allowProvisioningUpdates "${AUTH[@]}"
-          echo "UPLOADED School PDF 1.1.26 build 36 to App Store Connect (not submitted for review)"
+          echo "UPLOADED School PDF 1.1.27 build 37 to App Store Connect (not submitted for review)"

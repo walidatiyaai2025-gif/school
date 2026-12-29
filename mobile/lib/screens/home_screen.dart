@@ -8,12 +8,12 @@ import '../data/models.dart';
 import '../services/pdf_service.dart';
 import '../services/notifications_service.dart';
 import '../services/sharing_service.dart';
-import '../services/ads_service.dart';
 import '../widgets/brand_widgets.dart';
 import '../widgets/clean_3d_dialog.dart';
 import '../widgets/motion_fx.dart';
 import '../widgets/app_news_ticker.dart';
 import 'review_screen.dart';
+import 'pdf_tools_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key,required this.store,required this.scanner,
@@ -193,17 +193,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final selected=subjects.contains(selectedSubject);
     return LoadingPopup(active:widget.newsActive&&picking,child:LayoutBuilder(builder:(context,bounds){
       final compact=bounds.maxHeight<650;
-      final textScale=MediaQuery.textScalerOf(context).scale(14)/14;
-      final needsAccessibilityScroll=bounds.maxHeight<720||textScale>1.2;
       final inset=compact?10.0:16.0;
       final ready=selected&&!picking;
       final top=<Widget>[
-            SchoolBanner(key:const Key('home-top-banner'),store:widget.store),
             Container(
               key:const Key('home-premium-hero'),
               clipBehavior:Clip.antiAlias,
               decoration:const BoxDecoration(
-                borderRadius:BorderRadius.vertical(bottom:Radius.circular(30)),
+                borderRadius:BorderRadius.all(Radius.circular(30)),
                 gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
                   colors:[Color(0xFF102443),Color(0xFF174B91),Color(0xFF226CC5)])),
               child:Stack(children:[
@@ -306,6 +303,27 @@ class _HomeScreenState extends State<HomeScreen> {
                   ])),
               ]),
             ),
+
+            Padding(padding:EdgeInsets.fromLTRB(inset,12,inset,0),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              FilledButton.icon(key:const Key('home-scan-pdf'),onPressed:ready?()=>_pick(true):null,
+                style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(72),backgroundColor:const Color(0xFF0758B8),
+                  shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24))),
+                icon:const Icon(Icons.document_scanner_rounded,size:34),
+                label:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Text(s.t('مسح إلى PDF','Scan to PDF'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),
+                  Text(s.t('جودة عالية • تحسين تلقائي','High quality • Auto enhance'),style:const TextStyle(fontSize:12)),
+                ])),
+              const SizedBox(height:12),
+              Row(children:[
+                Expanded(child:_ToolCard(icon:Icons.upload_file_rounded,color:const Color(0xFF2F80ED),label:s.t('استيراد PDF','Import PDF'),sub:s.t('من الملفات','From files'),onTap:()=>widget.onOpenLearning?.call(1))),
+                const SizedBox(width:8),
+                Expanded(child:_ToolCard(icon:Icons.merge_type_rounded,color:const Color(0xFF7C5CFC),label:s.t('دمج','Merge'),sub:s.t('دمج ملفات PDF','Combine PDFs'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>PdfToolsScreen(store:widget.store,mode:PdfToolMode.merge))))),
+                const SizedBox(width:8),
+                Expanded(child:_ToolCard(icon:Icons.text_fields_rounded,color:const Color(0xFFFF8A00),label:'OCR',sub:s.t('استخراج النص','Extract text'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>PdfToolsScreen(store:widget.store,mode:PdfToolMode.ocr))))),
+                const SizedBox(width:8),
+                Expanded(child:_ToolCard(icon:Icons.assignment_turned_in_rounded,color:const Color(0xFF20A464),label:s.t('تدريب','Practice'),sub:s.t('تمارين','Exercises'),onTap:()=>widget.onOpenLearning?.call(3))),
+              ]),
+            ])),
             if(widget.newsActive&&widget.onNewsDestination!=null)
               Padding(padding:EdgeInsets.symmetric(horizontal:inset,vertical:2),
                 child:AppNewsTicker(locale:S.activeLanguageCode,onDestination:widget.onNewsDestination!)),
@@ -313,6 +331,19 @@ class _HomeScreenState extends State<HomeScreen> {
       Widget recent({required bool showFile})=>Padding(
         padding:EdgeInsets.fromLTRB(inset,2,inset,0),
         child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+
+          InkWell(key:const Key('home-english-practice'),onTap:()=>widget.onOpenLearning?.call(3),borderRadius:BorderRadius.circular(22),
+            child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),
+              gradient:const LinearGradient(colors:[Color(0xFFEAF3FF),Color(0xFFF0E9FF)])),
+              child:Row(children:[const Icon(Icons.menu_book_rounded,size:48,color:Brand.blue),const SizedBox(width:12),
+                Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Text(s.t('IG الصف 6-7','IG Grade 6-7'),style:const TextStyle(color:Brand.blue,fontWeight:FontWeight.w800)),
+                  Text(s.t('تدريب الإنجليزية','English Practice'),style:const TextStyle(color:Brand.navy,fontSize:20,fontWeight:FontWeight.w900)),
+                  Text(s.t('قواعد • كلمات • قراءة','Grammar • Vocabulary • Reading'),style:const TextStyle(color:Brand.muted)),
+                ])),
+                const CircleAvatar(backgroundColor:Brand.blue,child:Text('IG',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900))),
+              ]))),
+          const SizedBox(height:12),
           Row(key:const Key('home-recent-heading'),children:[
             Expanded(child:Text(s.t('آخر الملفات','Recent files'),maxLines:1,overflow:TextOverflow.ellipsis,
               style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w800,fontSize:14))),
@@ -334,6 +365,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text(latest?.filename??s.noFiles,maxLines:1,overflow:TextOverflow.ellipsis,
                   style:const TextStyle(color:Brand.navy,fontSize:12,fontWeight:FontWeight.w700)),
+                if(latest==null)Text(s.t('ملفاتك الممسوحة ستظهر هنا','Your scanned PDFs will appear here'),style:const TextStyle(color:Brand.muted,fontSize:10)),
                 if(latest!=null)Text('${latest.pageCount} ${s.pages} • ${s.subjectName(latest.subject)}',
                   maxLines:1,overflow:TextOverflow.ellipsis,
                   style:const TextStyle(color:Brand.muted,fontSize:10)),
@@ -352,17 +384,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // only the remaining measured viewport to recent files. Never spread
       // these sections apart or force the file row past the footer.
       return SizedBox(key:const Key('home-fit-canvas'),width:bounds.maxWidth,height:bounds.maxHeight,
-        child:needsAccessibilityScroll?
-          SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,
-            children:[...top,recent(showFile:true)])):
-          Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            ...top,
-            Expanded(child:LayoutBuilder(builder:(context,remaining){
-              if(remaining.maxHeight<36)return const SizedBox.shrink();
-              return Align(alignment:Alignment.topCenter,child:recent(
-                showFile:remaining.maxHeight>=88));
-            })),
-          ]));
+        child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[...top,recent(showFile:true),const SizedBox(height:16)])));
 
     }));
   }
@@ -429,4 +451,16 @@ class _HomeOrbit extends StatelessWidget {
 /// Sentinel item, never persisted as a subject name.
 class _AddSubjectOption {
   const _AddSubjectOption();
+}
+
+class _ToolCard extends StatelessWidget {
+  const _ToolCard({required this.icon,required this.color,required this.label,required this.sub,required this.onTap});
+  final IconData icon; final Color color; final String label; final String sub; final VoidCallback onTap;
+  @override Widget build(BuildContext context)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(18),
+    child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(18),child:Container(padding:const EdgeInsets.symmetric(vertical:14,horizontal:4),
+      decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE3EAF4))),
+      child:Column(children:[Container(width:46,height:46,decoration:BoxDecoration(color:color.withValues(alpha:.14),borderRadius:BorderRadius.circular(14)),
+        child:Icon(icon,color:color,size:27)),const SizedBox(height:7),
+        Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w900,fontSize:12)),
+        Text(sub,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Brand.muted,fontSize:9))]))));
 }
