@@ -10,3 +10,7 @@
 -keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }
 # WorkManager creates input mergers by reflection as well.
 -keep class * extends androidx.work.InputMerger { <init>(); }
+-dontwarn com.google.mlkit.vision.text.chinese.**
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+-dontwarn com.google.mlkit.vision.text.japanese.**
+-dontwarn com.google.mlkit.vision.text.korean.**
