@@ -4,7 +4,6 @@ import '../core/strings.dart';
 import '../data/models.dart';
 import '../data/app_store.dart';
 import '../services/sharing_service.dart';
-import '../services/ads_service.dart';
 import '../widgets/brand_widgets.dart';
 import '../widgets/pdf_location_card.dart';
 import '../widgets/language_toggle.dart';
@@ -39,7 +38,6 @@ class ReadyScreen extends StatelessWidget {
                 (record.bytes/1048576).toStringAsFixed(2)} MB',
                 style:const TextStyle(color:Brand.muted,fontSize:12))]))])),
         const SizedBox(height:12),PdfLocationCard(store:store,record:record),
-        const SizedBox(height:16),SchoolBanner(key:const Key('after-save-banner'),store:store),
         const SizedBox(height:16),
         FilledButton.icon(onPressed:()=>safe(()=>share.share(record,context)),
           icon:const Icon(Icons.share_rounded),label:Text(s.share)),

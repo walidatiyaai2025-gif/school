@@ -9,7 +9,6 @@ import '../services/homework_worksheet_pdf.dart';
 import '../core/practice_copy.dart';
 import '../services/public_practice_api.dart';
 import '../data/app_store.dart';
-import '../services/ads_service.dart';
 import '../services/practice_curriculum_filters.dart';
 import '../services/practice_draft_store.dart';
 import 'homework_screen.dart' show isCompleteHomeworkAnswer;
@@ -729,7 +728,6 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
       onTap:busy?null:()=>answerAndAdvance(id,()=>answers[id]=i))))),
    ],
 
-   if(widget.store!=null&&index>0&&index%3==0)...[const SizedBox(height:10),SchoolBanner(key:const Key('practice-between-questions-banner'),store:widget.store!)],
   ];
  }
  void move(String id,int length,int from,int to){editDraft((){final a=answers[id] is List?List<dynamic>.from(answers[id] as List):List.generate(length,(i)=>i);final v=a.removeAt(from);a.insert(to,v);answers[id]=a;});}

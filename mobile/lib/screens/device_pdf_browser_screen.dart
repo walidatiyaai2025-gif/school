@@ -8,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/strings.dart';
 import '../services/device_pdf_browser.dart';
 import '../data/app_store.dart';
-import '../services/ads_service.dart';
 import 'incoming_document_screen.dart';
 
 /// Private PDF library. Uses SAF persisted folder grants rather than broad
@@ -159,7 +158,6 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
   Widget build(BuildContext context) {
     if (Platform.isIOS) {
       return SafeArea(child: Column(children: [
-        if (widget.store != null) SchoolBanner(key:const Key('pdf-tab-top-banner'),store:widget.store!),
         Expanded(child: Center(child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -187,7 +185,6 @@ class _DevicePdfBrowserScreenState extends State<DevicePdfBrowserScreen> {
     final viewing = _path.isNotEmpty;
     final entries = viewing ? _items : _roots;
     return LoadingPopup(active:widget.active&&_busy,child:SafeArea(child: Column(children: [
-      if (widget.store != null) SchoolBanner(key:const Key('pdf-tab-top-banner'),store:widget.store!),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 5),
         child: Row(children: [

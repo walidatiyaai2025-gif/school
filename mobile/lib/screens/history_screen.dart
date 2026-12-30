@@ -7,7 +7,6 @@ import '../widgets/resumable_pdf_reader.dart';
 import '../core/brand.dart';
 import '../core/strings.dart';
 import '../data/app_store.dart';
-import '../services/ads_service.dart';
 import '../data/models.dart';
 import '../services/sharing_service.dart';
 import '../widgets/brand_widgets.dart';
@@ -34,7 +33,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
           const SizedBox(width:9),Text(s.files,style:const TextStyle(fontSize:27,
             fontWeight:FontWeight.w900,color:Brand.navy)),const Spacer(),
           Text('${widget.store.records.length}',style:const TextStyle(color:Brand.muted))]),
-        const SizedBox(height:12),SchoolBanner(key:const Key('file-list-top-banner'),store:widget.store),
         const SizedBox(height:12),PdfLocationCard(store:widget.store),
         const SizedBox(height:20),TextField(onChanged:(x)=>setState(()=>search=x),
           decoration:InputDecoration(prefixIcon:const Icon(Icons.search_rounded),
@@ -54,8 +52,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
         else for(int i=0;i<files.length;i++)...[
           Padding(padding:const EdgeInsets.only(bottom:10),
             child:_FileCard(store:widget.store,record:files[i])),
-          if((i+1)%5==0&&i+1<files.length)Padding(padding:const EdgeInsets.only(bottom:10),
-            child:SchoolBanner(key:Key('file-list-infeed-banner-$i'),store:widget.store)),
         ],
       ]);
     });

@@ -10,7 +10,6 @@ import 'package:open_filex/open_filex.dart';
 import '../core/strings.dart';
 import '../services/pdf_reading_session.dart';
 import '../data/app_store.dart';
-import '../services/ads_service.dart';
 
 /// Consistent one-based page numbering across the reader, dialog and storage.
 class PdfPageTarget {
@@ -266,7 +265,6 @@ class _ResumablePdfReaderState extends State<ResumablePdfReader>
       return const LoadingPopup(active:true,child:SizedBox.expand());
     }
     return LoadingPopup(active:!_viewerReady,child:Column(children: [
-      if (widget.store != null) SchoolBanner(key:const Key('pdf-viewer-top-banner'),store:widget.store!),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
