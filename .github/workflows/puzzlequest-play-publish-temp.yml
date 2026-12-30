@@ -50,7 +50,7 @@ jobs:
                   with urllib.request.urlopen(req,timeout=900) as r:
                       return json.loads(r.read() or b'{}')
               except urllib.error.HTTPError as e:
-                  print('Play API',method,e.code,e.read().decode()[:2000]); raise SystemExit(1)
+                  msg=e.read().decode()[:1500].replace(chr(10),' '); print('::error::Play API '+method+' '+str(e.code)+' '+msg); raise SystemExit(1)
           edit=api('POST',base+'/edits',{})['id']
           ep=base+'/edits/'+edit
           committed=False
