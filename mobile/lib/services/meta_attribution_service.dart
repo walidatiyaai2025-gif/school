@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 import '../data/models.dart';
 
 /// Optional attribution, independent of anonymous analytics.
-/// Never call the SDK before 16+ confirmation or without explicit consent.
+/// Never call the SDK before 16+ confirmation. On iOS the ATT prompt is
+/// the consent gate; Android keeps the explicit in-app opt-in.
 class MetaAttributionService {
   static const enabled = bool.fromEnvironment(
     'SCHOOLPDF_META_APP_EVENTS_ENABLED', defaultValue: false);
@@ -18,7 +19,7 @@ class MetaAttributionService {
   static bool eligible(StudentSettings settings) =>
       settings.age16Confirmed && settings.ready &&
       (settings.ageGroup == 'adult' || settings.ageGroup == 'confirmed16') &&
-      settings.metaAdsConsent;
+      (defaultTargetPlatform == TargetPlatform.iOS || settings.metaAdsConsent);
 
   static Future<void> sync(StudentSettings settings) async {
     if (!available || !eligible(settings) || _sending || _activated) return;

@@ -52,7 +52,8 @@ if "pod 'FBSDKCoreKit', '19.0.0'" not in pod:
 swift = delegate.read_text()
 for needle in ('import FBSDKCoreKit', 'com.fiftysols.schoolpdf/meta_attribution',
                'ApplicationDelegate.shared.initializeSDK()',
-               'AppEvents.shared.activateApp()'):
+               'AppEvents.shared.activateApp()', 'ATTrackingManager.requestTrackingAuthorization',
+               'Settings.shared.isAdvertiserTrackingEnabled = authorized'):
     if needle not in swift:
         errors.append(f'AppDelegate missing {needle}')
 

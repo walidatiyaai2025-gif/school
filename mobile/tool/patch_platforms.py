@@ -776,6 +776,7 @@ if app_delegate.exists():
 import UIKit
 import UniformTypeIdentifiers
 import FBSDKCoreKit
+import AppTrackingTransparency
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -830,18 +831,36 @@ import FBSDKCoreKit
         result(false)
         return
       }
-      // Reached only after 16+ confirmation and explicit Meta opt-in in Dart.
-      // ATT is driven by the UMP IDFA message, not requested again here.
-      if self?.metaInitialized != true {
-        ApplicationDelegate.shared.initializeSDK()
-        self?.metaInitialized = true
+      // Reached only after 16+ confirmation in Dart. Request ATT here so
+      // Meta receives the real tracking status for SKAdNetwork/AEM install
+      // measurement; IDFA collection stays off unless ATT is authorized.
+      let configure = { (status: ATTrackingManager.AuthorizationStatus) in
+        if self?.metaInitialized != true {
+          ApplicationDelegate.shared.initializeSDK()
+          self?.metaInitialized = true
+        }
+        let authorized = status == .authorized
+        Settings.shared.isAdvertiserTrackingEnabled = authorized
+        Settings.shared.isAdvertiserIDCollectionEnabled = authorized
+        Settings.shared.isAutoLogAppEventsEnabled = true
+        Settings.shared.isMetaDataCollectionEnabled = false
+        Settings.shared.isAutoLogProductImprovementEnabled = false
+        AppEvents.shared.activateApp()
+        result(true)
       }
-      Settings.shared.isAutoLogAppEventsEnabled = false
-      Settings.shared.isAdvertiserIDCollectionEnabled = false
-      Settings.shared.isMetaDataCollectionEnabled = false
-      Settings.shared.isAutoLogProductImprovementEnabled = false
-      AppEvents.shared.activateApp()
-      result(true)
+      if #available(iOS 14, *) {
+        if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            ATTrackingManager.requestTrackingAuthorization { status in
+              DispatchQueue.main.async { configure(status) }
+            }
+          }
+        } else {
+          configure(ATTrackingManager.trackingAuthorizationStatus)
+        }
+      } else {
+        configure(.authorized)
+      }
     }
     pdfBrowserChannel = FlutterMethodChannel(
       name: "com.fiftysols.schoolpdf/pdf_browser",
