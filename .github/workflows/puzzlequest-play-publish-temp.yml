@@ -1,0 +1,76 @@
+name: PuzzleQuest Play Publish (temp)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download PuzzleQuest AAB artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/walidatiyaai2025-gif/puzzlequest/actions/runs/52800840167/artifacts" -o artifacts.json
+          cat artifacts.json | head -c 2000; echo
+          AID=$(python3 -c "import json;d=json.load(open('artifacts.json'));print([a['id'] for a in d['artifacts'] if 'AAB' in a['name']][0])")
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/walidatiyaai2025-gif/puzzlequest/actions/artifacts/$AID/zip" -o aab.zip
+          unzip -o aab.zip
+          find . -name '*.aab' -exec ls -lh {} \;
+          AAB=$(find . -name '*.aab' | head -1)
+          echo "AAB=$AAB" >> "$GITHUB_ENV"
+          sha256sum "$AAB"
+      - name: Authenticate to Google Cloud without keys
+        id: play_auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/144778586634/locations/global/workloadIdentityPools/school-pdf-github/providers/github
+          service_account: school-pdf-play-publisher@school-pdf-play-publishing.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Upload and publish PuzzleQuest production
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.play_auth.outputs.access_token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          from pathlib import Path
+          pkg='com.puzzlequest50sols.com'
+          base=f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{pkg}'
+          upload=f'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{pkg}'
+          def api(method,url,body=None,ct='application/json'):
+              data=json.dumps(body).encode() if isinstance(body,dict) else body
+              req=urllib.request.Request(url,data=data,method=method,headers={'Authorization':'Bearer '+os.environ['PLAY_ACCESS_TOKEN'],'Content-Type':ct})
+              try:
+                  with urllib.request.urlopen(req,timeout=900) as r:
+                      return json.loads(r.read() or b'{}')
+              except urllib.error.HTTPError as e:
+                  msg=e.read().decode()[:1500].replace(chr(10),' '); print('::error::Play API '+method+' '+str(e.code)+' '+msg); raise SystemExit(1)
+          edit=api('POST',base+'/edits',{})['id']
+          ep=base+'/edits/'+edit
+          committed=False
+          try:
+              bundle=api('POST',upload+'/edits/'+edit+'/bundles?uploadType=media',Path(os.environ['AAB']).read_bytes(),'application/octet-stream')
+              print('bundle',bundle)
+              assert int(bundle['versionCode'])==38
+              api('PUT',ep+'/tracks/production',{'track':'production','releases':[{'name':'1.2.28','versionCodes':['38'],'status':'completed','releaseNotes':[{'language':'en-US','text':'Bug fixes: stage completion and rewarded ads.'},{'language':'ar','text':'إصلاحات: إكمال المراحل وإعلانات المكافآت.'}]}]})
+              api('POST',ep+':validate',{})
+              api('POST',ep+':commit',{})
+              committed=True
+              print('COMMITTED production 38')
+          finally:
+              if not committed:
+                  try: api('DELETE',ep)
+                  except SystemExit: pass
+          v=api('POST',base+'/edits',{})['id']
+          try:
+              track=api('GET',base+'/edits/'+v+'/tracks/production')
+              print('track',json.dumps(track)[:2000])
+          finally:
+              api('DELETE',base+'/edits/'+v)
+          PY
