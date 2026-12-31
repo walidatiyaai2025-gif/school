@@ -10,7 +10,7 @@ void main() {
     ));
 
     expect(find.text('Ad Flow QA'), findsOneWidget);
-    expect(find.textContaining('Simulation only'), findsOneWidget);
+    expect(find.textContaining('QA simulation only'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.byKey(const Key('qa-run-all')),
