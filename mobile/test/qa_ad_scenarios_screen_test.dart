@@ -10,6 +10,11 @@ void main() {
     ));
 
     expect(find.text('Ad Flow QA'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('qa-run-all')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byKey(const Key('qa-run-all')), findsOneWidget);
     expect(find.byKey(const Key('qa-run-random')), findsOneWidget);
     expect(find.byKey(const Key('qa-stop')), findsOneWidget);
