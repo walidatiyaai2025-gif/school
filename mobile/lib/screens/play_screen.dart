@@ -11,6 +11,9 @@ import 'tic_tac_toe_screen.dart';
 import 'math_match_screen.dart';
 import 'word_hunt_screen.dart';
 import 'sudoku_screen.dart';
+import 'qa_ad_scenarios_screen.dart';
+
+const _qaMode = bool.fromEnvironment('SCHOOLPDF_QA_MODE', defaultValue: false);
 
 /// Four glossy games in a compact two-column grid, with one unified cabinet.
 class PlayScreen extends StatelessWidget {
@@ -109,6 +112,25 @@ class PlayScreen extends StatelessWidget {
             GameAchievementsPanel(
               store: store, english: store.settings.english,
               compact: true),
+            if (_qaMode) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  key: const Key('open-qa-ad-scenarios'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => QaAdScenariosScreen(
+                        english: store.settings.english),
+                    ),
+                  ),
+                  icon: const Icon(Icons.science_outlined),
+                  label: Text(S(store.settings.english).t(
+                    'اختبارات الإعلانات (QA)',
+                    'Ad flow QA')),
+                ),
+              ),
+            ],
             const SizedBox(height: 15),
             Expanded(child: LayoutBuilder(
               builder: (context, space) {
