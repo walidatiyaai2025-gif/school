@@ -37,7 +37,6 @@ class _QaAdScenariosScreenState extends State<QaAdScenariosScreen> {
   int _afterCloseWait = 2;
   int _batchCount = 4;
   int _remaining = 0;
-  int _runIndex = 0;
   String _phase = 'Ready';
   String? _visibleX;
 
@@ -75,7 +74,6 @@ class _QaAdScenariosScreenState extends State<QaAdScenariosScreen> {
     if (!mounted || !_running) return;
 
     setState(() {
-      _runIndex = index;
       _remaining = 0;
       _visibleX = null;
       _phase = _t('ضغط Watch تجريبي', 'Tapping mock Watch');
@@ -162,7 +160,6 @@ class _QaAdScenariosScreenState extends State<QaAdScenariosScreen> {
       _running = true;
       _logs.clear();
       _phase = _t('بدأ اختبار QA', 'QA run started');
-      _runIndex = 0;
     });
     _record(_t('محاكاة فقط — لا توجد إعلانات حقيقية',
         'Simulation only — no live ads'));
