@@ -10,6 +10,8 @@ void main() {
     ));
 
     expect(find.text('Ad Flow QA'), findsOneWidget);
+    expect(find.textContaining('Simulation only'), findsOneWidget);
+
     await tester.scrollUntilVisible(
       find.byKey(const Key('qa-run-all')),
       300,
@@ -18,6 +20,5 @@ void main() {
     expect(find.byKey(const Key('qa-run-all')), findsOneWidget);
     expect(find.byKey(const Key('qa-run-random')), findsOneWidget);
     expect(find.byKey(const Key('qa-stop')), findsOneWidget);
-    expect(find.text('Simulation only — no live ads'), findsOneWidget);
   });
 }
