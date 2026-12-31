@@ -1,0 +1,108 @@
+name: School PDF QA APK - ad flow simulator
+
+on:
+  push:
+    branches:
+      - qa/schoolpdf-ad-scenarios
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/schoolpdf-qa-apk.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/schoolpdf-qa-apk.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schoolpdf-qa-ad-flow
+  cancel-in-progress: true
+
+jobs:
+  build-qa-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact QA source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+
+      - name: Scaffold Android project and install dependencies
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          flutter create --project-name school_pdf --platforms android --org com.fiftysols .
+          python3 tool/patch_platforms.py
+          if [ -f test/widget_test.dart ] && grep -q 'MyApp' test/widget_test.dart; then
+            rm test/widget_test.dart
+          fi
+          flutter pub get
+          dart run flutter_launcher_icons -f tool/flutter_launcher_icons_android.yaml
+
+      - name: Analyze and test QA source
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Build debug QA APK with live ads disabled
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          flutter build apk --debug --no-pub \
+            --build-name=1.1.29 \
+            --build-number=39 \
+            --dart-define=SCHOOLPDF_QA_MODE=true \
+            --dart-define=SCHOOLPDF_PRODUCTION_ADS=false \
+            --dart-define=SCHOOLPDF_TEST_ADS=false \
+            --dart-define=SCHOOLPDF_TEST_GAME_REWARDED=false \
+            --dart-define=SCHOOLPDF_TEST_GAME_INTERSTITIALS=false
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-debug.apk \
+            dist/SchoolPDF-v1.1.29-QA-AdFlow-debug.apk
+          sha256sum dist/SchoolPDF-v1.1.29-QA-AdFlow-debug.apk \
+            > dist/SchoolPDF-v1.1.29-QA-AdFlow-debug.apk.sha256
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          Path('dist/BUILD_INFO.json').write_text(json.dumps({
+              'source_commit': os.environ['GITHUB_SHA'],
+              'application_id': 'com.fiftysols.schoolpdf',
+              'version_name': '1.1.29',
+              'version_code': 39,
+              'build_type': 'DEBUG_QA_ONLY',
+              'qa_mode': True,
+              'live_ads': False,
+              'external_app_automation': False,
+              'simulated_cases': [
+                  'success_x_right',
+                  'success_x_left',
+                  'watch_failed',
+                  'close_missing',
+              ],
+          }, indent=2) + '\\n')
+          PY
+
+      - name: Upload QA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SchoolPDF-v1.1.29-QA-AdFlow
+          path: mobile/dist/
+          if-no-files-found: error
+          retention-days: 14
