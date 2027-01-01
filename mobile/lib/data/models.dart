@@ -77,6 +77,8 @@ class StudentSettings {
   String pdfQuality = 'balanced';
   bool notifyReady = true;
   bool notifyReminders = false;
+  bool factNotifications = false;
+  String factNotificationTime = '09:00';
   bool notifyUpdates = true;
   // Separate, affirmative opt-in to server-delivered service announcements.
   // Existing profiles never inherit consent from a previous OS permission.
@@ -95,6 +97,7 @@ class StudentSettings {
     'english':english,'autoExportToDownloads':autoExportToDownloads,
     'pdfHeader':pdfHeader,
     'pdfQuality':pdfQuality,'notifyReady':notifyReady,
+    'factNotifications':factNotifications,'factNotificationTime':factNotificationTime,
     'notifyReminders':notifyReminders,'notifyUpdates':notifyUpdates,
     'reminderTime':reminderTime,'introDone':introDone,'analyticsConsent':analyticsConsent,
     'serviceUpdatesConsent':serviceUpdatesConsent,
@@ -117,6 +120,11 @@ class StudentSettings {
     x.pdfHeader = (j['pdfHeader'] as bool?)??false;
     x.pdfQuality = (j['pdfQuality'] as String?)??'balanced';
     x.notifyReady = (j['notifyReady'] as bool?)??true;
+    x.factNotifications = j['factNotifications'] == true;
+    final factTime = j['factNotificationTime'];
+    if (factTime is String && RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$').hasMatch(factTime)) {
+      x.factNotificationTime = factTime;
+    }
     x.notifyReminders = (j['notifyReminders'] as bool?)??false;
     x.notifyUpdates = (j['notifyUpdates'] as bool?)??true;
     x.serviceUpdatesConsent = (j['serviceUpdatesConsent'] as bool?)??false;
