@@ -13,7 +13,13 @@
    @if($item)
     <bdi class="pill">{{ $item->publish_date }}</bdi>
     @if(!$item->enabled)<span class="muted" data-v4-ar="مسودة" data-v4-en="Draft">مسودة</span>@endif
-    @if($item->push_dispatched_at ?? null)<span class="muted" data-v4-ar="أُرسل الإشعار" data-v4-en="Push sent">أُرسل الإشعار</span>@elseif($item->enabled)<span class="muted" data-v4-ar="الإشعار مجدول" data-v4-en="Push scheduled">الإشعار مجدول</span>@endif
+    @if($send = $sends->get($item->id))
+     <a class="pill" href="{{ route('admin.notifications.show', $send->id) }}"
+        data-v4-ar="نجح {{ $send->sent_count }} / فشل {{ $send->failed_count }}"
+        data-v4-en="Sent {{ $send->sent_count }} / Failed {{ $send->failed_count }}">نجح {{ $send->sent_count }} / فشل {{ $send->failed_count }}</a>
+    @else
+     <span class="muted" data-v4-ar="لم يُرسل بعد" data-v4-en="Not sent yet">لم يُرسل بعد</span>
+    @endif
     <span data-v4-ar="{{ $text['ar']['question'] }}" data-v4-en="{{ $text['en']['question'] }}">{{ $text['ar']['question'] }}</span>
    @else
     <span data-v4-ar="إضافة معلومة" data-v4-en="Add a fact">إضافة معلومة</span>

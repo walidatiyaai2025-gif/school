@@ -25,6 +25,11 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
   Route::get('/',[DashboardController::class,'index'])->name('dashboard');
   Route::get('app-news',[\App\Http\Controllers\Admin\AppNewsController::class,'index'])->name('app-news.index');
   Route::get('daily-facts',[DailyFactController::class,'index'])->name('daily-facts.index');
+  Route::get('notifications',[\App\Http\Controllers\Admin\NotificationLogController::class,'index'])->name('notifications.index');
+  Route::get('notifications/{send}',[\App\Http\Controllers\Admin\NotificationLogController::class,'show'])->whereNumber('send')->name('notifications.show');
+  Route::post('notifications/test-devices',[\App\Http\Controllers\Admin\TestDeviceController::class,'update'])->middleware('throttle:20,1,notification-test-devices')->name('notifications.test-devices');
+  Route::post('notifications/test-send',[\App\Http\Controllers\Admin\TestSendController::class,'send'])->middleware('throttle:5,1,notification-test-send')->name('notifications.test-send');
+  Route::post('notifications/{send}/retry',[\App\Http\Controllers\Admin\RetryNotificationController::class,'__invoke'])->whereNumber('send')->middleware('throttle:10,1,notification-retry')->name('notifications.retry');
   Route::post('daily-facts/settings',[DailyFactController::class,'settings'])->name('daily-facts.settings');
   Route::post('daily-facts',[DailyFactController::class,'save'])->name('daily-facts.create');
   Route::post('daily-facts/{fact}',[DailyFactController::class,'save'])->whereNumber('fact')->name('daily-facts.update');

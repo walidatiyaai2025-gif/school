@@ -2,6 +2,8 @@
 namespace App\Services;
 
 use App\Models\FirebaseCredential;
+use App\Support\FcmSendException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -79,25 +81,30 @@ class FcmSender
         return $token;
     }
 
-    public function send(string $token, string $title, string $body, array $data = []): string
+    public function send(#[\SensitiveParameter] string $token, string $title, string $body, array $data = []): string
     {
-        [$project, $account] = $this->credentials();
-        $accessToken = $this->oauthToken($account);
-        $response = Http::withToken($accessToken)->timeout(20)->post(
-            'https://fcm.googleapis.com/v1/projects/'.rawurlencode($project).'/messages:send',
-            ['message'=>array_filter([
-                'token'=>$token,
-                'notification'=>['title'=>$title,'body'=>$body],
-                'data'=>array_map('strval', $data),
-                'android'=>['notification'=>['channel_id'=>'schoolpdf_updates']],
-                'apns'=>['payload'=>['aps'=>['sound'=>'default']]],
-            ], fn ($value) => $value !== [])]
-        );
-        if (!$response->successful()) {
-            // Never log or return private keys, tokens, or the upload itself.
-            throw new RuntimeException('FCM send HTTP '.$response->status().': '.
-                substr((string) $response->json('error.status'), 0, 100));
+        try {
+            [$project, $account] = $this->credentials();
+            $accessToken = $this->oauthToken($account);
+            $response = Http::withToken($accessToken)->timeout(20)->post(
+                'https://fcm.googleapis.com/v1/projects/'.rawurlencode($project).'/messages:send',
+                ['message'=>array_filter([
+                    'token'=>$token,
+                    'notification'=>['title'=>$title,'body'=>$body],
+                    'data'=>array_map('strval', $data),
+                    'android'=>['notification'=>['channel_id'=>'schoolpdf_updates']],
+                    'apns'=>['payload'=>['aps'=>['sound'=>'default']]],
+                ], fn ($value) => $value !== [])]
+            );
+        } catch (ConnectionException) {
+            throw new FcmSendException(null);
         }
-        return (string) $response->json('name', '');
+
+        $secrets = [$token, $accessToken, $account['private_key'], $account['client_email']];
+        if (!$response->successful()) {
+            throw FcmSendException::fromResponse($response, $secrets);
+        }
+        $name = (string) $response->json('name', '');
+        return str_replace(array_filter($secrets), '[redacted]', $name);
     }
 }

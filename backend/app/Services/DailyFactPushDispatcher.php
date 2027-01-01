@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Http\Controllers\Admin\DailyFactController as AdminFacts;
 use App\Models\DeviceRegistration;
+use App\Support\FcmSendException;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,7 +20,10 @@ use Illuminate\Support\Facades\Log;
  */
 final class DailyFactPushDispatcher
 {
-    public function __construct(private readonly FcmSender $fcm) {}
+    public function __construct(
+        private readonly FcmSender $fcm,
+        private readonly NotificationLogService $log,
+    ) {}
 
     /** Returns the number of pushes handed to FCM in this run. */
     public function dispatchDue(?CarbonImmutable $now = null): int
@@ -51,7 +55,8 @@ final class DailyFactPushDispatcher
         $targets = DeviceRegistration::query()
             ->where('notifications_enabled', true)
             ->where('push_opt_in', true)
-            ->whereNotNull('fcm_token');
+            ->whereNotNull('fcm_token')
+            ->whereNull('push_token_invalid_at');
         // Do not claim the fact when nobody can receive it yet (no opted-in
         // devices, or Firebase not configured): a later trigger the same
         // day can still deliver it instead of silently dropping the push.
@@ -76,8 +81,18 @@ final class DailyFactPushDispatcher
         }
 
         $translations = json_decode((string) $fact->translations, true) ?: [];
+        $firstLocale = (clone $targets)->orderBy('id')->value('locale');
+        [, $preview] = self::notification($translations, (string) $firstLocale);
+        $data = [
+            'type' => 'daily_fact',
+            'fact_id' => (string) $fact->id,
+            // Existing mobile tap handling opens fact:<date>.
+            'document_id' => 'fact:'.$fact->publish_date,
+        ];
+        $sendId = $this->log->open('daily_fact', 'daily_fact:'.$fact->id, 'معلومة كل يوم',
+            $preview, $data, ['daily_fact_id' => $fact->id]);
         $sent = 0;
-        $targets->orderBy('id')->chunkById(100, function ($devices) use ($fact, $translations, &$sent) {
+        $targets->orderBy('id')->chunkById(100, function ($devices) use ($fact, $translations, $data, $sendId, &$sent) {
             foreach ($devices as $device) {
                 $deliveryId = DB::table('daily_fact_push_deliveries')->insertOrIgnore([
                     'daily_fact_id' => $fact->id,
@@ -88,32 +103,32 @@ final class DailyFactPushDispatcher
                 if ($deliveryId === 0) {
                     continue; // Already delivered/attempted for this device.
                 }
-                $locale = $this->locale((string) $device->locale);
-                $question = trim((string) ($translations[$locale]['question']
-                    ?? $translations['en']['question'] ?? ''));
-                if ($question === '') {
-                    $question = trim((string) ($translations['ar']['question'] ?? ''));
-                }
-                $title = $locale === 'ar' ? 'معلومة كل يوم' : 'Daily fact';
+                $this->log->target($sendId, $device->id);
+                $current = null;
                 try {
-                    $message = $this->fcm->send(
-                        (string) $device->fcm_token,
-                        $title,
-                        mb_strlen($question) > 120 ? mb_substr($question, 0, 119).'…' : $question,
-                        [
-                            'type' => 'daily_fact',
-                            'fact_id' => (string) $fact->id,
-                            // Existing mobile tap handling opens fact:<date>.
-                            'document_id' => 'fact:'.$fact->publish_date,
-                        ]
-                    );
+                    // A heartbeat can change consent after the chunk was read.
+                    $current = $device->fresh();
+                    if (!$current?->canReceivePush()) {
+                        $this->log->skipped($sendId, $device->id);
+                        DB::table('daily_fact_push_deliveries')
+                            ->where('daily_fact_id', $fact->id)
+                            ->where('device_registration_id', $device->id)
+                            ->update(['status' => 'failed', 'error_message' => 'Token withdrawn or missing',
+                                'updated_at' => now()]);
+                        continue;
+                    }
+                    [$title, $body] = self::notification($translations, (string) $current->locale);
+                    $message = $this->fcm->send((string) $current->fcm_token, $title, $body, $data);
                     DB::table('daily_fact_push_deliveries')
                         ->where('daily_fact_id', $fact->id)
                         ->where('device_registration_id', $device->id)
                         ->update(['status' => 'sent', 'provider_message_id' => $message,
                             'updated_at' => now()]);
                     $sent++;
+                    $this->log->success($sendId, $device->id, $message);
                 } catch (\Throwable $e) {
+                    $e = FcmSendException::fromThrowable($e);
+                    $this->log->failure($sendId, $device->id, $e, $current ?? $device);
                     // One bad token must not block the rest; the delivery row
                     // keeps the failure visible and prevents duplicate sends.
                     DB::table('daily_fact_push_deliveries')
@@ -128,10 +143,26 @@ final class DailyFactPushDispatcher
                 }
             }
         });
+        $this->log->close($sendId);
         return $sent;
     }
 
-    private function locale(string $locale): string
+    /** Use exactly the same locale fallback and truncation on a manual retry. */
+    public static function notification(array $translations, string $locale): array
+    {
+        $locale = self::locale($locale);
+        $question = trim((string) ($translations[$locale]['question']
+            ?? $translations['en']['question'] ?? ''));
+        if ($question === '') {
+            $question = trim((string) ($translations['ar']['question'] ?? ''));
+        }
+        return [
+            $locale === 'ar' ? 'معلومة كل يوم' : 'Daily fact',
+            mb_strlen($question) > 120 ? mb_substr($question, 0, 119).'…' : $question,
+        ];
+    }
+
+    private static function locale(string $locale): string
     {
         if (in_array($locale, AdminFacts::LOCALES, true)) {
             return $locale;

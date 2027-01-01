@@ -42,7 +42,10 @@ final class DailyFactController
         }
         $items = $query->paginate($size, ['*'], 'page', $page)->appends($request->except('edit','page','date'));
         $settings = DB::table('daily_fact_settings')->find(1);
-        return view('admin.daily-facts', compact('items','settings','coverage'));
+        $sends = DB::table('notification_sends')->where('event_type', 'daily_fact')
+            ->whereIn('daily_fact_id', $items->pluck('id'))
+            ->get(['id', 'daily_fact_id', 'sent_count', 'failed_count'])->keyBy('daily_fact_id');
+        return view('admin.daily-facts', compact('items','settings','coverage','sends'));
     }
 
     public function settings(Request $request)
