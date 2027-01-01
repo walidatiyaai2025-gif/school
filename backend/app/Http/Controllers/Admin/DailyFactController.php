@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Jobs\DispatchDailyFactPush;
 use App\Support\AdminGrid;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,9 +47,32 @@ final class DailyFactController
 
     public function settings(Request $request)
     {
-        $data = $request->validate(['enabled'=>'required|boolean', 'archive_days'=>'required|integer|between:7,90']);
+        $current = DB::table('daily_fact_settings')->find(1);
+        $request->mergeIfMissing([
+            'push_enabled' => $current->push_enabled ?? true,
+            'push_time' => $current->push_time ?? '09:00',
+            'push_timezone' => $current->push_timezone ?? 'Asia/Kuwait',
+        ]);
+        $data = $request->validate([
+            'enabled'=>'required|boolean', 'archive_days'=>'required|integer|between:7,90',
+            'push_enabled'=>'required|boolean',
+            'push_time'=>'required|date_format:H:i',
+            'push_timezone'=>['required','string','max:64',Rule::in(timezone_identifiers_list())],
+        ]);
         DB::table('daily_fact_settings')->where('id', 1)->update($data);
+        // Enabling push (or moving its time earlier) can make today's fact
+        // due right now; the dispatcher is idempotent.
+        $this->dispatchPush();
         return back()->with('ok', 'Fact settings saved.');
+    }
+
+    private function dispatchPush(): void
+    {
+        try {
+            DispatchDailyFactPush::dispatch();
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function save(Request $request, ?int $fact = null)
@@ -79,8 +103,9 @@ final class DailyFactController
         DB::transaction(function () use ($data, $fact) {
             // Serialize writers even when an empty date has no row to lock.
             DB::table('daily_fact_settings')->where('id', 1)->lockForUpdate()->firstOrFail();
+            $existing = $fact !== null ? DB::table('daily_facts')->find($fact) : null;
             if ($fact !== null) {
-                abort_unless(DB::table('daily_facts')->where('id', $fact)->exists(), 404);
+                abort_unless($existing, 404);
             }
             if ($data['enabled'] && DB::table('daily_facts')->where('enabled', true)
                 ->where('publish_date', $data['publish_date'])
@@ -90,9 +115,18 @@ final class DailyFactController
             if ($fact === null) {
                 DB::table('daily_facts')->insert($data + ['created_at'=>now()]);
             } else {
+                // Rescheduling to another date re-arms the push for the new
+                // date; editing content on the same date never re-sends.
+                if ($existing->publish_date !== $data['publish_date']) {
+                    $data['push_dispatched_at'] = null;
+                    DB::table('daily_fact_push_deliveries')->where('daily_fact_id', $fact)->delete();
+                }
                 DB::table('daily_facts')->where('id', $fact)->update($data);
             }
         }, 3);
+        // A fact saved for today (or an enabled fact whose time has come)
+        // pushes immediately; future facts wait for their scheduled time.
+        $this->dispatchPush();
         return back()->with('ok', 'Fact saved.');
     }
 

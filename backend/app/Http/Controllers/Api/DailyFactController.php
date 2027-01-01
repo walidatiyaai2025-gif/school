@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Admin\DailyFactController as AdminFacts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Jobs\DispatchDailyFactPush;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 final class DailyFactController
@@ -38,6 +40,19 @@ final class DailyFactController
                     ->orderByDesc('publish_date')->limit($result['archive_days'])->get()
                     ->map(fn ($row) => $this->localize($row, $locale))->filter()->values();
             }
+        }
+        // Opportunistic scheduler: on hosting where cron may not run, the
+        // first fact fetch after the due time triggers the push. Throttled
+        // and idempotent; runs after the response is sent.
+        if ($result['enabled'] && ($settings->push_enabled ?? false)
+            && Cache::add('daily-fact-push-trigger', 1, 300)) {
+            dispatch(function () {
+                try {
+                    DispatchDailyFactPush::dispatch();
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            })->afterResponse();
         }
         return response()->json($result)->header('Cache-Control', 'private, max-age=300');
     }
