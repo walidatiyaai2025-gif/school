@@ -1,5 +1,6 @@
 import '../widgets/loading_popup.dart';
 import '../services/public_pdf_service.dart';
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,6 +9,7 @@ import '../core/page_order.dart';
 import '../core/strings.dart';
 import '../data/app_store.dart';
 import '../services/pdf_service.dart';
+import '../services/meta_attribution_service.dart';
 import '../services/notifications_service.dart';
 import '../widgets/brand_widgets.dart';
 import '../widgets/language_toggle.dart';
@@ -55,6 +57,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
         pages:pages,subject:widget.subject,settings:widget.store.settings,
         onProgress:(n,total){if(mounted)setState(()=>completed=n);});
       await widget.store.addRecord(doc);
+      unawaited(MetaAttributionService.logEvent('pdf_created',
+          {'fb_content_type': 'pdf', 'fb_num_items': pages.length}));
+      unawaited(MetaAttributionService.logEvent('fb_mobile_content_view',
+          {'fb_content_type': 'pdf_created'}));
       // Opt-in public copy: failure (including no storage support) never
       // invalidates the private PDF or blocks the student from continuing.
       if (widget.store.settings.autoExportToDownloads) {

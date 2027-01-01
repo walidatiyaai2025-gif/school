@@ -8,6 +8,7 @@ import '../widgets/motion_fx.dart';
 import '../services/homework_worksheet_pdf.dart';
 import '../core/practice_copy.dart';
 import '../services/public_practice_api.dart';
+import '../services/meta_attribution_service.dart';
 import '../data/app_store.dart';
 import '../services/practice_curriculum_filters.dart';
 import '../services/practice_draft_store.dart';
@@ -221,6 +222,9 @@ class _PublicPracticeScreenState extends State<PublicPracticeScreen>{
   }
   final result=await grading;
   if(result==null)throw failure??const FormatException('Submission not acknowledged');
+  unawaited(MetaAttributionService.logEvent('practice_completed'));
+  unawaited(MetaAttributionService.logEvent('fb_mobile_content_view',
+      {'fb_content_type': 'practice_completed'}));
   if(mounted)setState((){attempt=result;completedDurationSeconds=durationSeconds;page='result';reviewFilter='all';reviewPosition=0;});
  });
  Future<void> loadFavorites({bool append=false})=>run(()async{

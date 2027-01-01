@@ -47,12 +47,12 @@ if os.environ.get('SCHOOLPDF_RELEASE_BUILD') == '1' and not plist.get('FacebookC
     errors.append('FacebookClientToken missing in release build')
 
 pod = podfile.read_text()
-if "pod 'FBSDKCoreKit', '19.0.0'" not in pod:
-    errors.append('FBSDKCoreKit 19.0.0 pod missing')
+if 'facebook-ios-sdk/v19.1.0/FBSDKCoreKit.podspec' not in pod:
+    errors.append('FBSDKCoreKit 19.1.0 podspec missing')
 swift = delegate.read_text()
 for needle in ('import FBSDKCoreKit', 'com.fiftysols.schoolpdf/meta_attribution',
                'ApplicationDelegate.shared.initializeSDK()',
-               'AppEvents.shared.activateApp()', 'ATTrackingManager.requestTrackingAuthorization',
+               'AppEvents.shared.activateApp()', 'AppEvents.shared.logEvent(', 'ATTrackingManager.requestTrackingAuthorization',
                'Settings.shared.isAdvertiserTrackingEnabled = authorized'):
     if needle not in swift:
         errors.append(f'AppDelegate missing {needle}')

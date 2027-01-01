@@ -208,7 +208,7 @@ if build.exists():
     if 'libmlkit_google_ocr_pipeline.so' not in s:
         s+='\n\nandroid { packaging { jniLibs { excludes += "lib/armeabi-v7a/libmlkit_google_ocr_pipeline.so" } } }\n'
     if 'com.facebook.android:facebook-core:' not in s:
-        s+='\n\ndependencies { implementation("com.facebook.android:facebook-core:19.0.1") }\n'
+        s+='\n\ndependencies { implementation("com.facebook.android:facebook-core:19.1.0") }\n'
     build.write_text(s)
 
 pbx=root/'ios/Runner.xcodeproj/project.pbxproj'
@@ -308,8 +308,10 @@ if podfile.exists():
     if 'FBSDKCoreKit' not in s:
         if "target 'Runner' do" not in s:
             raise SystemExit("Podfile Runner target missing: cannot add FBSDKCoreKit")
-        s=s.replace("target 'Runner' do",
-            "target 'Runner' do\n  pod 'FBSDKCoreKit', '19.0.0'",1)
+        pods="".join(
+            "  pod '%s', :podspec => 'https://raw.githubusercontent.com/meta/facebook-ios-sdk/v19.1.0/%s.podspec'\n" % (n,n)
+            for n in ('FBSDKCoreKit','FBSDKCoreKit_Basics','FBAEMKit'))
+        s=s.replace("target 'Runner' do","target 'Runner' do\n"+pods.rstrip("\n"),1)
     podfile.write_text(s)
 
 print('Native Firebase config, Gradle plugin, Xcode resource and notification channels patched.')
@@ -411,7 +413,31 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
             "com.fiftysols.schoolpdf/meta_attribution").setMethodCallHandler { call, result ->
-            if (call.method != "activate") {
+            if (call.method == "logEvent") {
+                try {
+                    val name = call.argument<String>("name")
+                    if (name.isNullOrBlank() || !FacebookSdk.isInitialized()) {
+                        result.success(false)
+                    } else {
+                        val bundle = android.os.Bundle()
+                        val params = call.argument<Map<String, Any>>("parameters")
+                        params?.forEach { (k, v) ->
+                            when (v) {
+                                is String -> bundle.putString(k, v)
+                                is Int -> bundle.putInt(k, v)
+                                is Long -> bundle.putLong(k, v)
+                                is Double -> bundle.putDouble(k, v)
+                                is Boolean -> bundle.putBoolean(k, v)
+                            }
+                        }
+                        AppEventsLogger.newLogger(applicationContext)
+                            .logEvent(name, bundle)
+                        result.success(true)
+                    }
+                } catch (_: Exception) {
+                    result.success(false)
+                }
+            } else if (call.method != "activate") {
                 result.notImplemented()
             } else if (call.argument<Boolean>("adultConsent") != true ||
                 getString(R.string.schoolpdf_meta_client_token).isBlank()) {
@@ -820,6 +846,23 @@ import AppTrackingTransparency
       name: "com.fiftysols.schoolpdf/meta_attribution",
       binaryMessenger: controller.binaryMessenger)
     metaChannel?.setMethodCallHandler { [weak self] call, result in
+      if call.method == "logEvent" {
+        let args = call.arguments as? [String: Any]
+        guard self?.metaInitialized == true,
+              let name = args?["name"] as? String, !name.isEmpty else {
+          result(false)
+          return
+        }
+        var params: [AppEvents.ParameterName: Any] = [:]
+        if let raw = args?["parameters"] as? [String: Any] {
+          for (key, value) in raw {
+            params[AppEvents.ParameterName(key)] = value
+          }
+        }
+        AppEvents.shared.logEvent(AppEvents.Name(name), parameters: params)
+        result(true)
+        return
+      }
       guard call.method == "activate" else {
         result(FlutterMethodNotImplemented)
         return

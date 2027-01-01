@@ -29,6 +29,7 @@ jobs:
     env:
       SCHOOLPDF_RELEASE_BUILD: '1'
       ADMOB_ANDROID_APP_ID: 'ca-app-pub-3218037275900725~8048418854'
+      SCHOOLPDF_META_CLIENT_TOKEN: ${{ secrets.SCHOOLPDF_META_CLIENT_TOKEN }}
       SCHOOLPDF_UPLOAD_KEYSTORE_B64: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_KEYSTORE_B64 || ''}}
       SCHOOLPDF_UPLOAD_STORE_PASSWORD: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_STORE_PASSWORD || ''}}
       SCHOOLPDF_UPLOAD_KEY_ALIAS: ${{github.ref == 'refs/heads/main' && secrets.SCHOOLPDF_ANDROID_UPLOAD_KEY_ALIAS || ''}}
@@ -71,7 +72,7 @@ jobs:
           cp tool/gradle_repositories_init.gradle "$HOME/.gradle/init.d/schoolpdf-repos.gradle"
           flutter create --project-name school_pdf --platforms android --org com.fiftysols .
           python3 tool/patch_platforms.py
-          echo 'SCHOOLPDF_META_ENABLED=false' >> "$GITHUB_ENV"
+          echo 'SCHOOLPDF_META_ENABLED=true' >> "$GITHUB_ENV"
           # Flutter 3.47 supports Android API 24+; guard Android 7 and ARM32
           # against accidentally raising the minimum while shipping new builds.
           grep -Eq 'minSdk[[:space:]]*=[[:space:]]*24' android/app/build.gradle.kts
@@ -140,7 +141,7 @@ jobs:
             --build-name="$SCHOOLPDF_VERSION" --build-number="$SCHOOLPDF_BUILD_NUMBER" \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
             --dart-define=SCHOOLPDF_TEST_ADS=false \
-            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED=false \
+            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED=true \
             --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-3218037275900725/8379591348
       - name: Audit Families-safe Flutter source and resolved Google SDK
         working-directory: mobile
@@ -221,7 +222,7 @@ jobs:
             --build-name="$SCHOOLPDF_VERSION" --build-number="$SCHOOLPDF_BUILD_NUMBER" \
             --dart-define=SCHOOLPDF_PRODUCTION_ADS=true \
             --dart-define=SCHOOLPDF_TEST_ADS=false \
-            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED=false \
+            --dart-define=SCHOOLPDF_META_APP_EVENTS_ENABLED=true \
             --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-3218037275900725/8379591348
           apk=build/app/outputs/flutter-apk/app-release.apk
           test -s "$apk"

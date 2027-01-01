@@ -34,4 +34,18 @@ class MetaAttributionService {
       _sending = false;
     }
   }
+
+  /// Post-install event for SKAdNetwork/AEM measurement. Only sent after
+  /// [sync] activated the SDK (16+ confirmed; ATT on iOS, explicit opt-in
+  /// on Android). No personal data or file names are attached.
+  static Future<void> logEvent(String name,
+      [Map<String, Object> parameters = const {}]) async {
+    if (!available || !_activated) return;
+    try {
+      await _channel.invokeMethod<bool>(
+          'logEvent', {'name': name, 'parameters': parameters});
+    } catch (error) {
+      debugPrint('Optional Meta event unavailable: ${error.runtimeType}');
+    }
+  }
 }
