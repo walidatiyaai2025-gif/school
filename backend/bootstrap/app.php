@@ -8,6 +8,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['installed'=>\App\Http\Middleware\RequireInstalled::class, 'admin'=>\App\Http\Middleware\AdminOnly::class, 'teacher'=>\App\Http\Middleware\TeacherOnly::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
+            if (request()->is('api/v1/facts') && $response->getStatusCode() >= 400) {
+                $response->headers->set('Cache-Control', 'private, no-store');
+            }
+            return $response;
+        });
         $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, \Illuminate\Http\Request $request) {
             if ($request->expectsJson() || !$request->routeIs('admin.practice.import.preview','admin.practice.import.confirm')) return null;
             $seconds=max(1,(int)($e->getHeaders()['Retry-After']??60));

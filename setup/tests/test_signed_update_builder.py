@@ -18,6 +18,8 @@ class SignedUpdateBuilderTest(unittest.TestCase):
     def fixture(self, path):
         root = SetupBuilderTest().fixture(path)
         (root / 'setup/RELEASE_NOTES_AR.md').write_text('Release acceptance fixture', encoding='utf-8')
+        (root/'backend/composer.json').write_text(json.dumps({'require':{'laravel/framework':'^12.0'}}))
+        (root/'backend/database/migrations/sample.php').write_text('<?php')
         return root
 
     def signer(self):
@@ -136,6 +138,8 @@ class SignedUpdateBuilderTest(unittest.TestCase):
                 self.assertEqual(parsed['target_version'],'1.1.2')
                 self.assertEqual(parsed['supported_base_versions'],['1.1.1'])
                 self.assertEqual(parsed['git_sha'],'a'*40)
+                self.assertEqual(parsed['dependencies'],{'laravel/framework':'^12.0'})
+                self.assertEqual(parsed['migrations'],['database/migrations/sample.php'])
                 self.assertEqual(len(signature),64)
                 verify=subprocess.run(['php','-r',
                     '$sig=base64_decode(getenv("SIG"),true);'

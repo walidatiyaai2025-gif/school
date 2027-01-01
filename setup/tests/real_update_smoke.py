@@ -181,6 +181,8 @@ use Illuminate\Support\Facades\DB;
 if (DB::table("users")->where("email","ci-preview@example.invalid")->count()!==1) exit(7);
 if (DB::table("device_registrations")->where("installation_id","aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")->count()!==1) exit(8);
 if (DB::table("migrations")->count()<1) exit(9);
+if (DB::table("daily_facts")->where("enabled",true)->count()!==14) exit(11);
+if ((int)DB::table("daily_fact_settings")->where("id",1)->value("archive_days")!==30) exit(12);
 echo "LIVE_DB_ROWS_PRESERVED";''', archive)
     assert post.returncode == 0 and "LIVE_DB_ROWS_PRESERVED" in post.stdout, (
         "DB records not preserved " + post.stderr[-600:])

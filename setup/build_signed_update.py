@@ -122,6 +122,8 @@ def main() -> int:
         'target_version':version,'minimum_supported_version':args.from_version,
         'supported_base_versions':[args.from_version],'min_php':'8.2',
         'git_sha':args.git_sha,'release_notes':notes,
+        'migrations':sorted(name for name in payload if name.startswith('database/migrations/') and name.endswith('.php')),
+        'dependencies':json.loads(payload['composer.json'])['require'],
         'production_lock_sha256':current_lock,
         'base_production_lock_sha256':args.verified_base_lock_sha,
         'full_vendor_upgrade':changed_dependencies,'files':files}

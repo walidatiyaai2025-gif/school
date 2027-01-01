@@ -3,6 +3,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AuthController;use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\CampaignController;use App\Http\Controllers\Admin\AdsController;
 use App\Http\Controllers\Admin\SystemUpdateController;
+use App\Http\Controllers\Admin\DailyFactController;
 use App\Http\Controllers\Admin\FirebaseSettingsController;
 use App\Http\Controllers\Admin\StoreReportController;
 use App\Http\Controllers\MarketingController;
@@ -23,6 +24,11 @@ Route::middleware('installed')->prefix('admin')->name('admin.')->group(function(
  Route::middleware('admin')->group(function(){
   Route::get('/',[DashboardController::class,'index'])->name('dashboard');
   Route::get('app-news',[\App\Http\Controllers\Admin\AppNewsController::class,'index'])->name('app-news.index');
+  Route::get('daily-facts',[DailyFactController::class,'index'])->name('daily-facts.index');
+  Route::post('daily-facts/settings',[DailyFactController::class,'settings'])->name('daily-facts.settings');
+  Route::post('daily-facts',[DailyFactController::class,'save'])->name('daily-facts.create');
+  Route::post('daily-facts/{fact}',[DailyFactController::class,'save'])->whereNumber('fact')->name('daily-facts.update');
+  Route::delete('daily-facts/{fact}',[DailyFactController::class,'destroy'])->whereNumber('fact')->name('daily-facts.destroy');
   Route::prefix('practice')->name('practice.')->group(function(){
    $c=\App\Http\Controllers\Admin\PublicPracticeAdminController::class;
    $i=\App\Http\Controllers\Admin\PublicPracticeImportController::class;
