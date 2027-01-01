@@ -59,7 +59,10 @@ class DeviceController extends Controller {
   $device->country_code=$device->analytics_consent ? ($device->country_code ?: $country->resolve($request)) : null;
   foreach(['app_version','locale','notifications_enabled','push_opt_in'] as $key)if(array_key_exists($key,$data))$device->{$key}=$data[$key];
   if(!$device->notifications_enabled || !$device->push_opt_in)$device->fcm_token=null;
-  else if(array_key_exists('fcm_token',$data))$device->fcm_token=$data['fcm_token'];
+  else if(array_key_exists('fcm_token',$data)) {
+   $device->fcm_token=$data['fcm_token'];
+   if(filled($data['fcm_token']))$device->push_token_invalid_at=null;
+  }
   $device->save();
   return response()->json(['ok'=>true,'country_code'=>$device->country_code]);
  }
