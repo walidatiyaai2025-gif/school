@@ -329,14 +329,13 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, urllib.request
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
+          from datetime import datetime, timezone
           url = 'https://sclpdf.50sols.com/api/v1/facts?locale=ar&days=7'
           with urllib.request.urlopen(url, timeout=20) as response:
               data = json.load(response)
           today = data.get('today') or {}
           assert data.get('enabled') is True and today.get('locale') == 'ar', 'Arabic facts unavailable'
-          assert today.get('date') == datetime.now(ZoneInfo('Asia/Kuwait')).date().isoformat(), 'Fact not current'
+          assert today.get('date') == datetime.now(timezone.utc).date().isoformat(), 'Fact not current'
           assert all(today.get(key) for key in ('question','body','deeper','source_url')), 'Incomplete daily fact'
           PY
       - name: Authenticate to Google Cloud without keys
