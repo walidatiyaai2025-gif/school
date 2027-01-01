@@ -371,6 +371,9 @@ class MainActivity : FlutterActivity() {
     private var pending: String? = null
     private var studentAccessChannel: MethodChannel? = null
     private var pendingStudentAccess: String? = null
+    private var factChannel: MethodChannel? = null
+    private var pendingFact: String? = null
+    private var factHandlerReady = false
     private var pendingPdfBrowserRequest: MethodChannel.Result? = null
     private var pendingBrowserMode: String? = null
     private val browserChannelName = "com.fiftysols.schoolpdf/pdf_browser"
@@ -480,6 +483,35 @@ class MainActivity : FlutterActivity() {
                 result.success(pendingStudentAccess)
                 pendingStudentAccess = null
             } else result.notImplemented()
+        }
+        factChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "com.fiftysols.schoolpdf/fact_widget")
+        factChannel?.setMethodCallHandler { call, result ->
+            val prefs = getSharedPreferences("schoolpdf_fact_widget", MODE_PRIVATE)
+            when (call.method) {
+                "updateFacts", "clearFacts" -> {
+                    try {
+                        if (call.method == "clearFacts") {
+                            prefs.edit().remove("payload").remove("rotation").apply()
+                        } else {
+                            val json = call.argument<String>("json") ?: "[]"
+                            val locale = call.argument<String>("locale") ?: "en"
+                            require(json.length <= 131072 && org.json.JSONArray(json).length() <= 31)
+                            prefs.edit().putString("payload", json).putString("locale", locale).apply()
+                        }
+                        FactWidgetProvider.updateAll(applicationContext)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.error("WIDGET_UPDATE", "Cannot update daily fact", null)
+                    }
+                }
+                "initialFact" -> {
+                    factHandlerReady = true
+                    result.success(pendingFact)
+                    pendingFact = null
+                }
+                else -> result.notImplemented()
+            }
         }
         // The system picker grants exactly the user-selected PDF/folder.
         // No MANAGE_EXTERNAL_STORAGE or broad media permissions are requested.
@@ -622,6 +654,7 @@ class MainActivity : FlutterActivity() {
         // Both a cold launch and a warm launch must reach Flutter.
         receive(intent)
         receiveStudentAccess(intent)
+        receiveFact(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -629,6 +662,7 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         receive(intent)
         receiveStudentAccess(intent)
+        receiveFact(intent)
     }
 
     private fun requireApprovedRoot(value: String): Uri {
@@ -730,6 +764,20 @@ class MainActivity : FlutterActivity() {
             // A partial public file must not remain on export failure.
             try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
             throw error
+        }
+    }
+
+    private fun receiveFact(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        if (uri.scheme != "schoolpdf" || uri.host != "fact" || uri.pathSegments.size != 1) return
+        val date = uri.lastPathSegment ?: return
+        if (!Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}").matches(date)) return
+        try { java.time.LocalDate.parse(date) } catch (_: Exception) { return }
+        pendingFact = date
+        if (factHandlerReady && factChannel != null) {
+            factChannel?.invokeMethod("openFact", pendingFact, null)
+            pendingFact = null
         }
     }
 
@@ -991,3 +1039,157 @@ extension AppDelegate: UIDocumentPickerDelegate {
   }
 }
 ''')
+
+# ---------------------------------------------------------------- daily fact widget
+# Idempotent: every run rewrites these files from source of truth.
+main = root/'android/app/src/main'
+if main.exists():
+    from xml.etree import ElementTree as ET
+
+    def write_widget(path, content):
+        target = main/path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding='ascii')
+
+    write_widget('kotlin/com/fiftysols/schoolpdf/FactWidgetProvider.kt', r'''package com.fiftysols.schoolpdf
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import android.widget.RemoteViews
+import java.time.LocalDate
+import org.json.JSONArray
+import org.json.JSONObject
+
+class FactWidgetProvider : AppWidgetProvider() {
+    companion object {
+        @JvmStatic fun updateAll(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, FactWidgetProvider::class.java))
+            if (ids.isNotEmpty()) FactWidgetProvider().onUpdate(context, manager, ids)
+        }
+    }
+
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val prefs = context.getSharedPreferences("schoolpdf_fact_widget", Context.MODE_PRIVATE)
+        val rows = try { JSONArray(prefs.getString("payload", "[]") ?: "[]") }
+                   catch (_: Exception) { JSONArray() }
+        val today = LocalDate.now()
+        var date = LocalDate.MIN
+        var current: JSONObject? = null
+        for (index in 0 until rows.length()) {
+            val row = rows.optJSONObject(index) ?: continue
+            val day = try { LocalDate.parse(row.optString("date")) } catch (_: Exception) { continue }
+            if (day > today || day <= date || row.optString("question").isBlank()) continue
+            date = day
+            current = row
+        }
+
+        val ar = prefs.getString("locale", context.resources.configuration.locales[0].language) == "ar"
+        val rotation = prefs.getInt("rotation", 0)
+        val question = current?.optString("question").orEmpty()
+        val teaser = current?.optString("teaser").orEmpty()
+        val text = if (rotation % 2 == 0 || teaser.isBlank()) question else teaser
+        if (current != null) prefs.edit().putInt("rotation", rotation + 1).apply()
+        val target = if (current == null) today else date
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("schoolpdf://fact/" + target),
+            context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val open = PendingIntent.getActivity(context, 0, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val views = RemoteViews(context.packageName, R.layout.schoolpdf_fact_widget)
+        val label = if (ar) "\u0645\u0639\u0644\u0648\u0645\u0629 \u0627\u0644\u064a\u0648\u0645" else "FACT OF THE DAY"
+        val empty = if (ar) "\u0627\u0641\u062a\u062d \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0644\u062a\u062d\u062f\u064a\u062b \u0645\u0639\u0644\u0648\u0645\u0629 \u0627\u0644\u064a\u0648\u0645"
+                    else "Open the app to update today's fact"
+        val hint = if (ar) "\u0627\u0641\u062a\u062d \u0627\u0644\u0645\u0639\u0644\u0648\u0645\u0629" else "Open fact"
+        views.setTextViewText(R.id.schoolpdf_fact_kicker, label)
+        views.setTextViewText(R.id.schoolpdf_fact_question, text)
+        views.setTextViewText(R.id.schoolpdf_fact_hint, hint)
+        views.setTextViewText(R.id.schoolpdf_fact_empty, empty)
+        views.setViewVisibility(R.id.schoolpdf_fact_question, if (current == null) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.schoolpdf_fact_empty, if (current == null) View.VISIBLE else View.GONE)
+        views.setOnClickPendingIntent(R.id.schoolpdf_fact_root, open)
+        views.setOnClickPendingIntent(R.id.schoolpdf_fact_hint, open)
+        for (id in ids) manager.updateAppWidget(id, views)
+    }
+}
+''')
+    write_widget('res/layout/schoolpdf_fact_widget.xml', '''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/schoolpdf_fact_root" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/schoolpdf_fact_widget_bg" android:padding="14dp">
+    <TextView android:id="@+id/schoolpdf_fact_kicker" android:textDirection="locale"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/fact_blue" android:textSize="11sp" android:textStyle="bold"
+        android:text="@string/schoolpdf_fact_widget_label" />
+    <TextView android:id="@+id/schoolpdf_fact_question" android:textDirection="locale"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center_vertical" android:textSize="16sp" android:textStyle="bold"
+        android:textColor="@color/fact_ink" android:maxLines="3" android:ellipsize="end"/>
+    <TextView android:id="@+id/schoolpdf_fact_empty" android:textDirection="locale"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center_vertical" android:textSize="14sp" android:visibility="gone"
+        android:textColor="@color/fact_ink" android:maxLines="3" android:ellipsize="end"/>
+    <TextView android:id="@+id/schoolpdf_fact_hint" android:textDirection="locale"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/fact_blue" android:textSize="11sp"/>
+</LinearLayout>
+''')
+    write_widget('res/drawable/schoolpdf_fact_widget_bg.xml', '''<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/white"/>
+    <corners android:radius="20dp"/>
+    <stroke android:width="1dp" android:color="@color/fact_outline"/>
+</shape>
+''')
+    write_widget('res/xml/schoolpdf_fact_widget_info.xml', '''<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp" android:minHeight="110dp"
+    android:targetCellWidth="4" android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/schoolpdf_fact_widget" android:widgetCategory="home_screen"
+    android:description="@string/schoolpdf_fact_widget_description"/>
+''')
+    write_widget('res/values/schoolpdf_fact_widget.xml', r'''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="schoolpdf_fact_widget_description" translatable="false">Today\'s fact from School PDF</string>
+    <string name="schoolpdf_fact_widget_label" translatable="false">FACT OF THE DAY</string>
+    <color name="fact_blue">#155AC5</color>
+    <color name="fact_ink">#142C50</color>
+    <color name="fact_outline">#BDCEEB</color>
+</resources>
+''')
+    receiver = '''<receiver android:name=".FactWidgetProvider" android:exported="true" android:label="School PDF">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/schoolpdf_fact_widget_info" />
+        </receiver>'''
+    link = '''<intent-filter android:label="School PDF fact">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="schoolpdf" android:host="fact" />
+            </intent-filter>'''
+    xml = manifest.read_text()
+    if receiver not in xml:
+        xml = xml.replace('</application>', '    '+receiver+'\n    </application>', 1)
+    if link not in xml:
+        xml = re.sub(r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>.*?)</activity>',
+                     lambda m: m[1]+'    '+link+'\n        </activity>', xml, count=1, flags=re.S)
+    app = ET.fromstring(xml).find('application')
+    ns = '{http://schemas.android.com/apk/res/android}'
+    provider = app.findall(f'./receiver[@{ns}name=".FactWidgetProvider"]')
+    links = app.findall(f'./activity[@{ns}name=".MainActivity"]/intent-filter/data[@{ns}host="fact"]')
+    if len(provider) != 1 or len(links) != 1 or not activity.is_file():
+        raise ValueError('Daily fact widget requires one receiver and one MainActivity fact route')
+    manifest.write_text(xml)
+    print('Daily fact widget: receiver, deep link and resources verified.')
