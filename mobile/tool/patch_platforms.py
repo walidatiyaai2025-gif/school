@@ -93,6 +93,8 @@ if manifest.exists():
     resources.write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
         '  <string name="schoolpdf_meta_app_id" translatable="false">1891359038946523</string>\n'
         f'  <string name="schoolpdf_meta_client_token" translatable="false">{meta_escape(token)}</string>\n</resources>\n')
+    if 'firebase_analytics_collection_enabled' not in x:
+        x=x.replace('</application>', '    <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />\n    </application>',1)
     if 'com.facebook.sdk.ApplicationId' not in x:
         x=x.replace('</application>', '    <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/schoolpdf_meta_app_id" />\n    <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/schoolpdf_meta_client_token" />\n    </application>',1)
     rcv='''<receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
@@ -250,6 +252,7 @@ if info.exists():
         'FacebookAppID':'1891359038946523',
         'FacebookClientToken':os.environ.get('SCHOOLPDF_META_CLIENT_TOKEN','').strip(),
         'FacebookDisplayName':'School PDF',
+        'FIREBASE_ANALYTICS_COLLECTION_ENABLED':False,
         'FacebookAutoInitEnabled':False,
         'FacebookAutoLogAppEventsEnabled':False,
         'FacebookAdvertiserIDCollectionEnabled':False,

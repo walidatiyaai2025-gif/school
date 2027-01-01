@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../data/models.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
+import '../firebase_options.dart';
 
 /// Optional attribution, independent of anonymous analytics.
 /// Never call the SDK before 16+ confirmation. On iOS the ATT prompt is
@@ -28,10 +31,38 @@ class MetaAttributionService {
       if (!eligible(settings)) return;
       _activated = await _channel.invokeMethod<bool>(
         'activate', {'adultConsent': true}) ?? false;
+      await _activateGoogleMeasurement();
     } catch (error) {
       debugPrint('Optional Meta measurement unavailable: ${error.runtimeType}');
     } finally {
       _sending = false;
+    }
+  }
+
+  /// Google Ads / GA4 measurement via Firebase Analytics, same consent
+  /// gate as Meta. Collection is disabled in the manifest/plist by
+  /// default and only enabled here, after 16+ confirmation (ATT on iOS,
+  /// explicit opt-in on Android). Gives Google first_open + the same
+  /// post-install events for Android app campaign measurement.
+  static bool _googleActivated = false;
+  static Future<void> _activateGoogleMeasurement() async {
+    if (_googleActivated) return;
+    try {
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform);
+      }
+      final analytics = FirebaseAnalytics.instance;
+      await analytics.setConsent(
+        adStorageConsentGranted: true,
+        analyticsStorageConsentGranted: true,
+        adPersonalizationSignalsConsentGranted: true,
+        adUserDataConsentGranted: true,
+      );
+      await analytics.setAnalyticsCollectionEnabled(true);
+      _googleActivated = true;
+    } catch (error) {
+      debugPrint('Optional Google measurement unavailable: ${error.runtimeType}');
     }
   }
 
@@ -46,6 +77,16 @@ class MetaAttributionService {
           'logEvent', {'name': name, 'parameters': parameters});
     } catch (error) {
       debugPrint('Optional Meta event unavailable: ${error.runtimeType}');
+    }
+    if (_googleActivated) {
+      try {
+        await FirebaseAnalytics.instance.logEvent(
+          name: name == 'fb_mobile_content_view' ? 'view_content' : name,
+          parameters: parameters,
+        );
+      } catch (error) {
+        debugPrint('Optional Google event unavailable: ${error.runtimeType}');
+      }
     }
   }
 }
