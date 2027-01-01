@@ -1075,6 +1075,13 @@ class FactWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> updateAll(context)
+            else -> super.onReceive(context, intent)
+        }
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val prefs = context.getSharedPreferences("schoolpdf_fact_widget", Context.MODE_PRIVATE)
         val rows = try { JSONArray(prefs.getString("payload", "[]") ?: "[]") }
@@ -1103,7 +1110,10 @@ class FactWidgetProvider : AppWidgetProvider() {
         }
         val open = PendingIntent.getActivity(context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val views = RemoteViews(context.packageName, R.layout.schoolpdf_fact_widget)
+        // App and launcher locales can differ. Keep the reading direction of the app.
+        val layout = if (ar || prefs.getString("locale", "") == "ur")
+            R.layout.schoolpdf_fact_widget_rtl else R.layout.schoolpdf_fact_widget
+        val views = RemoteViews(context.packageName, layout)
         val label = if (ar) "\u0645\u0639\u0644\u0648\u0645\u0629 \u0627\u0644\u064a\u0648\u0645" else "FACT OF THE DAY"
         val empty = if (ar) "\u0627\u0641\u062a\u062d \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0644\u062a\u062d\u062f\u064a\u062b \u0645\u0639\u0644\u0648\u0645\u0629 \u0627\u0644\u064a\u0648\u0645"
                     else "Open the app to update today's fact"
@@ -1120,28 +1130,33 @@ class FactWidgetProvider : AppWidgetProvider() {
     }
 }
 ''')
-    write_widget('res/layout/schoolpdf_fact_widget.xml', '''<?xml version="1.0" encoding="utf-8"?>
+    widget_layout = '''<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/schoolpdf_fact_root" android:orientation="vertical"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/schoolpdf_fact_widget_bg" android:padding="14dp">
-    <TextView android:id="@+id/schoolpdf_fact_kicker" android:textDirection="locale"
+    <TextView android:id="@+id/schoolpdf_fact_kicker" android:textDirection="locale" android:textAlignment="viewStart"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="@color/fact_blue" android:textSize="11sp" android:textStyle="bold"
         android:text="@string/schoolpdf_fact_widget_label" />
-    <TextView android:id="@+id/schoolpdf_fact_question" android:textDirection="locale"
+    <TextView android:id="@+id/schoolpdf_fact_question" android:textDirection="locale" android:textAlignment="viewStart"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:gravity="center_vertical" android:textSize="16sp" android:textStyle="bold"
         android:textColor="@color/fact_ink" android:maxLines="3" android:ellipsize="end"/>
-    <TextView android:id="@+id/schoolpdf_fact_empty" android:textDirection="locale"
+    <TextView android:id="@+id/schoolpdf_fact_empty" android:textDirection="locale" android:textAlignment="viewStart"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:gravity="center_vertical" android:textSize="14sp" android:visibility="gone"
         android:textColor="@color/fact_ink" android:maxLines="3" android:ellipsize="end"/>
-    <TextView android:id="@+id/schoolpdf_fact_hint" android:textDirection="locale"
+    <TextView android:id="@+id/schoolpdf_fact_hint" android:textDirection="locale" android:textAlignment="viewStart"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="@color/fact_blue" android:textSize="11sp"/>
 </LinearLayout>
-''')
+'''
+    for direction in ('ltr', 'rtl'):
+        suffix = '_rtl' if direction == 'rtl' else ''
+        write_widget(f'res/layout/schoolpdf_fact_widget{suffix}.xml',
+                     widget_layout.replace('android:orientation="vertical"',
+                                           f'android:orientation="vertical" android:layoutDirection="{direction}"'))
     write_widget('res/drawable/schoolpdf_fact_widget_bg.xml', '''<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@android:color/white"/>
@@ -1169,6 +1184,9 @@ class FactWidgetProvider : AppWidgetProvider() {
     receiver = '''<receiver android:name=".FactWidgetProvider" android:exported="true" android:label="School PDF">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/schoolpdf_fact_widget_info" />
@@ -1180,7 +1198,10 @@ class FactWidgetProvider : AppWidgetProvider() {
                 <data android:scheme="schoolpdf" android:host="fact" />
             </intent-filter>'''
     xml = manifest.read_text()
-    if receiver not in xml:
+    # Replace only our own generated block when updating an existing scaffold.
+    xml, replaced = re.subn(r'<receiver android:name="\.FactWidgetProvider"[^>]*>.*?</receiver>',
+                            lambda _: receiver, xml, count=1, flags=re.S)
+    if not replaced:
         xml = xml.replace('</application>', '    '+receiver+'\n    </application>', 1)
     if link not in xml:
         xml = re.sub(r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>.*?)</activity>',
