@@ -11,6 +11,8 @@ import '../widgets/language_toggle.dart';
 import '../data/app_store.dart';
 import '../data/models.dart';
 import '../services/notifications_service.dart';
+import '../services/daily_fact_service.dart';
+import '../services/fact_widget_bridge.dart';
 import '../widgets/brand_widgets.dart';
 import '../services/telemetry_service.dart';
 import '../services/public_practice_api.dart';
@@ -19,7 +21,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key,required this.store,required this.notifications,this.onPracticeDeleted});
+  const SettingsScreen({super.key,required this.store,required this.notifications,this.onPracticeDeleted,this.facts});
+  final DailyFactService? facts;
   final VoidCallback? onPracticeDeleted;
   final AppStore store;final NotificationService notifications;
   @override State<SettingsScreen> createState()=>_SettingsScreenState();
@@ -99,6 +102,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
         '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
     await widget.store.saveSettings();
     await _syncReminders();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _chooseFactTime() async {
+    final u = widget.store.settings;
+    final parts = u.factNotificationTime.split(':').map(int.parse).toList();
+    final time = await showTimePicker(context: context,
+      initialTime: TimeOfDay(hour: parts.first, minute: parts.last));
+    if (time == null || !mounted) return;
+    u.factNotificationTime =
+        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+    await widget.notifications.cancelDailyFacts();
+    await widget.store.saveSettings();
     if (mounted) setState(() {});
   }
 
@@ -200,6 +216,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         );
       }
+      await widget.facts?.reset();
       await widget.notifications.disableForDataReset();
       await widget.store.deleteLocalProfileAndPdfs();
     } catch (_) {
@@ -349,6 +366,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height:7),Text(s.t('الإشعارات التي تتطلب إذن النظام لا تعمل دون الموافقة. جميع أدوات PDF ستظل متاحة.',
           'Permission-dependent notifications are unavailable without approval. PDF tools remain available.'),
           style:const TextStyle(fontSize:11,color:Brand.muted)),
+      ])),
+      const SizedBox(height:20),SectionHeader(s.t('معلومة كل يوم', 'Daily fact')),
+      WhitePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        SwitchListTile.adaptive(
+          key: const Key('fact-notifications'),
+          value: u.factNotifications,
+          title: Text(s.t('تنبيه بمعلومة اليوم', 'Daily fact notification')),
+          onChanged: widget.notifications.permissionGranted ? (value) async {
+            setState(() => u.factNotifications = value);
+            if (!value) await widget.notifications.cancelDailyFacts();
+            await widget.store.saveSettings();
+          } : null,
+        ),
+        ListTile(
+          enabled: widget.notifications.permissionGranted && u.factNotifications,
+          leading: const Icon(Icons.schedule_outlined),
+          title: Text(s.t('وقت التذكير', 'Reminder time')),
+          subtitle: Text('${s.t('حوالي', 'around')} ${u.factNotificationTime}'),
+          trailing: const Icon(Icons.edit_calendar_outlined),
+          onTap: _chooseFactTime,
+        ),
+        if (FactWidgetBridge.supported)
+          Text(s.t('أضف ويدجت المعلومة من الشاشة الرئيسية لهاتفك.',
+            'Add the fact widget from your phone’s home screen.'),
+            style: const TextStyle(fontSize: 12, color: Brand.muted)),
       ])),
       const SizedBox(height:20),SectionHeader(s.t('اللغة والخصوصية','Language & privacy')),
       WhitePanel(child:Column(children:[

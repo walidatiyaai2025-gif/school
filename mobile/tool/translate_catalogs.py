@@ -126,7 +126,8 @@ def main() -> None:
         for batch in chunks(missing):
             previous.update(translate_batch(code, batch))
             time.sleep(.25)
-        final = {key:previous[key] for key in keys_to_translate}
+        # Retain hand-authored entries used by dynamic keys the extractor cannot see.
+        final = {**previous, **{key:previous[key] for key in keys_to_translate}}
         if any(not isinstance(v,str) or not v.strip() for v in final.values()):
             raise RuntimeError(f"Missing/invalid translations: {code}")
         path.write_text(json.dumps(final,ensure_ascii=False,indent=2,sort_keys=True)+"\n", encoding="utf-8")

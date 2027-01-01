@@ -135,7 +135,9 @@ def main() -> None:
             'getenv("SCHOOLPDF_TEST_DB_USERNAME"),getenv("SCHOOLPDF_TEST_DB_PASSWORD"));'
             '$u=$db->query("SELECT role,password FROM users WHERE email=\'ci-preview@example.invalid\'")->fetch(PDO::FETCH_ASSOC);'
             'if (!$u || $u["role"]!=="super_admin" || !password_verify("ci-Only-LongPassword_3497!",$u["password"])) exit(2);'
-            'if (!$db->query("SELECT COUNT(*) FROM migrations")->fetchColumn()) exit(3);'
+            'if (!$db->query("SELECT COUNT(*) FROM migrations")->fetchColumn()) exit(3);' +
+            ('if ((int)$db->query("SELECT COUNT(*) FROM daily_facts WHERE enabled=1")->fetchColumn() !== 14) exit(4);'
+             if (app / 'database/migrations/2027_01_05_000001_create_daily_facts.php').is_file() else '') +
             'echo "mysql-install-ok";'
         )
         query = subprocess.run([php, '-r', verify], env=env, text=True,

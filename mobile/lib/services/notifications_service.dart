@@ -1,4 +1,5 @@
 import '../core/strings.dart';
+import '../data/daily_facts.dart';
 import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -78,6 +79,13 @@ class NotificationService {
         description: 'Important School PDF service announcements',
         importance: Importance.defaultImportance));
     }
+    try {
+      final details = await local.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp == true) {
+        final payload = details?.notificationResponse?.payload;
+        if (payload != null && payload.startsWith('fact:')) initialDocumentId = payload;
+      }
+    } catch (_) { /* The local plugin may be unavailable. */ }
     _initialized = true;
     try {
       if (Firebase.apps.isEmpty) {
@@ -173,6 +181,8 @@ class NotificationService {
   /// when the local profile is erased. OS permission can remain enabled;
   /// in-app consent is stored independently and must be explicitly re-granted.
   Future<void> disableForDataReset() async {
+    _factGeneration++;
+    await _factQueue;
     // A broken notification plugin must not prevent privacy deletion.
     try { await local.cancelAll(); } catch (_) {}
     final preferences = await SharedPreferences.getInstance();
@@ -197,6 +207,48 @@ class NotificationService {
       notificationDetails: _tasks, payload: recordId);
   }
 
+  int _factGeneration = 0;
+  Future<void> _factQueue = Future.value();
+
+  Future<void> cancelDailyFacts() =>
+      scheduleDailyFacts(facts: const [], time: '09:00', english: true);
+
+  Future<void> scheduleDailyFacts({required List<DailyFact> facts,
+      required String time, required bool english}) {
+    final generation = ++_factGeneration;
+    // Serialize cancellation and scheduling so a slow plugin call cannot undo
+    // a newer time, locale, opt-out or server shutdown.
+    return _factQueue = _factQueue.then((_) async {
+      if (generation != _factGeneration) return;
+      for (var id = 9301; id <= 9307; id++) {
+        try { await local.cancel(id: id); } catch (_) {}
+      }
+      if (facts.isEmpty || !permissionGranted || generation != _factGeneration) return;
+      final s = S(english);
+      final android = local.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      await android?.createNotificationChannel(AndroidNotificationChannel(
+        'schoolpdf_daily_fact', s.t('معلومة كل يوم', 'Daily fact'),
+        description: s.t('معلومة تعليمية واحدة يوميًا', 'One educational fact a day'),
+        importance: Importance.defaultImportance));
+      final details = NotificationDetails(
+        android: AndroidNotificationDetails('schoolpdf_daily_fact',
+          s.t('معلومة كل يوم', 'Daily fact'),
+          channelDescription: s.t('معلومة تعليمية واحدة يوميًا', 'One educational fact a day'),
+          importance: Importance.defaultImportance, priority: Priority.defaultPriority),
+        iOS: const DarwinNotificationDetails());
+      for (final entry in dailyFactSchedule(facts, tz.TZDateTime.now(tz.local), time)) {
+        if (generation != _factGeneration || !permissionGranted) return;
+        try {
+          await local.zonedSchedule(id: entry.id, title: s.t('معلومة اليوم', 'Fact of the day'),
+            body: entry.question, scheduledDate: entry.at, notificationDetails: details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            matchDateTimeComponents: null, payload: entry.payload);
+        } catch (_) { /* Other reminders stay independent. */ }
+      }
+    }).catchError((Object _) {});
+  }
+
   /// Inexact daily notifications: avoids SCHEDULE_EXACT_ALARM privileged access.
   Future<void> configureReminder({required bool enabled, required String time, bool english = true}) async {
     await local.cancel(id: 9211);
@@ -212,4 +264,27 @@ class NotificationService {
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time);
   }
+}
+
+typedef FactReminder = ({int id, tz.TZDateTime at, String payload, String question});
+
+List<FactReminder> dailyFactSchedule(
+    List<DailyFact> facts, tz.TZDateTime now, String time) {
+  if (!RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$').hasMatch(time)) return [];
+  final parts = time.split(':').map(int.parse).toList();
+  final entries = <FactReminder>[];
+  final byDate = {for (final fact in facts) fact.date: fact};
+  // Construct calendar days in the selected zone, never 24-hour jumps across DST.
+  final first = tz.TZDateTime(now.location, now.year, now.month, now.day,
+      parts[0], parts[1]).isAfter(now) ? 0 : 1;
+  for (var i = 0; i < 7; i++) {
+    final at = tz.TZDateTime(now.location, now.year, now.month, now.day + first + i,
+        parts[0], parts[1]);
+    final fact = byDate[factDate(at)];
+    if (fact == null || !at.isAfter(now)) continue;
+    final chars = fact.question.runes;
+    final question = chars.length > 120 ? '${String.fromCharCodes(chars.take(119))}…' : fact.question;
+    entries.add((id: 9301 + i, at: at, payload: 'fact:${fact.date}', question: question));
+  }
+  return entries;
 }

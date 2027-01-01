@@ -170,13 +170,15 @@ jobs:
             assert 'base/lib/armeabi-v7a/libapp.so' in z.namelist(), 'Missing 32-bit ARM application code'
             assert b'com.google.android.gms.permission.AD_ID' in z.read('base/manifest/AndroidManifest.xml'), 'Advertising ID permission missing from Play AAB'
             for permission in (
+                b'android.permission.SCHEDULE_EXACT_ALARM',
+                b'android.permission.USE_EXACT_ALARM',
                 b'android.permission.READ_MEDIA_IMAGES',
                 b'android.permission.READ_MEDIA_VIDEO',
                 b'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
                 b'android.permission.READ_EXTERNAL_STORAGE',
             ):
-                assert permission not in z.read('base/manifest/AndroidManifest.xml'), f'Broad media permission present: {permission!r}'
-          print('AAB valid ZIP with native ELF and no merged advertising ID permission.')
+                assert permission not in z.read('base/manifest/AndroidManifest.xml'), f'Unexpected permission present: {permission!r}'
+          print('AAB valid ZIP with native ELF and expected advertising ID permission and no exact alarms.')
           PY
           manifest="$(find build/app/intermediates/merged_manifests -type f -name AndroidManifest.xml | head -n 1)"
           test -n "$manifest" && test -s "$manifest"
@@ -285,7 +287,7 @@ jobs:
             'git_sha':os.getenv('GITHUB_SHA'),'version_name':os.environ['SCHOOLPDF_VERSION'],'version_code':int(os.environ['SCHOOLPDF_BUILD_NUMBER']),
             'application_id':'com.fiftysols.schoolpdf','target_sdk':36,
             'type':'SIGNED_PLAY_UPLOAD_CANDIDATE' if signed else 'UNSIGNED_NOT_FOR_GOOGLE_PLAY',
-            'production_ads':True,'families_safe_age_treatment':True,'ad_id_permission':False,
+            'production_ads':True,'families_safe_age_treatment':True,'ad_id_permission':True,
              'meta_build_enabled':os.getenv('SCHOOLPDF_META_ENABLED')=='true',
              'meta_live_attribution':'NOT_VERIFIED','portrait_requested':True,
             'runtime_families_and_data_safety_review':'REQUIRED_BEFORE_PUBLICATION',
@@ -322,6 +324,20 @@ jobs:
           echo "::error::Explicit Play delivery cannot proceed without all four SCHOOLPDF_ANDROID_UPLOAD_* secrets. No signed AAB exists."
           exit 1
 
+      - name: Check the live daily fact before Internal upload
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_internal == true && env.SCHOOLPDF_RELEASE_SIGNED == 'true'
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          from datetime import datetime, timezone
+          url = 'https://sclpdf.50sols.com/api/v1/facts?locale=ar&days=7'
+          with urllib.request.urlopen(url, timeout=20) as response:
+              data = json.load(response)
+          today = data.get('today') or {}
+          assert data.get('enabled') is True and today.get('locale') == 'ar', 'Arabic facts unavailable'
+          assert today.get('date') == datetime.now(timezone.utc).date().isoformat(), 'Fact not current'
+          assert all(today.get(key) for key in ('question','body','deeper','source_url')), 'Incomplete daily fact'
+          PY
       - name: Authenticate to Google Cloud without keys
         if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_internal == true && env.SCHOOLPDF_RELEASE_SIGNED == 'true'
         id: play_auth
@@ -361,7 +377,11 @@ jobs:
                            Path(f"mobile/dist/SchoolPDF-v{os.environ['SCHOOLPDF_VERSION']}-build{os.environ['SCHOOLPDF_BUILD_NUMBER']}-release-SIGNED.aab").read_bytes(),
                            'application/octet-stream')
               assert int(bundle['versionCode']) == int(os.environ['SCHOOLPDF_BUILD_NUMBER'])
-              api('PUT', endpoint + '/tracks/internal', {'track':'internal','releases':[{'versionCodes':[os.environ['SCHOOLPDF_BUILD_NUMBER']],'status':'completed'}]})
+              release = {'versionCodes':[os.environ['SCHOOLPDF_BUILD_NUMBER']],'status':'completed'}
+              notes = Path(f"store/google-play/whats-new-{os.environ['SCHOOLPDF_BUILD_NUMBER']}.json")
+              if notes.exists():
+                  release['releaseNotes'] = json.loads(notes.read_text())
+              api('PUT', endpoint + '/tracks/internal', {'track':'internal','releases':[release]})
               api('POST', endpoint + ':validate', {})
               api('POST', endpoint + ':commit', {})
               committed = True

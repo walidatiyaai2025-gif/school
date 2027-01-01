@@ -71,6 +71,11 @@ jobs:
         run: |
           flutter create --project-name school_pdf --platforms android --org com.fiftysols .
           python3 tool/patch_platforms.py
+          cp -a android "$RUNNER_TEMP/android-first"
+          python3 tool/patch_platforms.py
+          git diff --no-index --stat "$RUNNER_TEMP/android-first" android
+          grep -Fq '.FactWidgetProvider' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'android:host="fact"' android/app/src/main/AndroidManifest.xml
           # Flutter creates a sample MyApp test on a fresh platform scaffold;
           # it is not part of this app and must not replace real tests.
           if [ -f test/widget_test.dart ] && grep -q 'MyApp' test/widget_test.dart; then rm test/widget_test.dart; fi
@@ -84,6 +89,9 @@ jobs:
       - name: Verify debug APK
         run: |
           test -s mobile/build/app/outputs/flutter-apk/app-debug.apk
+          AAPT="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name aapt | sort -V | tail -n 1)"
+          "$AAPT" dump permissions mobile/build/app/outputs/flutter-apk/app-debug.apk > "$RUNNER_TEMP/debug-permissions"
+          if grep -Eq 'android.permission.(SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM)' "$RUNNER_TEMP/debug-permissions"; then exit 1; fi
           python3 mobile/tool/check_android_16kb.py mobile/build/app/outputs/flutter-apk/app-debug.apk
           ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name zipalign | sort -V | tail -n 1)"
           test -x "$ZIPALIGN"

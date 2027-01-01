@@ -15,6 +15,10 @@ import 'core/strings.dart';
 import 'core/language_catalog.dart';
 import 'data/app_store.dart';
 import 'services/notifications_service.dart';
+import 'data/daily_facts.dart';
+import 'screens/daily_fact_screen.dart';
+import 'services/daily_fact_service.dart';
+import 'services/fact_widget_bridge.dart';
 import 'services/pdf_service.dart';
 import 'screens/onboarding.dart';
 import 'screens/home_screen.dart';
@@ -44,17 +48,89 @@ Future<void> main() async {
   try { await notifications.initialize(); await notifications.refreshPermissionStatus(); }
   catch (_) { /* Offline scanning must work even when notification init fails. */ }
   await LanguageCatalog.load();
-  runApp(SchoolPdfApp(store:store,notifications:notifications));
+  final facts = DailyFactService(notifications);
+  runApp(SchoolPdfApp(store:store,notifications:notifications,facts:facts));
 }
 
 class SchoolPdfApp extends StatefulWidget {
-  const SchoolPdfApp({super.key,required this.store,required this.notifications});
+  const SchoolPdfApp({super.key,required this.store,required this.notifications,this.facts});
+  final DailyFactService? facts;
   final AppStore store;
   final NotificationService notifications;
   @override State<SchoolPdfApp> createState()=>_SchoolPdfAppState();
 }
 class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver {
   int tab=0;
+  int _factRoutes = 0;
+  bool _factFullscreen = false;
+  String? _pendingFact;
+  late final DailyFactService _facts = widget.facts ?? DailyFactService(widget.notifications);
+  String get _factLocale => LanguageCatalog.resolved(widget.store.settings.languageCode,
+      WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag());
+  (String, bool, String, bool)? _lastFactSettings;
+
+  void _refreshFacts({bool resume = false}) {
+    final settings = widget.store.settings;
+    if (!settings.ready || !settings.age16Confirmed) {
+      _lastFactSettings = null;
+      return;
+    }
+    final signature = (_factLocale, settings.factNotifications, settings.factNotificationTime,
+        widget.notifications.permissionGranted);
+    if (!resume && signature == _lastFactSettings) return;
+    _lastFactSettings = signature;
+    unawaited(_facts.refresh(settings, signature.$1));
+  }
+
+  void _factLink(String date, String event) {
+    if (!mounted || !validFactDate(date)) return;
+    if (MetaAttributionService.eligible(widget.store.settings)) {
+      unawaited(MetaAttributionService.logEvent(event));
+    }
+    _pendingFact = date;
+    _showPendingFact();
+  }
+
+  void _showPendingFact() {
+    if (_pendingFact == null || !widget.store.settings.ready ||
+        !widget.store.settings.age16Confirmed) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _pendingFact == null || navKey.currentState == null) return;
+      final date = _pendingFact;
+      _pendingFact = null;
+      unawaited(_openFact(date));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  Future<void> _openFact([String? date]) async {
+    final navigator = navKey.currentState;
+    if (navigator == null || !mounted) return;
+    setState(() => _factRoutes++);
+    try {
+      await navigator.push(MaterialPageRoute<void>(
+        builder: (_) => DailyFactScreen(
+          settings: widget.store.settings, service: _facts, date: date,
+          onFullscreenVisibilityChanged: (active) {
+            if (mounted) setState(() => _factFullscreen = active);
+          },
+        ),
+      ));
+    } finally {
+      if (mounted) setState(() { _factRoutes--; _factFullscreen = false; });
+    }
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    if (mounted) {
+      setState(() {});
+      _refreshFacts();
+    }
+  }
+
   bool _overlayFlowOpen = false;
   bool _practiceFocus=false,_homeworkFocus=false,_permissionDialogOpen=false;
   bool _openedHomework=false,_openedPractice=false,_openedGames=false;
@@ -139,7 +215,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     navKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => Scaffold(
       appBar: AppBar(title: Text(S(widget.store.settings.english).settings)),
       body: SettingsScreen(
-        store: widget.store, notifications: widget.notifications,
+        store: widget.store, notifications: widget.notifications, facts: _facts,
         onPracticeDeleted:(){if(mounted)setState((){_openedPractice=false;_practiceFocus=false;if(tab==3)tab=0;});}),
     )));
   }
@@ -172,10 +248,15 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     StudentAccessLinks.initialize().then((secret) {
       if (secret != null) openStudentAccess(secret);
     }).catchError((Object _) { /* Normal launches do not need a link. */ });
-    IncomingDocuments.initialize().then((path) {
+    FactWidgetBridge.setOpenHandler((date) => _factLink(date, 'fact_widget_open'));
+    final factLaunch = FactWidgetBridge.initialFact().then((date) {
+      if (date != null) _factLink(date, 'fact_widget_open');
+      return date != null || (widget.notifications.initialDocumentId?.startsWith('fact:') ?? false);
+    });
+    IncomingDocuments.initialize().then((path) async {
       if (path != null) {
         openIncoming(path);
-      } else {
+      } else if (!await factLaunch && _pendingFact == null && _factRoutes == 0) {
         _resumePdfReaderIfNeeded();
       }
     }).catchError((Object _) {
@@ -186,8 +267,9 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       if(widget.store.settings.age16Confirmed)TelemetryService.sync(widget.store, widget.notifications);
       unawaited(MetaAttributionService.sync(widget.store.settings));
       StoreUpdateService.check(navKey,english:widget.store.settings.english);
-      if (!widget.store.settings.ready) return;
+      _refreshFacts(resume: true);
       final initialId = widget.notifications.initialDocumentId;
+      if (!widget.store.settings.ready && !(initialId?.startsWith('fact:') ?? false)) return;
       if (initialId != null) {
         widget.notifications.initialDocumentId = null;
         widget.notifications.onTap?.call(initialId);
@@ -195,7 +277,9 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
     });
     widget.notifications.onTap=(id) {
       if (!mounted) return;
-      if (id != null && widget.store.records.any((r) => r.id == id)) {
+      if (id != null && id.startsWith('fact:')) {
+        _factLink(id.substring(5), 'fact_notification_open');
+      } else if (id != null && widget.store.records.any((r) => r.id == id)) {
         navKey.currentState?.push(MaterialPageRoute<void>(builder: (_) =>
           PdfDetailScreen(store: widget.store, recordId: id)));
       } else {
@@ -206,6 +290,8 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   void _updated(){
     if (!mounted) return;
     setState(() {if(_tabLocked(tab))tab=0;});
+    _refreshFacts();
+    _showPendingFact();
     unawaited(MetaAttributionService.sync(widget.store.settings));
     if (widget.store.settings.ready && pendingIncoming != null) {
       final path = pendingIncoming!;
@@ -221,6 +307,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
       widget.notifications.refreshPermissionStatus().then((_) {
         TelemetryService.sync(widget.store,widget.notifications);
         if(mounted){
+          _refreshFacts(resume: true);
           final blocked=_tabLocked(tab);
           final revoked=hadPermission&&!widget.notifications.permissionGranted;
           setState((){if(blocked)tab=0;});
@@ -238,10 +325,17 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
             }
           }
         }
-      }).catchError((Object _){if(mounted&&_requiresNotifications(tab))setState(()=>tab=0);});
+      }).catchError((Object _){
+        if (mounted) _refreshFacts(resume: true);
+        if(mounted&&_requiresNotifications(tab))setState(()=>tab=0);
+      });
     }
   }
-  @override void dispose(){incomingSubscription?.cancel();studentAccessSubscription?.cancel();widget.store.removeListener(_updated);
+  @override void dispose(){
+    FactWidgetBridge.setOpenHandler(null);
+    widget.notifications.onTap = null;
+    _facts.dispose();
+    incomingSubscription?.cancel();studentAccessSubscription?.cancel();widget.store.removeListener(_updated);
     WidgetsBinding.instance.removeObserver(this);super.dispose();}
   @override Widget build(BuildContext context){
     final store=widget.store;
@@ -266,7 +360,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         Expanded(child: navigator ?? const SizedBox.shrink()),
         if (store.settings.age16Confirmed && FamiliesAdPolicy.canRequestAds(store.settings.ageGroup))
           Offstage(
-            offstage: _overlayFlowOpen || _focus,
+            offstage: _overlayFlowOpen || _focus || _factRoutes > 0 || _factFullscreen,
             child: SchoolBanner(
               key: const Key('persistent-school-banner'), store: store),
           ),
@@ -281,7 +375,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   Widget _main(S s){
     final screens=<Widget>[
       HomeScreen(store:widget.store,scanner:ScanEngine(),notifications:widget.notifications,
-        onGoFiles:_openFiles,
+        onGoFiles:_openFiles, facts: _facts, onOpenFact: () => unawaited(_openFact()),
         newsActive:tab==0,
         onNewsDestination:(destination) {
           if (destination=='device_pdf') unawaited(_selectTab(1));

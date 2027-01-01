@@ -12,13 +12,15 @@ import '../widgets/brand_widgets.dart';
 import '../widgets/clean_3d_dialog.dart';
 import '../widgets/motion_fx.dart';
 import '../widgets/app_news_ticker.dart';
+import '../widgets/daily_fact_card.dart';
+import '../services/daily_fact_service.dart';
 import 'review_screen.dart';
 import 'pdf_tools_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key,required this.store,required this.scanner,
     required this.notifications,required this.onGoFiles,
-    this.onCaptureFlowChanged, this.onNewsDestination, this.onOpenLearning, this.isLearningLocked, this.newsActive = false});
+    this.facts, this.onOpenFact, this.onCaptureFlowChanged, this.onNewsDestination, this.onOpenLearning, this.isLearningLocked, this.newsActive = false});
   final ValueChanged<int>? onOpenLearning;
   final bool Function(int)? isLearningLocked;
   final AppStore store;final ScanEngine scanner;
@@ -26,6 +28,8 @@ class HomeScreen extends StatefulWidget {
   final ValueChanged<bool>? onCaptureFlowChanged;
   final ValueChanged<String>? onNewsDestination;
   final bool newsActive;
+  final DailyFactService? facts;
+  final VoidCallback? onOpenFact;
   @override State<HomeScreen> createState()=>_HomeScreenState();
 }
 class _HomeScreenState extends State<HomeScreen> {
@@ -344,6 +348,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 const CircleAvatar(backgroundColor:Brand.blue,child:Text('IG',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900))),
               ]))),
           const SizedBox(height:12),
+          if (widget.facts != null && widget.onOpenFact != null)
+            DailyFactCard(service: widget.facts!, onOpen: widget.onOpenFact!),
           Row(key:const Key('home-recent-heading'),children:[
             Expanded(child:Text(s.t('آخر الملفات','Recent files'),maxLines:1,overflow:TextOverflow.ellipsis,
               style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w800,fontSize:14))),
