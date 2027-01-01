@@ -57,7 +57,23 @@
     <label><span data-v4-ar="مدة الأرشيف بالأيام" data-v4-en="Archive days">مدة الأرشيف بالأيام</span>
      <input type="number" name="archive_days" min="7" max="90" value="{{ $settings->archive_days }}" required>
     </label>
+    <label><span data-v4-ar="إشعار معلومة جديدة" data-v4-en="New-fact push notification">إشعار معلومة جديدة</span>
+     <select name="push_enabled">
+      <option value="1" @selected($settings->push_enabled ?? true) data-v4-ar="مفعّل" data-v4-en="Enabled">مفعّل</option>
+      <option value="0" @selected(!($settings->push_enabled ?? true)) data-v4-ar="معطّل" data-v4-en="Disabled">معطّل</option>
+     </select>
+    </label>
+    <label><span data-v4-ar="وقت إرسال الإشعار" data-v4-en="Push send time">وقت إرسال الإشعار</span>
+     <input type="time" name="push_time" value="{{ $settings->push_time ?? '09:00' }}" required>
+    </label>
+    <label><span data-v4-ar="المنطقة الزمنية للإشعار" data-v4-en="Push timezone">المنطقة الزمنية للإشعار</span>
+     <input dir="ltr" type="text" name="push_timezone" list="fact-timezones" maxlength="64" value="{{ $settings->push_timezone ?? 'Asia/Kuwait' }}" required>
+     <datalist id="fact-timezones">
+      @foreach(['Asia/Kuwait','Asia/Riyadh','Africa/Cairo','Asia/Dubai','Europe/London','UTC'] as $zone)<option value="{{ $zone }}">@endforeach
+     </datalist>
+    </label>
    </div>
+   <p class="muted" data-v4-ar="يُرسل الإشعار مرة واحدة للأجهزة الموافقة على الإشعارات، بلغة كل جهاز، عند حلول تاريخ المعلومة والوقت المحدد. المعلومة المحفوظة لليوم تُرسل فورًا إذا كان وقتها قد حان." data-v4-en="The push is sent once to opted-in devices, in each device's language, when the fact date and time arrive. A fact saved for today sends immediately if its time has come.">يُرسل الإشعار مرة واحدة للأجهزة الموافقة على الإشعارات، بلغة كل جهاز، عند حلول تاريخ المعلومة والوقت المحدد.</p>
    <button type="submit" data-v4-ar="حفظ الإعدادات" data-v4-en="Save settings">حفظ الإعدادات</button>
   </form>
  </section>
