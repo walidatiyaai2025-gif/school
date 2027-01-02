@@ -1,3 +1,4 @@
+import '../services/fact_widget_bridge.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,7 +29,22 @@ class DailyFactScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S(settings.english);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('معلومة اليوم', 'Fact of the day'))),
+      appBar: AppBar(title: FittedBox(fit: BoxFit.scaleDown,
+          child: Text(s.t('معلومة اليوم', 'Fact of the day'))),
+        actions: [
+          if (FactWidgetBridge.supported)
+            IconButton(
+              tooltip: s.t('إضافة ويدجت للشاشة الرئيسية', 'Add home screen widget'),
+              icon: const Icon(Icons.add_to_home_screen),
+              onPressed: () async {
+                final requested = await FactWidgetBridge.requestPin();
+                if (!context.mounted || requested) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:
+                  Text(s.t('اضغط مطولاً على الشاشة الرئيسية واختر أدوات ثم School PDF',
+                    'Long press Home, then choose Widgets → School PDF'))));
+              },
+            ),
+        ]),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: service,
@@ -75,52 +91,97 @@ class DailyFactScreen extends StatelessWidget {
                 ),
               );
             }
-            final past = fact.id != service.today?.id;
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                _Reading(
-                  key: ValueKey((fact.id, past)),
-                  page: this,
-                  fact: fact,
-                  past: past,
-                ),
-                if (!past && service.archive.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  Text(
-                    s.t('أرشيف المعلومات', 'Fact archive'),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  for (final row in service.archive)
-                    Card(
-                      child: ListTile(
-                        title: Text(row.question),
-                        subtitle: Text(row.date),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => DailyFactScreen(
-                              service: service,
-                              settings: settings,
-                              date: row.date,
-                              loadReward: loadReward,
-                              onFullscreenVisibilityChanged:
-                                  onFullscreenVisibilityChanged,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ],
-            );
+            return _Browser(page: this, initial: fact);
           },
         ),
       ),
     );
   }
 }
+
+class _Browser extends StatefulWidget {
+  const _Browser({required this.page, required this.initial});
+  final DailyFactScreen page;
+  final DailyFact initial;
+  @override
+  State<_Browser> createState() => _BrowserState();
+}
+
+class _BrowserState extends State<_Browser> {
+  String category = '';
+  late int selected = widget.initial.id;
+
+  @override
+  Widget build(BuildContext context) {
+    final page = widget.page;
+    final service = page.service;
+    final s = S(page.settings.english);
+    final rows = [if (service.today != null) service.today!, ...service.archive];
+    final categories = {'', for (final f in rows) f.category};
+    final filter = categories.contains(category) ? category : '';
+    final items = rows.where((f) => filter.isEmpty || f.category == filter).toList();
+    final index = items.indexWhere((f) => f.id == selected);
+    final current = index < 0 ? 0 : index;
+    final fact = items[current];
+    void move(int delta) {
+      final next = current + delta;
+      if (next >= 0 && next < items.length) setState(() => selected = items[next].id);
+    }
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return GestureDetector(
+      onHorizontalDragEnd: (event) {
+        final speed = event.primaryVelocity ?? 0;
+        if (speed.abs() > 90) move((speed < 0) != rtl ? 1 : -1);
+      },
+      child: ListView(
+        key: ValueKey((filter, fact.id)),
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(children: [
+            Expanded(child: DropdownButton<String>(
+              isExpanded: true,
+              value: filter,
+              items: [for (final code in categories)
+                DropdownMenuItem(value: code, child: Text(code.isEmpty
+                  ? s.t('كل التصنيفات', 'All categories') : _category(s, code),
+                  maxLines: 1, overflow: TextOverflow.ellipsis))],
+              onChanged: (value) => setState(() {
+                category = value ?? '';
+                selected = rows.firstWhere((f) => category.isEmpty || f.category == category).id;
+              }),
+            )),
+            IconButton(onPressed: current > 0 ? () => move(-1) : null,
+              icon: const Icon(Icons.chevron_left)),
+            Text('${current + 1} / ${items.length}', textDirection: TextDirection.ltr),
+            IconButton(onPressed: current + 1 < items.length ? () => move(1) : null,
+              icon: const Icon(Icons.chevron_right)),
+          ]),
+          const SizedBox(height: 12),
+          _Reading(key: ValueKey(fact.id), page: page, fact: fact,
+            past: fact.id != service.today?.id),
+          if (items.length > 1) ...[
+            const SizedBox(height: 16),
+            Text(s.t('معلومات أخرى', 'More facts'), style: Theme.of(context).textTheme.titleMedium),
+            for (final other in items)
+              if (other.id != fact.id)
+                ListTile(title: Text(other.question), subtitle: Text(other.date),
+                  onTap: () => setState(() => selected = other.id)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+String _category(S s, String code) => switch (code) {
+    'science' => s.t('علوم', 'Science'),
+    'history' => s.t('تاريخ', 'History'),
+    'language' => s.t('لغة', 'Language'),
+    'geography' => s.t('جغرافيا', 'Geography'),
+    'math' => s.t('رياضيات', 'Mathematics'),
+    'nature' => s.t('طبيعة', 'Nature'),
+    _ => code,
+  };
 
 class _Reading extends StatefulWidget {
   const _Reading({
@@ -271,15 +332,6 @@ class _ReadingState extends State<_Reading> {
     }
   }
 
-  String _category(String code) => switch (code) {
-    'science' => s.t('علوم', 'Science'),
-    'history' => s.t('تاريخ', 'History'),
-    'language' => s.t('لغة', 'Language'),
-    'geography' => s.t('جغرافيا', 'Geography'),
-    'math' => s.t('رياضيات', 'Mathematics'),
-    'nature' => s.t('طبيعة', 'Nature'),
-    _ => code,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -307,7 +359,7 @@ class _ReadingState extends State<_Reading> {
                       style: const TextStyle(color: Brand.muted),
                     ),
                     if (f.category.isNotEmpty)
-                      Chip(label: Text(_category(f.category))),
+                      Chip(label: Text(_category(s, f.category))),
                   ],
                 ),
                 const SizedBox(height: 10),

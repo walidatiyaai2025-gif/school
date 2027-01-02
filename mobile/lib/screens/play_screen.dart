@@ -1,3 +1,4 @@
+import '../widgets/game_viewport.dart';
 import 'package:flutter/material.dart';
 import '../core/brand.dart';
 import '../core/strings.dart';
@@ -82,9 +83,7 @@ class PlayScreen extends StatelessWidget {
             child: FittedBox(
               key: const Key('play-fit-canvas'),
               fit: BoxFit.contain,
-              child: SizedBox(
-                width: 390,
-                height: 650,
+              child: SizedBox.fromSize(size: gameViewport(bounds, 390, 650),
                 child: Padding(
                   key: const Key('play-game-list'),
                   padding: const EdgeInsets.fromLTRB(12, 9, 12, 8),

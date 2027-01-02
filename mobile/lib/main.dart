@@ -1,3 +1,5 @@
+import 'dart:math' show Random;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -177,12 +179,79 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
   String? pendingStudentAccess;
   bool _readerResumeChecked = false;
 
+  Future<void> _inviteDailyFacts() async {
+    final settings = widget.store.settings;
+    if (settings.factNotifications || !settings.ready || !settings.age16Confirmed) return;
+    try {
+      const key = 'daily_fact_launch_countdown';
+      final prefs = await SharedPreferences.getInstance();
+      final remaining = (prefs.getInt(key) ?? (3 + Random().nextInt(4))) - 1;
+      await prefs.setInt(key, remaining);
+      if (remaining > 0) return;
+      await Future<void>.delayed(const Duration(seconds: 2));
+      if (!mounted || settings.factNotifications || !settings.ready ||
+          !identical(settings, widget.store.settings) || tab != 0 ||
+          _permissionDialogOpen || _overlayFlowOpen || _factRoutes > 0 ||
+          !_facts.enabled || _facts.loading || _facts.today == null ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+      final nav = navKey.currentState;
+      if (nav == null || nav.canPop()) return;
+      final s = S(settings.english);
+      _permissionDialogOpen = true;
+      try {
+        unawaited(prefs.remove(key));
+        final yes = await showDialog<bool>(
+          context: nav.overlay!.context,
+          builder: (c) => AlertDialog(
+            icon: const Icon(Icons.notifications_active_outlined, color: Brand.blue),
+            title: Text(s.t('معلومة كل يوم', 'A fact a day')),
+            content: Text(s.t('تحب ننبّهك كل يوم بمعلومة جديدة؟',
+              'Would you like a daily notification with a new fact?')),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false),
+                child: Text(s.t('لاحقًا', 'Later'))),
+              FilledButton(onPressed: () => Navigator.pop(c, true),
+                child: Text(s.t('تفعيل', 'Enable'))),
+            ],
+          ),
+        );
+        if (!mounted || yes != true) return;
+        final granted = widget.notifications.permissionGranted ||
+            await widget.notifications.requestPermission();
+        if (!mounted || !identical(settings, widget.store.settings)) return;
+        if (!granted) {
+          final overlay = nav.overlay;
+          if (overlay != null) ScaffoldMessenger.of(overlay.context).showSnackBar(
+            SnackBar(content: Text(s.t('فعّل الإشعارات من إعدادات الجهاز',
+              'Enable notifications in device settings'))));
+          return;
+        }
+        settings.factNotifications = true;
+        try {
+          await widget.store.saveSettings();
+        } catch (_) {
+          settings.factNotifications = false;
+          rethrow;
+        }
+        if (mounted) _refreshFacts(resume: true);
+      } finally {
+        _permissionDialogOpen = false;
+      }
+    } catch (_) {
+      // A failed optional invitation must never block startup.
+    }
+  }
+
   void _resumePdfReaderIfNeeded() {
     if (_readerResumeChecked) return;
     _readerResumeChecked = true;
     if (!widget.store.settings.ready || pendingIncoming != null) return;
     PdfReadingSession.active().then((saved) {
-      if (!mounted || saved == null || pendingIncoming != null) return;
+      if (!mounted || pendingIncoming != null) return;
+      if (saved == null) {
+        unawaited(_inviteDailyFacts());
+        return;
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || pendingIncoming != null) return;
         final navigator = navKey.currentState;
@@ -360,7 +429,7 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
         Expanded(child: navigator ?? const SizedBox.shrink()),
         if (store.settings.age16Confirmed && FamiliesAdPolicy.canRequestAds(store.settings.ageGroup))
           Offstage(
-            offstage: _overlayFlowOpen || _focus || _factRoutes > 0 || _factFullscreen,
+            offstage: _overlayFlowOpen || (_focus && _factRoutes == 0) || _factFullscreen,
             child: SchoolBanner(
               key: const Key('persistent-school-banner'), store: store),
           ),
@@ -446,9 +515,9 @@ class _SchoolPdfAppState extends State<SchoolPdfApp> with WidgetsBindingObserver
           ),
         ],
       ),
-      body:SafeArea(bottom:_focus,child:IndexedStack(index:tab,children:screens)),
+      body:SafeArea(bottom:_focus,child:IndexedStack(sizing:StackFit.expand,alignment:Alignment.center,index:tab,children:screens)),
       bottomNavigationBar:_focus?null:Column(mainAxisSize:MainAxisSize.min,children:[
-        NavigationBar(height:64,backgroundColor:Colors.white,
+        NavigationBar(labelTextStyle:WidgetStatePropertyAll(TextStyle(fontSize:(MediaQuery.sizeOf(context).width / 36).clamp(9.0, 13.0).toDouble(),fontWeight:FontWeight.w600)),height:64,backgroundColor:Colors.white,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           indicatorColor:const Color(0xFFE3EDFF),
           selectedIndex:tab,onDestinationSelected:(index)=>unawaited(_selectTab(index)),

@@ -1,3 +1,4 @@
+import '../widgets/game_viewport.dart';
 import '../core/language_catalog.dart';
 import '../core/strings.dart';
 import 'dart:async';
@@ -201,7 +202,7 @@ class _SudokuScreenState extends State<SudokuScreen>
             FittedBox(
               key: const Key('sudoku-fit-canvas'),
               fit: BoxFit.contain,
-              child: SizedBox(width: 360, height: 625,
+              child: SizedBox.fromSize(size: gameViewport(size, 360, 625),
                 child: Column(children: [
                   Row(children: [
                     const Icon(Icons.grid_on_rounded,

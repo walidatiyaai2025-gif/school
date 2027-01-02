@@ -31,6 +31,8 @@ class FactWidgetBridge {
     await _call<bool>('clearFacts');
   }
 
+  static Future<bool> requestPin() async => await _call<bool>('pinFact') ?? false;
+
   static Future<String?> initialFact() => _call<String>('initialFact');
 
   static void setOpenHandler(void Function(String date)? onOpen) {

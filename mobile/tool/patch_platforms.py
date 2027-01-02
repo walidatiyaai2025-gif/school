@@ -505,6 +505,17 @@ class MainActivity : FlutterActivity() {
                         result.error("WIDGET_UPDATE", "Cannot update daily fact", null)
                     }
                 }
+                "pinFact" -> {
+                    val requested = try {
+                        if (android.os.Build.VERSION.SDK_INT >= 26) {
+                            val manager = android.appwidget.AppWidgetManager.getInstance(applicationContext)
+                            manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(
+                                android.content.ComponentName(applicationContext, FactWidgetProvider::class.java),
+                                null, null)
+                        } else false
+                    } catch (_: RuntimeException) { false }
+                    result.success(requested)
+                }
                 "initialFact" -> {
                     factHandlerReady = true
                     result.success(pendingFact)
