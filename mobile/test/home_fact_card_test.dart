@@ -205,7 +205,8 @@ void main() {
         expect(find.text(fact.deeper), findsOneWidget);
         expect(find.text('Watch an ad'), findsNothing);
         expect(find.text(fact.linkText), findsOneWidget);
-        await tester.ensureVisible(find.text(past.question));
+        await tester.scrollUntilVisible(find.text(past.question), 120,
+            scrollable: find.byType(Scrollable).first);
         await tester.pumpAndSettle();
         await tester.tap(find.text(past.question));
         await tester.pumpAndSettle();
