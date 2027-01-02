@@ -414,5 +414,14 @@
   "s": "S",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "A fact a day": "Günün bilgisi",
+  "Would you like a daily notification with a new fact?": "Her gün yeni bir bilgi için bildirim ister misin?",
+  "Later": "Sonra",
+  "Enable": "Etkinleştir",
+  "Enable notifications in device settings": "Cihaz ayarlarından bildirimleri aç",
+  "All categories": "Tüm kategoriler",
+  "More facts": "Diğer bilgiler",
+  "Add home screen widget": "Ana ekrana widget ekle",
+  "Long press Home, then choose Widgets → School PDF": "Ana ekrana basılı tut, Widget'lar → School PDF seç"
 }

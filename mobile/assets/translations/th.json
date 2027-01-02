@@ -414,5 +414,14 @@
   "s": "ส",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "A fact a day": "สาระประจำวัน",
+  "Would you like a daily notification with a new fact?": "ต้องการรับแจ้งเตือนสาระใหม่ทุกวันไหม",
+  "Later": "ภายหลัง",
+  "Enable": "เปิดใช้",
+  "Enable notifications in device settings": "เปิดการแจ้งเตือนในการตั้งค่าอุปกรณ์",
+  "All categories": "ทุกหมวดหมู่",
+  "More facts": "สาระเพิ่มเติม",
+  "Add home screen widget": "เพิ่มวิดเจ็ต",
+  "Long press Home, then choose Widgets → School PDF": "แตะหน้าจอหลักค้างไว้แล้วเลือกวิดเจ็ต → School PDF"
 }

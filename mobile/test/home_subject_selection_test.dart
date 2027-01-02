@@ -37,7 +37,6 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Mathematics'), findsOneWidget);
     expect(find.text('Scan to PDF'), findsOneWidget);
-    // Selecting a subject must never hide the red instructional message.
     expect(find.byKey(const Key('subject-required-warning')), findsNothing);
   });
 
