@@ -26,7 +26,7 @@ void main() {
         onGoFiles: () {},
       ),
     )));
-    expect(find.byKey(const Key('subject-required-warning')), findsOneWidget);
+    expect(find.byKey(const Key('subject-required-warning')), findsNothing);
     expect(find.byKey(const Key('home-promo-image')), findsOneWidget);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose a subject first'));
@@ -36,9 +36,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Mathematics'), findsOneWidget);
-    expect(find.text('Take a photo'), findsOneWidget);
-    // Selecting a subject must never hide the red instructional message.
-    expect(find.byKey(const Key('subject-required-warning')), findsOneWidget);
+    expect(find.text('Scan to PDF'), findsOneWidget);
+    expect(find.byKey(const Key('subject-required-warning')), findsNothing);
   });
 
   test('unfinished capture retains selected subject across app store reload', () async {

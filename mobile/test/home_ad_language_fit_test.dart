@@ -81,7 +81,7 @@ void main() {
     final canvas = tester.getRect(find.byKey(const Key('home-fit-canvas')));
     expect(canvas.width, closeTo(screen.width, 1));
     for (final key in ['home-camera-action','home-gallery-action',
-        'subject-required-warning','home-promo-image']) {
+        'home-promo-image']) {
       final finder = find.byKey(Key(key));
       expect(finder, findsOneWidget, reason: '$key should remain in the tree');
       final rect = tester.getRect(finder);

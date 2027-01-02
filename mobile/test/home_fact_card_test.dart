@@ -139,7 +139,7 @@ void main() {
   );
 
   testWidgets(
-    'notification tap routes both cold and warm launches and hides the footer',
+    'notification tap routes both cold and warm launches and keeps one eligible footer',
     (tester) async {
       notifications.initialDocumentId = 'fact:${fact.date}';
       await tester.pumpWidget(
@@ -152,7 +152,7 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
       expect(find.byType(DailyFactScreen), findsOneWidget);
-      expect(find.byKey(const Key('persistent-school-banner')), findsNothing);
+      expect(find.byKey(const Key('persistent-school-banner')), findsOneWidget);
       expect(notifications.initialDocumentId, isNull);
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -164,6 +164,24 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('swipe through facts and narrow the results by category', (tester) async {
+    store.settings.ageGroup = 'child';
+    await tester.pumpWidget(MaterialApp(home: DailyFactScreen(
+      service: service, settings: store.settings,
+      loadReward: (_, _) async => null,
+    )));
+    await tester.pumpAndSettle();
+    await tester.fling(find.text(fact.question), const Offset(-300, 0), 900);
+    await tester.pumpAndSettle();
+    expect(find.text(past.body), findsOneWidget);
+    await tester.tap(find.text('All categories'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Science').last);
+    await tester.pumpAndSettle();
+    expect(find.text(fact.body), findsOneWidget);
+    expect(find.text(past.question), findsNothing);
+  });
 
   for (final age in ['unknown', 'child', 'teen', 'adult']) {
     testWidgets(
@@ -187,6 +205,9 @@ void main() {
         expect(find.text(fact.deeper), findsOneWidget);
         expect(find.text('Watch an ad'), findsNothing);
         expect(find.text(fact.linkText), findsOneWidget);
+        await tester.scrollUntilVisible(find.text(past.question), 120,
+            scrollable: find.byType(Scrollable).first);
+        await tester.pumpAndSettle();
         await tester.tap(find.text(past.question));
         await tester.pumpAndSettle();
         expect(find.text(past.body), findsOneWidget);

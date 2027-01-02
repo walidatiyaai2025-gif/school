@@ -414,5 +414,14 @@
   "s": "s",
   "solve this Sudoku puzzle": "solve this Sudoku puzzle",
   "solve this question": "solve this question",
-  "unlock the next XO stage without stars": "unlock the next XO stage without stars"
+  "unlock the next XO stage without stars": "unlock the next XO stage without stars",
+  "A fact a day": "Un dato al día",
+  "Would you like a daily notification with a new fact?": "¿Quieres recibir una notificación diaria con un nuevo dato?",
+  "Later": "Después",
+  "Enable": "Activar",
+  "Enable notifications in device settings": "Activa las notificaciones en la configuración del dispositivo",
+  "All categories": "Todas las categorías",
+  "More facts": "Más datos",
+  "Add home screen widget": "Agregar widget",
+  "Long press Home, then choose Widgets → School PDF": "Mantén presionada la pantalla de inicio y elige Widgets → School PDF"
 }

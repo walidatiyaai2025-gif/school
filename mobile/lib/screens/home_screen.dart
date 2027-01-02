@@ -245,17 +245,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ])),
                     SizedBox(height:compact?5:12),
                     Column(key:const Key('home-capture-workspace'),crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                      Row(children:[
-                        Expanded(child:Text(s.subject,style:const TextStyle(color:Colors.white,fontSize:14,fontWeight:FontWeight.w800))),
-                        if(selected)const Icon(Icons.check_circle_rounded,color:Color(0xFF8CF0BE),size:18),
-                      ]),
-                      const SizedBox(height:3),
-                      Text(s.t(
-                        'من فضلك اختر المادة لتستطيع تجهيز الواجب أو الملف',
-                        'Please select a subject to prepare your homework or file'),
-                        key:const Key('subject-required-warning'),maxLines:2,overflow:TextOverflow.ellipsis,
-                        style:TextStyle(color:selected?const Color(0xFF9FF5C6):const Color(0xFFFFC5C5),fontSize:11,fontWeight:FontWeight.w600)),
-                      const SizedBox(height:4),
       DropdownButtonFormField<Object>(
         key: ValueKey('home-subject-picker-$_subjectPickerRevision'),
         initialValue: subjects.contains(selectedSubject) ? selectedSubject : null,
@@ -295,8 +284,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
                       SizedBox(height:compact?6:12),
                       Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                        Expanded(child:_LaunchCard(icon:Icons.camera_alt_rounded,
-                          label:s.camera,actionKey:const Key('home-camera-action'),compact:compact,active:ready,
+                        Expanded(child:_LaunchCard(icon:Icons.document_scanner_rounded,
+                          label:s.t('مسح إلى PDF','Scan to PDF'),actionKey:const Key('home-camera-action'),compact:compact,active:ready,
                           gradient:const [Color(0xFF087FBA),Color(0xFF0758B8)],onTap:()=>_pick(true))),
                         const SizedBox(width:10),
                         Expanded(child:_LaunchCard(icon:Icons.photo_library_rounded,
@@ -309,15 +298,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
 
             Padding(padding:EdgeInsets.fromLTRB(inset,12,inset,0),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-              FilledButton.icon(key:const Key('home-scan-pdf'),onPressed:ready?()=>_pick(true):null,
-                style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(72),backgroundColor:const Color(0xFF0758B8),
-                  shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24))),
-                icon:const Icon(Icons.document_scanner_rounded,size:34),
-                label:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-                  Text(s.t('مسح إلى PDF','Scan to PDF'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),
-                  Text(s.t('جودة عالية • تحسين تلقائي','High quality • Auto enhance'),style:const TextStyle(fontSize:12)),
-                ])),
-              const SizedBox(height:12),
               Row(children:[
                 Expanded(child:_ToolCard(icon:Icons.upload_file_rounded,color:const Color(0xFF2F80ED),label:s.t('استيراد PDF','Import PDF'),sub:s.t('من الملفات','From files'),onTap:()=>widget.onOpenLearning?.call(1))),
                 const SizedBox(width:8),
@@ -407,7 +387,7 @@ class _LaunchCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override Widget build(BuildContext context) {
-    final primary=icon==Icons.camera_alt_rounded;
+    final primary=icon==Icons.document_scanner_rounded;
     final foreground=primary?Colors.white:const Color(0xFF173C6E);
     final colors=active?gradient:(primary?
       const [Color(0xFF416E9F),Color(0xFF355982)]:
@@ -427,16 +407,16 @@ class _LaunchCard extends StatelessWidget {
                   borderRadius:BorderRadius.circular(10)),
                 child:Icon(icon,size:21,color:foreground)),
               const SizedBox(width:6),
-              Expanded(child:Text(label,maxLines:2,overflow:TextOverflow.ellipsis,
-                style:TextStyle(color:foreground,fontSize:12,height:1.2,fontWeight:FontWeight.w800))),
+              Expanded(child:FittedBox(fit:BoxFit.scaleDown,child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,
+                style:TextStyle(color:foreground,fontSize:12,height:1.2,fontWeight:FontWeight.w800)))),
             ]):Column(mainAxisSize:MainAxisSize.min,children:[
               Container(width:compact?30:40,height:compact?30:40,alignment:Alignment.center,
                 decoration:BoxDecoration(color:primary?const Color(0x24FFFFFF):const Color(0xAAFFFFFF),
                   borderRadius:BorderRadius.circular(12)),
                 child:Icon(icon,size:compact?21:25,color:foreground)),
               const SizedBox(height:6),
-              SizedBox(height:34,child:Center(child:Text(label,textAlign:TextAlign.center,
-                maxLines:2,overflow:TextOverflow.ellipsis,
+              SizedBox(height:34,child:FittedBox(fit:BoxFit.scaleDown,child:Text(label,textAlign:TextAlign.center,
+                maxLines:1,overflow:TextOverflow.ellipsis,
                 style:TextStyle(color:foreground,fontSize:13,height:1.2,fontWeight:FontWeight.w800)))),
             ]),
           ),
@@ -467,6 +447,6 @@ class _ToolCard extends StatelessWidget {
       decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE3EAF4))),
       child:Column(children:[Container(width:46,height:46,decoration:BoxDecoration(color:color.withValues(alpha:.14),borderRadius:BorderRadius.circular(14)),
         child:Icon(icon,color:color,size:27)),const SizedBox(height:7),
-        Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w900,fontSize:12)),
-        Text(sub,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Brand.muted,fontSize:9))]))));
+        FittedBox(fit:BoxFit.scaleDown,child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Brand.navy,fontWeight:FontWeight.w900,fontSize:12))),
+        FittedBox(fit:BoxFit.scaleDown,child:Text(sub,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Brand.muted,fontSize:9)))]))));
 }

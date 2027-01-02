@@ -1,3 +1,4 @@
+import '../widgets/game_viewport.dart';
 import '../core/language_catalog.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -179,9 +180,7 @@ class _MathMatchScreenState extends State<MathMatchScreen>
                 child: FittedBox(
                   key: const Key('math-fit-canvas'),
                   fit: BoxFit.contain,
-                  child: SizedBox(
-                    width: 360,
-                    height: 550,
+                  child: SizedBox.fromSize(size: gameViewport(available, 360, 550),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

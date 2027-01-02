@@ -1,3 +1,4 @@
+import '../widgets/game_viewport.dart';
 import '../core/language_catalog.dart';
 import 'dart:async';
 
@@ -254,9 +255,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
                 child: FittedBox(
                   key: const Key('xo-fit-canvas'),
                   fit: BoxFit.contain,
-                  child: SizedBox(
-                    width: 365,
-                    height: 560,
+                  child: SizedBox.fromSize(size: gameViewport(bounds, 365, 560),
                     child: Column(children: [
                       Container(
                         width: double.infinity,

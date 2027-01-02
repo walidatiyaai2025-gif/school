@@ -1,3 +1,4 @@
+import '../widgets/game_viewport.dart';
 import '../core/language_catalog.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -219,9 +220,7 @@ class _WordHuntScreenState extends State<WordHuntScreen>
                 key: const Key('word-fit-canvas'),
                 fit: BoxFit.contain,
                 alignment: Alignment.center,
-                child: SizedBox(
-                  width: 360,
-                  height: 580,
+                child: SizedBox.fromSize(size: gameViewport(constraints, 360, 580),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
